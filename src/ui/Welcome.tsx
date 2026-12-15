@@ -138,7 +138,7 @@ export function Welcome({start,initial,initialAudio}:Props) {
             </div>
             <div className="headquarters">
               <div><Building2/>{diff.room}</div>
-              <p>Start on day one with no employees, equipment or customers. Buy your first rig and train a model to make your first sale.</p>
+              <p>Start on day one with no employees, equipment or customers. The clock stays paused until you choose a speed.</p>
             </div>
           </div>
         </div>}
@@ -172,7 +172,7 @@ export function Welcome({start,initial,initialAudio}:Props) {
         {page==='profile'||page==='start'?<>
           <div className="setup-sign"><Logo logo={profile.logo} color={profile.color} size={26}/><span>{profile.name.trim()||'Your company'}</span></div>
           {page==='profile'?<button className="setup-go" type="submit" form="profile-form" disabled={!canStart}>Next <ArrowRight/></button>:
-            <button className="setup-go" disabled={!games.length} onClick={()=>begin({state:foundCompany(profile),speed:1,audio},false)}>Found company <ArrowRight/></button>}
+            <button className="setup-go" disabled={!games.length} onClick={()=>begin({state:foundCompany(profile),speed:0,audio},false)}>Found company <ArrowRight/></button>}
         </>:page==='load'||page==='settings'?<button className="setup-go" onClick={()=>goto('import')}><FileInput/>Import save</button>:
           page==='replace'?<button className="setup-go danger" disabled={over===null} onClick={()=>{if(over!==null&&pending)start(over,pending)}}>Replace {over!==null?games[over]?.state.founder.name:'selected slot'}</button>:
           <button className="setup-go" onClick={load} disabled={!code.trim()||!games.length}>Import company <ArrowRight/></button>}

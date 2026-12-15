@@ -42,8 +42,8 @@ Name the company and founder. Pick a portrait, logo, brand color, mission, diffi
 | Easy | $500,000 | Small office |
 | Sandbox | Unlimited | Private campus |
 
-1. Every new career starts without equipment, employees, models, customers or followers. Use **Build → Compute → Consumer rig → Install**. The first rig costs $1,200. **Place** lets you choose a bay.
-2. In **Models**, name your model, family and version, choose a specialty and start a 7B training run. A starter grant reduces its cost. Keep learning rate at or below 1.2× for stability. Watch the loss chart and balance training against inference.
+1. Every new career opens paused on day one with no equipment, employees, models, customers or followers. Use **Build → Compute → Consumer rig → Install**. The first rig costs $1,200. **Place** lets you choose a bay.
+2. In **Models**, name your model, family and version, choose a specialty and start a 7B training run. A starter grant reduces its cost. Tap **1×** to start the clock when ready. Keep learning rate at or below 1.2× for stability. Watch the loss chart and balance training against inference.
 3. Try your trained model in **Playground**. Under **Models → Plan launch**, choose a private demo, commercial launch or open weights. Check inference capacity, set pricing and marketing, then launch immediately or schedule a date. A public debut can attract users even with a $0 campaign.
 4. Open **Social** to see what creators do with the release. Set up a company handle, logo and bio on each of six fictional platforms. Pulse, Frame, Loop, Streamly, Threadline and Connect have different audiences. Publish, reply, repost, follow creators and check mentions and messages. A company can post once per network per game day.
 5. Hire specialists under **Staff**, improve efficiency and unlock larger architectures. Manage tiers, contracts and uptime in **Finance**. Watch **News**, respond to poaching attempts and reach #1 in Arena Elo for a subscriber surge.

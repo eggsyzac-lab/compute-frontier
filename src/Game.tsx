@@ -3,7 +3,7 @@ import { App as NativeApp } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
 import {
   Activity, Box, BrainCircuit, CalendarDays, ChartNoAxesCombined, ChevronRight,
-  CircleHelp, Cpu, Crosshair, Fan, HardHat, Layers3, Minus, Newspaper, Pause, Plus, Radio,
+  CircleHelp, Cpu, Crosshair, Fan, HardHat, Layers3, Minus, Newspaper, Pause, Play, Plus, Radio,
   BriefcaseBusiness, MessagesSquare, MonitorPlay, Save as SaveIcon, Layers, Settings, Snowflake, Thermometer, TrendingUp, Trophy, UsersRound,
   Volume2, VolumeX, Wallet, Warehouse, X, Zap, type LucideIcon
 } from 'lucide-react'
@@ -168,6 +168,7 @@ export default function Game({initial,slot,exit}:{initial:Save;slot:Slot;exit:(p
       visit('launch');sound.milestone()
     }
     if(action.type==='build')notice(catalog[action.kind].name+' installed')
+    if(action.type==='train'&&!speed)notice('Training queued · Choose a speed to start the clock')
     if(action.type==='sell'||action.type==='fire')open(action.type==='sell'?'build':'team')
   }
   function restore(next:Save) {
@@ -303,7 +304,7 @@ export default function Game({initial,slot,exit}:{initial:Save;slot:Slot;exit:(p
       <Box/>Choose a bay for {catalog[placing].name}<X/>
     </button>}
     {(message||saveError)&&<div className="notice" role="status">{saveError?'Storage unavailable · Copy your save in Settings':message}</div>}
-    {speed===0&&!view&&!placing&&<button className="paused surface" onClick={()=>setSave(p=>({...p,speed:1}))}><Pause/> Paused</button>}
+    {speed===0&&!view&&!placing&&<button className="paused surface" onClick={()=>setSave(p=>({...p,speed:1}))}>{state.day===1?<><Play/> Start clock · 1×</>:<><Pause/> Paused</>}</button>}
     {state.poach&&!view&&!placing&&<button className="offer surface" onClick={()=>open('team')}>
       Rival offer · {state.poach.deadline-state.day}d left <ChevronRight/>
     </button>}
