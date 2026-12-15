@@ -1,0 +1,219 @@
+.cf-drawers {
+  --dim: #a1b2c9;
+  --line: #293950;
+  --mint: #44e9c0;
+  --sky: #6eceff;
+  --purple: #b69aff;
+  --gold: #ffcb76;
+  --coral: #ff919e;
+  --accent: var(--mint);
+  container-type: inline-size;
+  position: relative;
+  color: #edf5ff;
+  font-size: 13px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  letter-spacing: -0.005em;
+  white-space: normal;
+}
+.cf-drawers :is(button, input, select) {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  border-radius: 9px;
+  min-width: 0;
+}
+.cf-drawers button {
+  background: #23344d;
+  border: 1px solid #354967;
+  color: #edf5ff;
+  min-height: 42px;
+  font-weight: 640;
+  font-size: 12.5px;
+  padding: 8px 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  touch-action: manipulation;
+  transition: background .15s ease, transform .1s ease;
+  cursor: pointer;
+  line-height: 1.25;
+}
+.cf-drawers button svg {flex-shrink: 0}
+.cf-drawers button:active:not(:disabled) {transform: scale(.975)}
+.cf-drawers button.primary {background: var(--mint); color:#042923; border-color:transparent}
+.cf-drawers button.danger {background: #402737; color: #ff99a3; border-color:#683746}
+.cf-drawers button.quiet {background:transparent; color:var(--mint); border:0}
+.cf-drawers button:disabled {cursor:default; color:#8293ac; background:#1b293d; border-color:var(--line)}
+.cf-drawers :is(input, button, select):focus-visible {outline:2px solid var(--sky); outline-offset:1px}
+.cf-drawers :is(input[type="text"],select) {width:100%; padding:9px 11px; min-height:42px; background:#0c1626; border:1px solid #384b66; user-select:text}
+.cf-drawers input[type="range"] {
+  appearance: none;
+  width:100%;
+  cursor:pointer;
+  height:34px;
+  border:0;
+  border-radius:0;
+  padding:0;
+  background:linear-gradient(to right, var(--accent) var(--stop,0%), #334661 var(--stop,0%)) center / 100% 5px no-repeat;
+  touch-action:pan-y;
+}
+.cf-drawers input[type="range"]::-webkit-slider-thumb {
+  appearance:none;
+  width:18px;
+  height:18px;
+  background:var(--accent);
+  border:3px solid #ebf7ff;
+  border-radius:50%;
+  box-shadow:0 1px 5px #06101e;
+}
+.cf-drawers input[type="range"]::-moz-range-thumb {background:var(--accent); border:3px solid #ebf7ff; border-radius:50%}
+.cf-drawers h3, .cf-drawers h4 {margin:0; font-size:14px; font-weight:670; letter-spacing:-.02em; line-height:1.35; color:#f1f6ff}
+.cf-drawers h3{font-size:16px}
+.cf-drawers b {font-weight:650}
+.cf-drawers p {margin:0; color:var(--dim); font-size:12px; line-height:1.5}
+.cf-drawers small {font-size:11.5px; color:var(--dim)}
+.cf-drawers .cf-accent {color:var(--accent)}
+.cf-drawers .cf-strong {color:var(--mint)}
+.cf-drawers .cf-alert {color:var(--gold)}
+.cf-drawers .cf-loss {color:var(--coral)}
+.cf-drawers .cf-dim {color:var(--dim)}
+.cf-panes {padding:14px 16px 20px; display:grid; gap:12px; grid-template-columns:minmax(0, 1fr)}
+.cf-tabs {
+  position:sticky;
+  top:0;
+  z-index:2;
+  display:flex;
+  background:#101a2c;
+  border-bottom:1px solid var(--line);
+  padding:0 12px;
+}
+.cf-tabs button {
+  flex:auto;
+  border:none;
+  background:transparent;
+  border-radius:0;
+  position:relative;
+  padding:0 4px;
+  margin:0 1px;
+  color:var(--dim);
+  font-weight:600;
+  font-size:12.5px;
+  white-space:nowrap;
+  min-height:42px;
+}
+.cf-tabs button[aria-pressed="true"] {color:var(--mint)}
+.cf-tabs button[aria-pressed="true"]::after {
+  position:absolute;
+  content:"";
+  bottom:-1px;
+  inset-inline:0;
+  border-radius:5px 5px 0 0;
+  background:var(--mint);
+  height:2px;
+}
+.cf-stack {display:flex; flex-direction:column; gap:9px; min-width:0}
+.cf-gap {gap:4px}
+.cf-pair, .cf-row, .cf-actions {display:flex; align-items:center; gap:8px; min-width:0}
+.cf-pair {justify-content:space-between}
+.cf-pair > :first-child {min-width:0; overflow-wrap:anywhere}
+.cf-pair > :last-child {flex-shrink:0}
+.cf-pair.wrap {flex-wrap:wrap; gap:5px}
+.cf-row > div {min-width:0}
+.cf-actions {align-items:stretch}
+.cf-actions > * {flex:1}
+.cf-actions > .primary {flex:1.25}
+.cf-card {
+  border:1px solid var(--line);
+  border-radius:14px;
+  background:linear-gradient(135deg,#1a2940,#152236);
+  padding:13px;
+  display:flex;
+  flex-direction:column;
+  gap:11px;
+  min-width:0;
+}
+.cf-card.cf-focus {background:linear-gradient(130deg,#18393d,#152638 90%);border-color:#2e6c6a}
+.cf-card.cf-warning {background:linear-gradient(135deg,#3b3030,#1c2334); border-color:#6e4b37}
+.cf-icon {
+  display:inline-grid;
+  place-items:center;
+  width:38px;
+  height:38px;
+  border-radius:11px;
+  flex:none;
+  color:var(--accent);
+  background:color-mix(in srgb,var(--accent) 11%, transparent);
+  border:1px solid color-mix(in srgb,var(--accent) 18%, transparent);
+}
+.cf-tag {
+  display:inline-flex;
+  justify-content:center;
+  align-items:center;
+  gap:4px;
+  background:color-mix(in srgb,var(--accent) 11%, transparent);
+  color:var(--accent);
+  padding:4px 7px;
+  border-radius:6px;
+  font-size:11px;
+  font-weight:620;
+  line-height:1.2;
+  white-space:nowrap;
+}
+.cf-rule {height:1px; background:var(--line)}
+.cf-eyebrow {font-size:10.5px; letter-spacing:.09em; text-transform:uppercase; font-weight:680; color:var(--dim)}
+.cf-progress {height:6px; overflow:hidden; background:#334560; border-radius:8px}
+.cf-progress span {display:block; height:100%; border-radius:inherit; background:var(--accent); transition:width .2s ease}
+.cf-stats {display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:5px}
+.cf-stats > div {display:flex; flex-direction:column; padding-left:10px; border-left:1px solid var(--line)}
+.cf-stats > div:first-child {padding-left:0; border-left:none}
+.cf-stats b {font-size:15px; letter-spacing:-.015em}
+.cf-stats small {font-size:11.5px}
+.cf-options {display:flex; background:#0d1829; gap:3px; border:1px solid var(--line); padding:3px; border-radius:10px}
+.cf-options button {flex:1; border-color:transparent; background:transparent; color:var(--dim); font-size:12px; padding:6px 3px; min-height:37px; border-radius:7px}
+.cf-options button[aria-pressed=true] {background:#234346; color:var(--mint); border-color:#2b6463}
+.cf-options button:disabled {color:#677a93}
+.cf-drawers .cf-switch {
+  display:flex;
+  justify-content:space-between;
+  background:none;
+  border:0;
+  text-align:left;
+  padding:0;
+  gap:15px;
+  font-size:13px;
+}
+.cf-switch small {display:block; font-weight:450; line-height:1.5; margin-top:3px}
+.cf-switch i {flex:none; display:block; width:40px; height:23px; border-radius:14px; padding:3px; background:#394963}
+.cf-switch i::after {content:'';display:block; width:17px; height:17px; border-radius:50%; background:#e3edff; transition:transform .15s}
+.cf-switch[aria-checked=true] i {background:var(--mint)}
+.cf-switch[aria-checked=true] i::after {transform:translateX(17px); background:#082f2c}
+.cf-drawers .cf-list {background:#162338; width:100%; text-align:left; justify-content:space-between; padding:12px; border-color:var(--line)}
+.cf-list small {display:block; font-weight:450; margin-top:3px}
+.cf-drawers .cf-table {width:100%; text-align:right; border-collapse:collapse; font-size:12px}
+.cf-table :is(td,th) {padding:11px 4px; border-bottom:1px solid var(--line)}
+.cf-table :is(td,th):first-child {text-align:left; overflow-wrap:anywhere}
+.cf-table th {font-weight:570; font-size:11px; color:var(--dim)}
+.cf-table tr.mine {font-weight:670; color:var(--mint); background:#123239}
+.cf-table tr.mine td:first-child {padding-left:7px}
+.cf-news {display:grid; grid-template-columns:32px 1fr; gap:11px; padding-block:5px 16px; border-bottom:1px solid var(--line)}
+.cf-news .cf-icon {width:32px; height:32px}
+.cf-news p {color:#dae7fa; font-weight:490; font-size:13px}
+@container (max-width: 350px) {
+  .cf-panes {padding-inline:10px}
+  .cf-tabs {padding:0 4px}
+  .cf-tabs button {padding:0 2px; font-size:12px}
+  .cf-card {padding:11px}
+  .cf-drawers .cf-table {font-size:11.5px}
+  .cf-table :is(td,th) {padding:10px 2px}
+  .cf-stats b {font-size:14px}
+  .cf-drawers button {font-size:12px}
+}
+@media (hover:hover) {
+  .cf-drawers button:enabled:hover {filter:brightness(1.16)}
+  .cf-tabs button:enabled:hover {background:#19273b}
+}
+.cf-mix {height:8px; display:flex; border-radius:8px; overflow:hidden}
+.cf-mix span {height:100%; background:var(--accent)}

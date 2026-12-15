@@ -1,0 +1,13 @@
+node_modules/
+dist/
+android/
+*.log
+*.apk
+*.keystore
+*.jks
+*.zip
+.DS_Store
+.vscode/
+coverage/
+playwright-report/
+test-results/
