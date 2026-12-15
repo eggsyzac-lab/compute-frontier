@@ -338,10 +338,10 @@ input,textarea {user-select:text;-webkit-user-select:text}
   .layers button span {display:none}
   .layers button {padding:0;width:38px}
 }
-@media (max-height:420px) {
+@media (max-height:455px) {
   .dashboard {top:calc(var(--head) + var(--gap) + var(--button) + 6px);transform:none}
   .dashboard .surface {padding:8px 10px}
-  .training .loss-chart {height:clamp(30px,calc(100vh - 350px),45px);max-height:none}
+  .training .loss-chart {height:clamp(30px,calc(100vh - 350px),40px);max-height:none}
   .block-title {font-size:12px}
   .allocation-key {margin-top:6px}
   .allocation input {margin-bottom:-7px}
@@ -369,4 +369,12 @@ input,textarea {user-select:text;-webkit-user-select:text}
 @media (orientation:landscape) and (max-height:710px) {
   .paused {left:var(--margin);top:calc(var(--head) + var(--gap) + var(--button) + 8px);right:auto;bottom:auto}
   .legend ~ .paused,.placing .legend,.placing .paused {display:none}
+}
+@media (min-height:581px) and (max-height:630px) {
+  .dashboard {top:calc((100% + var(--head) - var(--bottom)) / 2 + 21px)}
+}
+@media (orientation:landscape) and (max-height:305px) {
+  /* Android's soft keyboard can take more than half the screen. */
+  .in-panel .hud,.in-panel .dock,.in-panel .ticker,.dashboard,.in-panel .zoom-controls {display:none}
+  .in-panel .panel {top:4px;bottom:4px;width:min(82vw,450px)}
 }
