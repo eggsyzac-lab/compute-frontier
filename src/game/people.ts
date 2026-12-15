@@ -205,13 +205,15 @@ function head(c: Context, role: Role, index: number) {
  * Facing +x (down-right). Position the sprite by its feet and flip on the
  * x axis when it turns. A phase of zero also serves as a standing pose.
  */
-export function drawPerson(c: Context, role: Role, variant: number, phase: number, cart: boolean) {
+export function drawPerson(c: Context, role: Role, variant: number, phase: number, cart: boolean, founderColor?: string) {
   c.save()
   c.lineCap = 'round'
   c.lineJoin = 'round'
   const index = Math.abs(Math.floor(variant)) % portraits.length
   const [deep, skin, light] = portraits[index]
-  const [shade, middle, bright, glint, accent] = clothes[role]
+  const [shade, middle, bright, glint, accent] = founderColor
+    ? ['#0a1329','#14294b','#3e5676','#99b5d6',founderColor]
+    : clothes[role]
   const t = phase * 2 * Math.PI, gait = Math.sin(t)
   const bob = -Math.abs(gait) * 1.05
   const tech = role === 'tech', coat = role === 'research'
@@ -270,6 +272,11 @@ export function drawPerson(c: Context, role: Role, variant: number, phase: numbe
       path(c, '#fff', [[-2, -24], [1.8, -23], [1.8, -19], [-2, -20]], shade)
       stroke(c, '#32b7cf', 1.3, [-1.5, -23.2], [1.3, -22.5])
     }
+  }
+  if (founderColor) {
+    // Handkerchief and lapel pin carry the founder's brand onto the floor.
+    path(c, accent, [[-4,-26],[-1.7,-27.3],[-.5,-25.3],[-4,-25]])
+    oval(c, '#ffee94', -3.2, -28.6, .82)
   }
   oval(c, deep, 1, -34.8, 3.2, 3.05)
   c.translate(0, -bob)
@@ -380,5 +387,35 @@ export function drawDesk(c: Context, variant: number) {
   stroke(c, gradient(c, mx - 3.2, my, 6.4, 0, '#335979', color, '#f1ffff'), 6.6, [mx, my - 2.4], [mx, my - 7])
   oval(c, '#e5f5fa', mx, my - 7.8, 3.3, 1.7)
   oval(c, '#593321', mx, my - 7.6, 2.65, 1.15)
+  c.restore()
+}
+
+
+/** Draw a transparent 96 × 96 CEO bust, using the same palette and head as the in-game sprite. */
+export function drawPortrait(c: Context, avatar: number, brand: string) {
+  c.save()
+  c.beginPath()
+  c.rect(0, 0, 96, 96)
+  c.clip()
+  c.lineCap = 'round'
+  c.lineJoin = 'round'
+  c.translate(48, 39)
+  c.scale(3.25, 3.25)
+  const index = Math.abs(Math.trunc(avatar)) % portraits.length
+  const [deep, skin] = portraits[index]
+  const lapel = gradient(c, -12, 9, 25, 3, '#172a4a', '#304e7c', '#14213b')
+  path(c, lapel, [[-12,22],[-11,16],[-9,13],[-3,10],[4,10],[9,13],[10,16],[11,22]], '#0c1328')
+  path(c, '#c5ddeb', [[-2,11],[6,11],[4,20]])
+  path(c, brand, [[2,12],[5,12],[4,13],[5,20],[2,20],[3,13]])
+  path(c, '#436284', [[-4,11],[-7,14],[-4,14],[-5,15],[3,20]])
+  path(c, '#223353', [[6,11],[8,14],[7,14],[7.5,15],[4,20]])
+  path(c, '#effbff', [[-2,10],[3,12],[2,14]])
+  path(c, '#fcffff', [[6,10],[4,12],[5,14]])
+  oval(c, skin, 1.6, 9.3, 3, 2.5)
+  oval(c, deep, 1.6, 8.7, 3, 2.7)
+  oval(c, '#fae293', -3, 13.3, .6)
+  path(c, brand, [[-8,16],[-6.5,14.8],[-5,16]])
+  c.translate(0, -1)
+  head(c, 'sales', index)
   c.restore()
 }

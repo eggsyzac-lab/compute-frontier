@@ -1,5 +1,5 @@
 // Coordinates on the raised floor. Painter's order follows projected foot height.
-type Point = [number,number]
+export type Point = [number,number]
 type Pen = CanvasRenderingContext2D
 export const iso = (x:number,y:number,z=0):Point => [(x-y)*56,(x+y)*28-z]
 export const W=11.5, H=9
@@ -11,7 +11,7 @@ export const slots:Point[] = [
   [2,8],[3,8],[4,8],[5,8],[8.12,8],[9.12,8],[10.12,8],
 ]
 
-function pen(c:Pen) {
+export function pen(c:Pen) {
   function path(points:Point[], close=false) {
     c.beginPath()
     points.forEach(([u,v],i)=> i ? c.lineTo(u,v):c.moveTo(u,v))

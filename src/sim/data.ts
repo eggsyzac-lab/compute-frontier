@@ -1,4 +1,4 @@
-import type { Role, HardwareKind, Research, Size, Tier, Contract, Rival } from './types'
+import type { Role, HardwareKind, Research, Size, Tier, Contract, Rival, Specialization } from './types'
 
 export const catalog = {
   rig: {
@@ -231,3 +231,40 @@ export const rivals: Rival[] = [
   { name: 'Polaris', model: 'Aurora', scores: { mmlu: 76, swe: 46, gpqa: 68, elo: 1254 } },
   { name: 'Vector Forge', model: 'Prism', scores: { mmlu: 70, swe: 38, gpqa: 47, elo: 1155 } },
 ]
+
+export const challengers: Rival[] = [
+  { name: 'Torchlight', model: 'Lumen', scores: { mmlu: 71, swe: 37, gpqa: 49, elo: 1136 } },
+  { name: 'Oasis ML', model: 'Wadi', scores: { mmlu: 59, swe: 32, gpqa: 42, elo: 1097 } },
+  { name: 'Lattice Works', model: 'Muse', scores: { mmlu: 58, swe: 24, gpqa: 29, elo: 993 } },
+]
+export const specialties: Specialization[] = [
+  'Language',
+  'Reasoning',
+  'Coding',
+  'Image',
+  'Video',
+  'Audio',
+  'Multimodal',
+  'Agents',
+]
+
+// Different workloads trade server capacity for scores and audience.
+export const workloads: Record<
+  Specialization,
+  {
+    general: number
+    coding: number
+    science: number
+    demand: number
+    reach: number
+  }
+> = {
+  Language: { general: 3, coding: 0, science: 0, demand: 1, reach: 1 },
+  Reasoning: { general: 2, coding: 0, science: 8, demand: 1.25, reach: 1.02 },
+  Coding: { general: 0, coding: 10, science: 0, demand: 1.12, reach: 1.03 },
+  Image: { general: 0, coding: 0, science: 1, demand: 1.35, reach: 1.3 },
+  Video: { general: 0, coding: 0, science: 2, demand: 1.8, reach: 1.52 },
+  Audio: { general: 2, coding: 0, science: 0, demand: 1.08, reach: 1.14 },
+  Multimodal: { general: 4, coding: 3, science: 3, demand: 1.55, reach: 1.27 },
+  Agents: { general: 1, coding: 6, science: 3, demand: 1.27, reach: 1.1 },
+}

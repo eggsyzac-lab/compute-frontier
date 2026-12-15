@@ -1,5 +1,30 @@
-import type { GameState, HardwareKind, ModelConfig, Role, Staff, News } from './types'
-import { family, given, profiles, rivals, roles, salaries, traitEffect } from './data'
+import type {
+  GameState,
+  HardwareKind,
+  ModelConfig,
+  Role,
+  Staff,
+  News,
+  Launch,
+  LaunchSummary,
+  Founder,
+  Model,
+} from './types'
+import {
+  family,
+  given,
+  profiles,
+  rivals,
+  roles,
+  salaries,
+  traitEffect,
+  challengers,
+  specialties,
+  workloads,
+} from './data'
+import { businessEffects, createBusiness } from '../business'
+import { createSocial } from '../social'
+import { difficulties, legacyFounder, siteLevel, siteNames } from '../expansion'
 import { clamp, round, stats } from './metrics'
 
 export function copy<T>(value: T): T {
@@ -26,7 +51,10 @@ export function candidate(s: GameState, role: Role): Staff {
   const id = s.nextId++
   const trait = pick(s, Object.keys(traitEffect))
   const skill = 54 + Math.floor(random(s) * 44)
-  const salary = round(salaries[role] * (skill / 76) ** 1.4 * (trait === 'Efficient' ? 0.85 : 1), -2)
+  const salary = round(
+    businessEffects(s).salary * salaries[role] * (skill / 76) ** 1.4 * (trait === 'Efficient' ? 0.85 : 1),
+    -2,
+  )
   let name: string
   do {
     name = pick(s, given) + ' ' + pick(s, family)
@@ -44,6 +72,8 @@ export function lossAt(s: GameState, progress: number) {
   return round(1.34 + 3.25 * Math.exp(-progress / 25) + 0.12 * (random(s) - 0.5), 3)
 }
 
+// Keep the predecessor's opening scenario solely for migration and regression tests.
+// The new-game menu always calls foundCompany, even for a Sandbox save.
 export function createGame(): GameState {
   const config: ModelConfig = {
     name: 'Nova-1',
@@ -68,6 +98,9 @@ export function createGame(): GameState {
     'switch',
   ]
   const s: GameState = {
+    founder: copy(legacyFounder),
+    social: createSocial(),
+    business: createBusiness(),
     day: 1,
     cash: 1250000,
     allocation: 60,
@@ -119,6 +152,68 @@ export function createGame(): GameState {
   return s
 }
 
+export function foundCompany(config: Founder): GameState {
+  const founder = { ...config, name: config.name.trim(), ceo: config.ceo.trim() }
+  delete founder.legacy
+  // Seed a reproducible labor market for each founder without consulting the network.
+  let seed = 2166136261
+  for (const char of [founder.name, founder.ceo, founder.country].join('|')) {
+    seed = Math.imul(seed ^ char.charCodeAt(0), 16777619) >>> 0
+  }
+  const s: GameState = {
+    founder,
+    day: 1,
+    cash: difficulties[founder.difficulty].cash,
+    level: difficulties[founder.difficulty].level,
+    allocation: 75,
+    hardware: [],
+    candidates: [],
+    staff: [],
+    training: null,
+    models: [],
+    liveId: 0,
+    rivals: copy([...rivals, ...challengers]).map((r, i) => ({
+      ...r,
+      valuation: 10_000_000 * (7 - i),
+      offices: 1 + Math.floor((6 - i) / 2),
+      price: 15 + (i % 3) * 5,
+    })),
+    news: [],
+    tiers: { free: true, pro: true, ultra: true },
+    users: { free: 0, pro: 0, ultra: 0 },
+    contracts: [],
+    research: [],
+    poach: null,
+    effects: {},
+    won: false,
+    seed,
+    nextId: 1,
+    computeGrants: {},
+    recentEvents: [],
+    lastPenalty: 0,
+    lastRefresh: 1,
+    lastRescue: -30,
+    social: createSocial(),
+    business: createBusiness(),
+  }
+  refresh(s)
+  news(s, 'A starter grant lowers the cost of your first 7B training run.')
+  news(s, founder.ceo + ' founded ' + founder.name + '. Install a consumer rig in Build to begin.', 'good')
+  return s
+}
+
+export function upgradeSite(s: GameState) {
+  const prior = s.level ?? (s.founder.legacy ? 4 : 0)
+  s.level = siteLevel(s)
+  if (s.level > prior) {
+    news(s, s.founder.name + ' expands into a new facility · ' + siteNames[s.level] + '.', 'good')
+  }
+}
+
+export function protectSandbox(s: GameState) {
+  if (s.founder.difficulty === 'sandbox') s.cash = Math.max(s.cash, difficulties.sandbox.cash)
+}
+
 export function leave(s: GameState, id: number) {
   s.staff = s.staff.filter((p) => p.id !== id)
   delete s.computeGrants[id]
@@ -126,6 +221,7 @@ export function leave(s: GameState, id: number) {
 }
 
 export function signups(s: GameState, fraction: number) {
+  if (!s.liveId) return
   const base = s.users.free + s.users.pro + s.users.ultra
   for (const tier of ['free', 'pro', 'ultra'] as const) {
     if (!s.tiers[tier]) continue
@@ -140,9 +236,208 @@ export function checkVictory(s: GameState) {
   if (m.rank !== 1) return
   s.won = true
   signups(s, 1.4)
-  news(s, 'Frontier takes #1 in Arena! ' + m.live.name + ' sparks a wave of organic signups.', 'good')
+  news(
+    s,
+    s.founder.name + ' takes #1 in Arena! ' + m.live.name + ' sparks a wave of organic signups.',
+    'good',
+  )
 }
 
 export function morale(p: Staff, delta: number) {
   p.morale = clamp(p.morale + delta, 0, 100)
+}
+
+function validLaunch(p: Launch) {
+  return (
+    p &&
+    Number.isSafeInteger(p.id) &&
+    p.id > 0 &&
+    Number.isSafeInteger(p.day) &&
+    p.day >= 1 &&
+    ['commercial', 'open', 'private'].includes(p.access) &&
+    Number.isInteger(p.price) &&
+    p.price >= 5 &&
+    p.price <= 100 &&
+    Number.isInteger(p.budget) &&
+    p.budget >= 0 &&
+    p.budget <= 1_000_000 &&
+    (p.access !== 'private' || p.budget === 0) &&
+    typeof p.pitch === 'string' &&
+    p.pitch.length <= 120
+  )
+}
+
+// Extra checks for data that did not exist in the original save format.
+export function validCareer(s: GameState): boolean {
+  const modelIds = new Set(s.models.map((model) => model.id))
+  const day = (n: number) => Number.isInteger(n) && n > 0 && n <= s.day
+  const count = (n: number) => Number.isSafeInteger(n) && n >= 0
+  const summary = (p: LaunchSummary) =>
+    validLaunch(p) &&
+    day(p.day) &&
+    count(p.viewers) &&
+    count(p.signups) &&
+    count(p.sentiment) &&
+    p.sentiment <= 100 &&
+    modelIds.has(p.id)
+  const config = (m: ModelConfig) =>
+    (m.specialty === undefined || specialties.includes(m.specialty)) &&
+    (m.family === undefined || (typeof m.family === 'string' && m.family.length <= 24)) &&
+    (m.version === undefined || (typeof m.version === 'string' && m.version.length <= 12))
+  if (
+    s.rivals.some(
+      (r) =>
+        (r.price !== undefined && (!count(r.price) || r.price < 5 || r.price > 100)) ||
+        (r.valuation !== undefined && !count(r.valuation)) ||
+        (r.offices !== undefined && (!count(r.offices) || r.offices > 1000)),
+    )
+  )
+    return false
+  if (s.level !== undefined && (!count(s.level) || s.level >= siteNames.length)) return false
+  if (
+    s.hardware.filter((h) => h.starter).length > 1 ||
+    s.hardware.some((h) => h.starter !== undefined && (h.starter !== true || h.kind !== 'rig'))
+  )
+    return false
+  if (s.training && !config(s.training)) return false
+  if (s.liveId === 0 && (s.contracts.length || s.won || Object.values(s.users).some((n) => n !== 0)))
+    return false
+  if (
+    s.launch !== undefined &&
+    (!validLaunch(s.launch) ||
+      s.launch.day <= s.day ||
+      s.launch.day > s.day + 30 ||
+      !modelIds.has(s.launch.id))
+  )
+    return false
+  if (s.lastLaunch !== undefined && !summary(s.lastLaunch)) return false
+  return s.models.every(
+    (m) =>
+      config(m) &&
+      (m.feedback === undefined || (m.feedback && count(m.feedback.helpful) && count(m.feedback.flagged))) &&
+      (m.ratingDay === undefined || day(m.ratingDay)) &&
+      (m.release === undefined ||
+        (summary(m.release) && m.release.id === m.id && m.release.access !== 'private')),
+  )
+}
+
+export function launchError(s: GameState, p: Launch) {
+  if (s.launch) return 'Cancel the scheduled launch before planning another.'
+  const model = s.models.find((m) => m.id === p.id)
+  if (!model) return 'Choose a trained model.'
+  if (!validLaunch(p)) return 'Check the price, budget and pitch. Internal demos have no ad budget.'
+  if (p.day < s.day || p.day > s.day + 30) return 'Choose today or a date within the next 30 days.'
+  if (p.budget > s.cash && p.budget > 0) return 'Not enough cash for this campaign.'
+  if (p.access === 'private') return null
+  if (!stats({ ...s, liveId: p.id }).tokens) return 'Allocate working GPUs to inference first.'
+  if (model.release && p.day - model.release.day < 3) return 'Wait until this model’s three-day event ends.'
+  return null
+}
+
+// A public debut drives three daily audience waves. Prices, prior feedback,
+// model quality and capacity all matter, while a rerun needs paid promotion.
+function audience(s: GameState, p: LaunchSummary, model: Model, reach: number) {
+  const m = stats(s)
+  const quality = clamp((model.scores.elo - 850) / 600, 0, 1)
+  const served = m.tokens ? m.uptime / 100 : 0
+  const price = Math.pow(20 / p.price, 0.8)
+  const sentiment = clamp(
+    round(
+      28 +
+        quality * 38 +
+        served * 26 +
+        (p.access === 'open' ? 10 : 0) +
+        (s.social.reputation - 50) * 0.25 -
+        (p.price - 20) * 0.3,
+    ),
+    0,
+    100,
+  )
+  const views = round(
+    reach *
+      workloads[model.specialty ?? 'Language'].reach *
+      (p.access === 'open' ? 1.55 : 1) *
+      (0.7 + quality * 0.7) *
+      businessEffects(s).growth,
+  )
+  const intent = ((views * sentiment) / 100) * served
+  const paid = price * (p.access === 'open' ? 0.61 : 1)
+  const gains = {
+    free: round(intent * 0.29),
+    pro: round(intent * 0.035 * paid),
+    ultra: round(intent * 0.002 * paid),
+  }
+  p.sentiment = sentiment
+  p.viewers += views
+  for (const tier of ['free', 'pro', 'ultra'] as const) {
+    if (s.tiers[tier]) {
+      s.users[tier] += gains[tier]
+      p.signups += gains[tier]
+    }
+  }
+  model.release = { ...p }
+}
+
+export function launchModel(s: GameState, plan: Launch) {
+  delete s.launch
+  const model = s.models.find((m) => m.id === plan.id)!
+  const p: LaunchSummary = { ...plan, day: s.day, viewers: 0, signups: 0, sentiment: 0 }
+  if (plan.access === 'private') {
+    s.lastLaunch = p
+    p.viewers = s.staff.length + 1
+    p.sentiment = clamp(round((model.scores.elo - 500) / 11), 0, 100)
+    news(s, model.name + ' demoed privately. Test it in the playground before a public launch.')
+    return
+  }
+  if (!stats({ ...s, liveId: plan.id }).tokens) {
+    s.cash += plan.budget
+    news(
+      s,
+      model.name + ' launch canceled. Marketing refunded. Restore inference before trying again.',
+      'bad',
+    )
+    return
+  }
+  s.lastLaunch = p
+  const fresh = !model.release
+  const base = fresh ? Math.min(200000, 1850 + stats(s).users * 0.12) : 0
+  s.liveId = model.id
+  audience(s, p, model, base + Math.sqrt(plan.budget) * 85)
+  news(
+    s,
+    model.name +
+      ' is live. ' +
+      p.viewers.toLocaleString('en-US') +
+      ' viewers and ' +
+      p.signups.toLocaleString('en-US') +
+      ' signups on opening day.',
+    'good',
+  )
+  checkVictory(s)
+  if (stats(s).uptime < 99) news(s, 'API demand exceeds capacity. Shift GPUs to inference.', 'bad')
+}
+
+export function launchDay(s: GameState) {
+  if (s.launch && s.launch.day <= s.day) launchModel(s, s.launch)
+  // A private demo can run alongside a public launch without cutting it short.
+  const model = s.models.find((m) => m.id === s.liveId)
+  if (!model?.release) return
+  const p = model.release
+  const age = s.day - p.day
+  if (age !== 1 && age !== 2) return
+  audience(s, p, model, p.viewers * (age === 1 ? 0.28 : 0.12))
+  if (s.lastLaunch?.id === p.id && s.lastLaunch.day === p.day && s.lastLaunch.access !== 'private')
+    s.lastLaunch = { ...p }
+  if (age === 2) {
+    news(
+      s,
+      model.name +
+        ' launch wraps with ' +
+        p.signups.toLocaleString('en-US') +
+        ' signups and ' +
+        p.sentiment +
+        '% positive reactions.',
+      p.sentiment >= 60 ? 'good' : 'info',
+    )
+  }
 }

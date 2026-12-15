@@ -1,0 +1,47 @@
+.cf-show {
+  position:absolute;inset:0;z-index:50;
+  display:flex;flex-direction:column;
+  background:#091425;color:#f1f7ff;
+  font-size:clamp(12px,1.1vw,16px);
+}
+.cf-show header,.cf-show header span,.cf-traffic,.cf-stage-logo,.cf-show-metrics span {display:flex;align-items:center;gap:8px}
+.cf-show header {padding:7px clamp(12px,2vw,26px);gap:15px;color:#a2b5cd;font-size:.95em}
+.cf-show header span {font-weight:700;color:#ff91ae;background:#321f31;padding:6px 10px;border-radius:16px}
+.cf-show button {display:grid;place-items:center;background:#4deac5;color:#092a24;min-height:40px;padding:4px 10px;border-radius:10px;font-weight:700}
+.cf-show header button {margin-left:auto;background:#172b41;color:white}
+.cf-show-body {
+  flex:1;min-height:0;display:grid;grid-template-columns:1.25fr 1fr;
+  gap:clamp(13px,2.5vw,34px);
+  padding:3px clamp(14px,2.5vw,40px) clamp(12px,3vh,30px);
+}
+.cf-show-stage {
+  position:relative;isolation:isolate;
+  background:radial-gradient(ellipse at 50% 100%,color-mix(in srgb,var(--brand) 40%,#152238),transparent 65%),linear-gradient(140deg,#181b3d,#0b1425);
+  border:1px solid #34435b;border-radius:18px;
+  overflow:hidden;text-align:center;
+}
+.cf-show-stage::before,.cf-show-stage::after {
+  content:'';position:absolute;inset:-35% -100%;
+  background:conic-gradient(from 0deg at center bottom,transparent 0 308deg,#ffffff10 308deg 315deg,transparent 315deg 320deg,#ffffff12 320deg 333deg,transparent 333deg);
+  transform-origin:bottom center;animation:cf-stage-beam 5s ease-in-out alternate infinite;z-index:-1;
+}
+.cf-show-stage::after {animation-delay:-4s;scale:-1 1}
+.cf-stage-inner{padding:16px;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:9px;height:100%;overflow:auto;overflow-wrap:anywhere}
+.cf-stage-logo {font-size:1.3em;font-weight:700;max-width:100%}
+.cf-show-stage h2 {font:700 clamp(27px,4.5vw,80px)/1.03 Space,Inter,sans-serif;letter-spacing:-.05em;max-width:100%}
+.cf-show-stage p {max-width:38ch;color:#edf2fe}
+.cf-show-stage span {color:#c7d7f7;font-size:1.05em;font-weight:650}
+.cf-show-body aside {display:flex;flex-direction:column;justify-content:center;gap:clamp(10px,2vh,26px);min-width:0}
+.cf-show-metrics {display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:10px}
+.cf-show-metrics span {font-size:.93em;color:#aac0da;gap:5px}
+.cf-show-metrics svg,.cf-traffic b,.cf-show-comments b {color:#56e4c4}
+.cf-show-metrics strong {font:700 clamp(18px,2.2vw,36px) Space,Inter,sans-serif;letter-spacing:-.045em}
+.cf-traffic {justify-content:space-between;padding:9px;border-block:1px solid #25364a}
+.cf-show-comments {display:flex;flex-direction:column;gap:9px;overflow:auto;height:min(31vh,172px);color:#c8d7ed}
+.cf-show-comments p {animation:cf-reaction .22s ease-out}
+.cf-show-comments b {margin-right:4px}
+@keyframes cf-stage-beam {from{transform:rotate(-5deg)} to{transform:rotate(39deg)}}
+@keyframes cf-reaction {from{opacity:0;transform:translateY(7px)}}
+@media(prefers-reduced-motion:reduce){.cf-show-stage::after,.cf-show-stage::before,.cf-show-comments p{animation:none}}
+@media(max-height:360px){.cf-show-body aside{gap:6px}.cf-show-comments{height:26vh}.cf-show header{padding:3px 12px}}
+@media(orientation:portrait){.cf-show-body {grid-template-columns:1fr;grid-template-rows:1fr auto}}

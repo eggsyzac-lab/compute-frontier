@@ -23,7 +23,7 @@ describe('Offline save snapshots', () => {
   it('rejects preexisting bays, broken references and incompatible save versions', () => {
     const s = game()
     expect(parseSave('{')).toBeNull()
-    expect(parseSave(exportSave(s).replace('"version":1', '"version":4'))).toBeNull()
+    expect(parseSave(exportSave(s).replace('"version":2', '"version":4'))).toBeNull()
     s.state.hardware[1].slot = 0
     expect(parseSave(exportSave(s))).toBeNull()
     s.state.hardware[1].slot = 1
@@ -47,6 +47,24 @@ describe('Offline save snapshots', () => {
     expect(await Promise.all([first,second])).toEqual([true,true])
     const days = native.set.mock.calls.map(([item])=>parseSave(item.value)?.state.day)
     expect(days).toEqual([1,2])
+  })
+  it('imports original format v1 companies into independent slots without losing models', async () => {
+    const v1 = JSON.parse(exportSave(game()))
+    v1.version = 1
+    delete v1.state.founder
+    delete v1.state.social
+    delete v1.state.business
+    const restored = parseSave(JSON.stringify(v1))!
+    expect(restored.state.founder.legacy).toEqual(true)
+    expect(restored.state.training?.name).toEqual('Nova-1')
+    const files = new Map<string,string>()
+    vi.stubGlobal('localStorage',{setItem:(k:string,v:string)=>files.set(k,v),getItem:(k:string)=>files.get(k)})
+    native.get.mockResolvedValue({value:null})
+    await saveGame(restored,0)
+    await saveGame({...restored,state:tick(restored.state,2)},1)
+    expect((await loadSave(0))?.state.day).toBe(1)
+    expect((await loadSave(1))?.state.day).toBe(3)
+    expect(await loadSave(2)).toBeNull()
   })
   it('reports an unavailable save when neither storage backend works', async () => {
     vi.stubGlobal('localStorage', {setItem:()=>{throw new Error('quota')}})

@@ -1,3 +1,8 @@
+import type { Founder } from '../expansion'
+import type { BusinessState } from '../business'
+import type { SocialState } from '../social'
+export type { Founder } from '../expansion'
+
 export type HardwareKind =
   | 'rig'
   | 'h100'
@@ -18,6 +23,7 @@ export interface Hardware {
   id: number
   slot: number
   kind: HardwareKind
+  starter?: boolean
   health: number
   fault: 'leak' | 'offline' | 'fried' | null
 }
@@ -43,7 +49,32 @@ export interface Scores {
   gpqa: number
   elo: number
 }
+export type Specialization =
+  | 'Language'
+  | 'Reasoning'
+  | 'Coding'
+  | 'Image'
+  | 'Video'
+  | 'Audio'
+  | 'Multimodal'
+  | 'Agents'
+export interface Launch {
+  id: number
+  day: number
+  price: number
+  budget: number
+  access: 'commercial' | 'open' | 'private'
+  pitch: string
+}
+export interface LaunchSummary extends Launch {
+  viewers: number
+  signups: number
+  sentiment: number
+}
 export interface ModelConfig {
+  specialty?: Specialization
+  family?: string
+  version?: string
   name: string
   size: Size
   architecture: Architecture
@@ -57,11 +88,17 @@ export interface Training extends ModelConfig {
   spikes: number
 }
 export interface Model extends ModelConfig {
+  release?: LaunchSummary
+  feedback?: { helpful: number; flagged: number }
+  ratingDay?: number
   id: number
   scores: Scores
   day: number
 }
 export interface Rival {
+  valuation?: number
+  offices?: number
+  price?: number
   name: string
   model: string
   scores: Scores
@@ -76,6 +113,12 @@ export interface Contract {
   skill: number
 }
 export interface GameState {
+  founder: Founder
+  social: SocialState
+  business: BusinessState
+  launch?: Launch
+  lastLaunch?: LaunchSummary
+  level?: number
   day: number
   cash: number
   allocation: number
@@ -112,6 +155,7 @@ export interface Stats {
   mrr: number
   net: number
   payroll: number
+  tax: number
   utility: number
   upkeep: number
   solar: number
@@ -133,6 +177,10 @@ export interface Stats {
   enterprise: number
 }
 export type Action =
+  | { type: 'rate'; id: number; helpful: boolean }
+  | { type: 'rename'; id: number; name: string }
+  | { type: 'launch'; plan: Launch }
+  | { type: 'cancelLaunch' }
   | { type: 'allocate'; value: number }
   | { type: 'build'; kind: HardwareKind; slot?: number }
   | { type: 'repair' | 'sell' | 'hire' | 'fire' | 'raise' | 'deploy' | 'sign' | 'cancelContract'; id: number }

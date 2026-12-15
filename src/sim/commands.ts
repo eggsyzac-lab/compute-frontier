@@ -1,7 +1,32 @@
 import type { Action, GameState, ModelConfig } from './types'
-import { catalog, contracts, science, sizes, technologies } from './data'
-import { buildCost, counterCost, operating, repairCost, round, sellValue, stats, trainCost } from './metrics'
-import { candidate, checkVictory, copy, leave, lossAt, morale, news, refresh } from './world'
+import { catalog, contracts, science, sizes, technologies, specialties } from './data'
+import {
+  bayLimit,
+  buildingStarter,
+  buildCost,
+  counterCost,
+  operating,
+  repairCost,
+  rescueOffer,
+  round,
+  sellValue,
+  stats,
+  trainCost,
+} from './metrics'
+import {
+  candidate,
+  checkVictory,
+  copy,
+  launchError,
+  launchModel,
+  leave,
+  lossAt,
+  morale,
+  news,
+  protectSandbox,
+  refresh,
+  upgradeSite,
+} from './world'
 
 function validRate(value: number) {
   return value >= 0.5 && value <= 2 ? null : 'Set learning rate between 0.5 and 2.'
@@ -12,6 +37,10 @@ function validateRun(s: GameState, c: ModelConfig) {
   if (!c.name.trim() || c.name.trim().length > 32) return 'Use a model name of 1–32 characters.'
   if (s.models.some((m) => m.name.toLowerCase() === c.name.trim().toLowerCase()))
     return 'Choose a new model name.'
+  if (c.specialty !== undefined && !specialties.includes(c.specialty)) return 'Choose a specialization.'
+  if ((c.family?.length ?? 0) > 24 || (c.version?.length ?? 0) > 12)
+    return 'Use up to 24 family and 12 version characters.'
+  if (c.architecture !== 'Dense' && c.architecture !== 'MoE') return 'Choose an architecture.'
   if (!sizes.includes(c.size)) return 'Choose a parameter size.'
   if (c.size === '1.8T' && c.architecture !== 'MoE') return '1.8T requires MoE.'
   const level = science[c.size]
@@ -39,13 +68,36 @@ function firstFree(s: GameState) {
 export function reason(s: GameState, a: Action): string | null {
   const funds = (cost: number) => (s.cash < cost ? 'Not enough cash.' : null)
   switch (a.type) {
+    case 'rename': {
+      const name = a.name.trim()
+      if (!s.models.some((m) => m.id === a.id)) return 'Model unavailable.'
+      if (!name || name.length > 32) return 'Use a model name of 1–32 characters.'
+      if (
+        name.toLowerCase() === s.training?.name.toLowerCase() ||
+        s.models.some((m) => m.id !== a.id && m.name.toLowerCase() === name.toLowerCase())
+      )
+        return 'Choose a unique model name.'
+      return null
+    }
+    case 'rate': {
+      const model = s.models.find((m) => m.id === a.id)
+      if (!model) return 'Model unavailable.'
+      return model.ratingDay === s.day ? 'You can rate this model again tomorrow.' : null
+    }
+    case 'launch':
+      return launchError(s, a.plan)
+    case 'cancelLaunch':
+      return s.launch ? null : 'No scheduled launch.'
     case 'allocate':
       return a.value >= 0 && a.value <= 100 ? null : 'Choose a share between 0% and 100%.'
     case 'build': {
       if (s.hardware.length >= 24) return 'All 24 bays are full. Sell equipment to make room.'
       if (
         a.slot !== undefined &&
-        (!Number.isInteger(a.slot) || a.slot < 0 || a.slot >= 24 || s.hardware.some((h) => h.slot === a.slot))
+        (!Number.isInteger(a.slot) ||
+          a.slot < 0 ||
+          a.slot >= bayLimit(s) ||
+          s.hardware.some((h) => h.slot === a.slot))
       )
         return 'Choose an empty bay.'
       if ((a.kind === 'h100' || a.kind === 'b200') && !operating(s, 'switch'))
@@ -81,12 +133,14 @@ export function reason(s: GameState, a: Action): string | null {
       if (a.offer === 'compute' && s.computeGrants[s.poach.id]) return 'Already has dedicated compute.'
       return a.offer === 'bonus' ? funds(counterCost(s, a.offer)) : null
     case 'train':
-      return validateRun(s, a.config) ?? funds(trainCost(a.config))
+      return validateRun(s, a.config) ?? funds(trainCost(a.config, s))
     case 'lr':
       return s.training ? validRate(a.value) : 'No active training run.'
     case 'cancelTraining':
       return s.training ? null : 'No active training run.'
     case 'deploy':
+      if (!s.founder.legacy) return 'Choose a release plan in Models.'
+      if (s.launch) return 'Cancel your scheduled launch first.'
       if (a.id === s.liveId) return 'Already deployed.'
       return s.models.some((m) => m.id === a.id) ? null : 'Model unavailable.'
     case 'research': {
@@ -101,6 +155,7 @@ export function reason(s: GameState, a: Action): string | null {
         return 'Keep at least one tier active.'
       return null
     case 'sign': {
+      if (!s.liveId) return 'Launch a model before signing API contracts.'
       const contract = contracts.find((c) => c.id === a.id)
       if (!contract || s.contracts.includes(a.id)) return 'Contract unavailable.'
       if (stats(s).skill.sales < contract.skill) return 'Requires ' + contract.skill + ' sales skill.'
@@ -109,7 +164,7 @@ export function reason(s: GameState, a: Action): string | null {
     case 'cancelContract':
       return s.contracts.includes(a.id) ? null : 'Contract inactive.'
     case 'rescue':
-      if (s.cash >= 100000) return 'Only available below $100k.'
+      if (s.cash >= rescueOffer(s).threshold) return 'Only available when cash runs low.'
       return s.day - s.lastRescue >= 30
         ? null
         : 'Available again in ' + (s.lastRescue + 30 - s.day) + ' days.'
@@ -120,13 +175,54 @@ export function act(current: GameState, a: Action): GameState {
   if (reason(current, a)) return current
   const s = copy(current)
   switch (a.type) {
+    case 'rename': {
+      const m = s.models.find((m) => m.id === a.id)!
+      const previous = m.name
+      m.name = a.name.trim()
+      news(s, previous + ' is now called ' + m.name + '.')
+      break
+    }
+    case 'rate': {
+      const m = s.models.find((m) => m.id === a.id)!
+      m.feedback ??= { helpful: 0, flagged: 0 }
+      m.feedback[a.helpful ? 'helpful' : 'flagged']++
+      m.ratingDay = s.day
+      break
+    }
+    case 'launch': {
+      const plan = copy(a.plan)
+      s.cash -= plan.budget
+      if (plan.day === s.day) launchModel(s, plan)
+      else {
+        s.launch = plan
+        const model = s.models.find((m) => m.id === plan.id)!
+        news(
+          s,
+          model.name +
+            ' ' +
+            (plan.access === 'private' ? 'internal demo' : 'launch') +
+            ' scheduled in ' +
+            (plan.day - s.day) +
+            ' days.',
+        )
+      }
+      break
+    }
+    case 'cancelLaunch': {
+      s.cash += round(s.launch!.budget * 0.75)
+      delete s.launch
+      news(s, 'Launch canceled. 75% of the campaign budget was refunded.')
+      break
+    }
     case 'allocate':
       s.allocation = round(a.value)
       break
     case 'build': {
       const slot = a.slot ?? firstFree(s)
       s.cash -= buildCost(s, a.kind)
-      s.hardware.push({ id: s.nextId++, slot, kind: a.kind, health: 100, fault: null })
+      const grant = a.kind === 'rig' && buildingStarter(s) ? { starter: true } : {}
+      s.hardware.push({ id: s.nextId++, slot, kind: a.kind, health: 100, fault: null, ...grant })
+      upgradeSite(s)
       news(s, catalog[a.kind].name + ' online in bay ' + (slot + 1) + '.', 'good')
       const m = stats(s)
       if (m.temp > 47) news(s, 'Thermal throttling! Add cooling before GPUs overheat.', 'bad')
@@ -154,7 +250,8 @@ export function act(current: GameState, a: Action): GameState {
       s.cash -= p.salary
       s.staff.push(p)
       s.candidates[i] = candidate(s, p.role)
-      news(s, p.name + ' joined Frontier.', 'good')
+      upgradeSite(s)
+      news(s, p.name + ' joined ' + s.founder.name + '.', 'good')
       break
     }
     case 'fire':
@@ -162,7 +259,7 @@ export function act(current: GameState, a: Action): GameState {
       const p = s.staff.find((p) => p.id === a.id)!
       if (a.type === 'fire') {
         leave(s, a.id)
-        news(s, p.name + ' left Frontier.')
+        news(s, p.name + ' left ' + s.founder.name + '.')
       } else {
         p.salary = round(p.salary * 1.15)
         morale(p, 20)
@@ -185,13 +282,13 @@ export function act(current: GameState, a: Action): GameState {
         if (a.offer === 'raise') p.salary = round(p.salary * 1.25)
         if (a.offer === 'compute') s.computeGrants[p.id] = s.day + 60
         morale(p, 30)
-        news(s, p.name + ' turned down ' + s.poach!.rival + ' and stayed at Frontier.', 'good')
+        news(s, p.name + ' turned down ' + s.poach!.rival + ' and stayed at ' + s.founder.name + '.', 'good')
       }
       s.poach = null
       break
     }
     case 'train':
-      s.cash -= trainCost(a.config)
+      s.cash -= trainCost(a.config, s)
       s.training = {
         ...copy(a.config),
         name: a.config.name.trim(),
@@ -238,11 +335,12 @@ export function act(current: GameState, a: Action): GameState {
       )
       break
     case 'rescue':
-      s.cash = Math.max(0, s.cash) + 500000
+      s.cash = Math.max(0, s.cash) + rescueOffer(s).amount
       s.lastRescue = s.day
       for (const tier of ['free', 'pro', 'ultra'] as const) s.users[tier] = round(s.users[tier] * 0.8)
-      news(s, 'Restructuring clears debt and raises $500k. Subscriber count falls 20%.', 'good')
+      news(s, 'Restructuring approved. Debt is cleared and 20% of users leave.', 'good')
       break
   }
+  protectSandbox(s)
   return s
 }

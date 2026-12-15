@@ -1,9 +1,34 @@
 import type { GameState, Scores, Staff, Stats, Training } from './types'
-import { catalog, sizes } from './data'
-import { clamp, dailyProgress, round, stats } from './metrics'
-import { copy, leave, lossAt, morale, news, pick, random, refresh, signups } from './world'
+import { catalog, sizes, workloads, rivals, challengers } from './data'
+import { dailySocial } from '../social'
+import { dailyBusiness, businessEffects } from '../business'
+import { clamp, dailyProgress, round, stats, planPrices, rescueOffer } from './metrics'
+import {
+  checkVictory,
+  copy,
+  launchDay,
+  leave,
+  lossAt,
+  morale,
+  news,
+  pick,
+  protectSandbox,
+  random,
+  refresh,
+  signups,
+} from './world'
 
-function benchmark(run: Training, m: Stats): Scores {
+function benchmark(run: Training, m: Stats, s: GameState): Scores {
+  const focus = run.specialty ? workloads[run.specialty] : null
+  // Positive examples and flagged mistakes are useful to future family iterations.
+  const family = run.family?.trim().toLowerCase()
+  const reviews = family
+    ? s.models.reduce((sum, model) => {
+        if (family !== (model.family || model.name).trim().toLowerCase() || !model.feedback) return sum
+        return sum + model.feedback.helpful + model.feedback.flagged
+      }, 0)
+    : 0
+  const iteration = Math.min(5, Math.log2(1 + reviews))
   const tier = sizes.indexOf(run.size)
   const { books, code, synthetic, web } = run.mix
   // Diverse high-quality corpora perform best. Above 40% synthetic, correlated
@@ -11,16 +36,36 @@ function benchmark(run: Training, m: Stats): Scores {
   const collapse = Math.max(0, synthetic - 40) * 0.47
   const expertise = Math.min(6, m.skill.research / 65)
   const diversity = Math.min(1, web / 15, code / 15, books / 10) * 2.5
-  const quality = expertise + diversity + (run.rlhf ? 2 : 0) - collapse - Math.min(12, run.spikes * 1.5)
+  const quality =
+    iteration + expertise + diversity + (run.rlhf ? 2 : 0) - collapse - Math.min(12, run.spikes * 1.5)
   const ceiling = Math.min(98, [65, 76, 84, 90][tier] + expertise * 1.5)
   const mmlu = round(
-    clamp([56, 67, 74, 80][tier] + quality + Math.min(7, books * 0.2) + Math.min(3, web * 0.08), 5, ceiling),
+    clamp(
+      [56, 67, 74, 80][tier] +
+        (focus?.general ?? 0) +
+        quality +
+        Math.min(7, books * 0.2) +
+        Math.min(3, web * 0.08),
+      5,
+      ceiling,
+    ),
     1,
   )
-  const swe = round(clamp([15, 30, 47, 58][tier] + quality + Math.min(18, code * 0.32), 1, ceiling - 6), 1)
+  const swe = round(
+    clamp(
+      [15, 30, 47, 58][tier] + (focus?.coding ?? 0) + quality + Math.min(18, code * 0.32),
+      1,
+      ceiling - 6,
+    ),
+    1,
+  )
   const gpqa = round(
     clamp(
-      [22, 37, 51, 64][tier] + quality + Math.min(15, code * 0.22) + Math.min(5, books * 0.2),
+      [22, 37, 51, 64][tier] +
+        (focus?.science ?? 0) +
+        quality +
+        Math.min(15, code * 0.22) +
+        Math.min(5, books * 0.2),
       1,
       ceiling - 4,
     ),
@@ -57,13 +102,26 @@ function train(s: GameState, m: Stats) {
   )
   if (run.loss.length > 180) run.loss.shift()
   if (run.progress >= 100) {
-    const { name, size, mix, architecture, rlhf, lr } = run
-    const scores = benchmark(run, m)
-    s.models.push({ name, size, mix, architecture, rlhf, lr, scores, id: s.nextId++, day: s.day })
+    const { name, size, mix, architecture, rlhf, lr, specialty, family, version } = run
+    const scores = benchmark(run, m, s)
+    s.models.push({
+      name,
+      size,
+      mix,
+      architecture,
+      rlhf,
+      lr,
+      ...(specialty && { specialty }),
+      ...(family && { family }),
+      ...(version && { version }),
+      scores,
+      id: s.nextId++,
+      day: s.day,
+    })
     s.training = null
     if (mix.synthetic > 40)
       news(s, 'Model collapse detected. Synthetic data diluted benchmark quality.', 'bad')
-    news(s, name + ' training complete · ' + scores.elo + ' Arena Elo. Deploy it from Models.', 'good')
+    news(s, name + ' training complete · ' + scores.elo + ' Arena Elo. Plan a launch in Models.', 'good')
   }
 }
 
@@ -108,7 +166,8 @@ function maintain(s: GameState, m: Stats) {
           '. Sell the rack and upgrade cooling.',
         'bad',
       )
-    } else if (h.health < 18 || random(s) < (0.0009 + (100 - h.health) * 0.000055) / (1 + tech / 75)) {
+    } else if (h.starter && !s.liveId && h.health > 80) continue
+    else if (h.health < 18 || random(s) < (0.0009 + (100 - h.health) * 0.000055) / (1 + tech / 75)) {
       h.fault = catalog[h.kind].cooling ? 'leak' : 'offline'
       h.health = Math.max(0, Math.min(45, h.health - 20))
       news(
@@ -124,17 +183,25 @@ function maintain(s: GameState, m: Stats) {
 }
 
 function subscriptions(s: GameState, m: Stats) {
+  if (!s.liveId) return
   const users = s.users
   const quality = clamp((m.live.scores.elo - 940) / 410, 0, 1.4)
-  const served = m.uptime / 100
+  const served = m.tokens ? m.uptime / 100 : 0
   const viral = s.effects.viral ? 2.3 : 1
-  const market = (210 + 340 * quality) * viral * (m.rank === 1 ? 1.6 : 1)
+  const openness = m.live.release?.access === 'open'
+  const adoption = workloads[m.live.specialty ?? 'Language'].reach * (openness ? 1.3 : 1)
+  const trust = 0.7 + s.social.reputation * 0.006
+  const competition = s.rivals.reduce((n, r) => n + (r.price ?? 20), 0) / s.rivals.length
+  const affordability = clamp((competition / planPrices(s).pro) ** 0.85, 0.15, 2) * (openness ? 0.6 : 1)
+  const market =
+    (210 + 340 * quality) * viral * (m.rank === 1 ? 1.6 : 1) * adoption * businessEffects(s).growth * trust
   const reach = 1 + Math.min(0.7, m.skill.sales / 300)
   const retention = 1 / Math.min(3, 1 + m.skill.sales / 190)
   const churn = (1 - served) * 0.11
+  const paidChurn = churn + Math.max(0, 1 - affordability) * 0.004
   // Ad-supported users feed paid plans, paid plans feed the high-usage tier.
-  const toPro = s.tiers.pro ? users.free * (0.00095 + 0.0008 * quality) * served : 0
-  const toUltra = s.tiers.ultra ? users.pro * (0.00047 + 0.00055 * quality) * served : 0
+  const toPro = s.tiers.pro ? users.free * (0.00095 + 0.0008 * quality) * served * affordability : 0
+  const toUltra = s.tiers.ultra ? users.pro * (0.00047 + 0.00055 * quality) * served * affordability : 0
   const update = (active: boolean, current: number, delta: number) =>
     active ? Math.max(0, round(current + delta)) : 0
   users.free = update(
@@ -145,12 +212,17 @@ function subscriptions(s: GameState, m: Stats) {
   users.pro = update(
     s.tiers.pro,
     users.pro,
-    market * 0.071 * served * reach + toPro - toUltra - users.pro * (0.0032 * retention + churn),
+    market * 0.071 * served * reach * affordability +
+      toPro -
+      toUltra -
+      users.pro * (0.0032 * retention + paidChurn),
   )
   users.ultra = update(
     s.tiers.ultra,
     users.ultra,
-    market * 0.0038 * served * reach + toUltra - users.ultra * (0.004 * retention + churn),
+    market * 0.0038 * served * reach * affordability +
+      toUltra -
+      users.ultra * (0.004 * retention + paidChurn),
   )
 }
 
@@ -187,12 +259,15 @@ function staff(s: GameState, m: Stats) {
 
 function industry(s: GameState, m: Stats) {
   const level = m.skill.safety
-  const risk = 1 / (1 + level / 74)
+  const risk = businessEffects(s).regulation / (1 + level / 74)
+  // Early companies face a share of monthly exposure, not an enterprise-sized fine.
+  const fine = (amount: number) =>
+    s.founder.legacy ? amount : round(Math.min(amount, Math.max(0, s.cash) * 0.18, m.users * 2.5))
   const rival = pick(s, s.rivals)
   const recent = Array.isArray(s.recentEvents) ? s.recentEvents.slice(0, 3) : []
   const event = pick(
     s,
-    [0, 1, 2, 3, 4, 5, 6, 7, 8].filter((i) => !recent.includes(i)),
+    (s.liveId ? [0, 1, 2, 3, 4, 5, 6, 7, 8] : [0, 1, 2, 7, 8]).filter((i) => !recent.includes(i)),
   )
   s.recentEvents = [event, ...recent.slice(0, 2)]
   switch (event) {
@@ -215,20 +290,30 @@ function industry(s: GameState, m: Stats) {
       break
     case 4:
       if (random(s) < risk * (m.live.mix.web / 80)) {
-        s.cash -= 80000
+        const amount = fine(80000)
+        s.cash -= amount
         news(
           s,
-          'Copyright lawsuit over web data costs $80k. License more books or hire alignment staff.',
+          'Copyright lawsuit over web data costs $' +
+            amount.toLocaleString('en-US') +
+            '. License more books or hire alignment staff.',
           'bad',
         )
       } else news(s, 'Training data clears a copyright investigation.', 'good')
       break
     case 5:
       if (level >= 45 + m.compute / 22 || random(s) > Math.min(0.92, (0.44 + m.compute / 3000) * risk)) {
-        news(s, 'Frontier passes a regulatory compute audit.', 'good')
+        news(s, s.founder.name + ' passes a regulatory compute audit.', 'good')
       } else {
-        s.cash -= 60000
-        news(s, 'Compute audit failed. A $60k fine was issued. Increase alignment staffing.', 'bad')
+        const amount = fine(60000)
+        s.cash -= amount
+        news(
+          s,
+          'Compute audit failed. A $' +
+            amount.toLocaleString('en-US') +
+            ' fine was issued. Increase alignment staffing.',
+          'bad',
+        )
       }
       break
     case 6:
@@ -256,11 +341,65 @@ function industry(s: GameState, m: Stats) {
   }
 }
 
+function rivalStrategy(s: GameState) {
+  const r = pick(s, s.rivals)
+  const capital = r.valuation ?? 20_000_000
+  const price = r.price ?? 20
+  const offices = r.offices ?? 1
+  const changes = pick(s, ['fund', 'expand', 'acquire', 'prices', 'scandal', 'conference'] as const)
+  if (capital < 4_000_000) {
+    // The brand can survive receivership, but the former lab loses its lead.
+    r.valuation = 8_000_000
+    r.offices = 1
+    r.price = 12
+    r.scores.elo = Math.max(920, r.scores.elo - 75)
+    news(s, r.name + ' files for bankruptcy. New owners relaunch ' + r.model + ' at $12 per month.')
+  } else if (changes === 'fund') {
+    r.valuation = Math.min(1_000_000_000_000, capital + 12_000_000)
+    news(s, r.name + ' secures $12M to develop the next version of ' + r.model + '.')
+  } else if (changes === 'expand') {
+    r.offices = Math.min(1000, offices + 1)
+    r.valuation = Math.max(0, capital - 4_000_000)
+    news(s, r.name + ' opens site ' + r.offices + ' and starts hiring engineers.')
+  } else if (changes === 'acquire') {
+    const target = pick(s, [
+      'a synthetic media team',
+      'a cloud platform',
+      'a chip design studio',
+      'a speech startup',
+    ])
+    r.valuation = Math.max(0, capital - 6_000_000)
+    r.scores.elo = Math.min(1460, r.scores.elo + 8)
+    news(s, r.name + ' acquires ' + target + ' and gains 8 Elo.')
+  } else if (changes === 'prices') {
+    r.price = price <= 10 ? 20 : price - 5
+    news(
+      s,
+      r.name + ' changes Pro pricing to $' + r.price + '/mo. Compare your plans before the next launch.',
+    )
+  } else if (changes === 'scandal') {
+    r.valuation = round(capital * 0.53)
+    r.scores.elo = Math.max(920, r.scores.elo - 18)
+    if (s.liveId) signups(s, 0.03)
+    news(
+      s,
+      r.name +
+        ' loses 18 Elo in an evaluation scandal.' +
+        (s.liveId ? ' Customers are trying ' + s.founder.name + '.' : ''),
+    )
+  } else {
+    r.scores.gpqa = Math.min(95, r.scores.gpqa + 1)
+    news(s, r.name + ' presents research at the AI conference. ' + r.model + ' gains a point on GPQA.')
+  }
+  if (s.liveId) checkVictory(s)
+}
+
 function advanceDay(s: GameState) {
   const m = stats(s)
   s.day++
   s.cash = round(s.cash + m.net / 30, 2)
-  if (s.cash < 100000 && s.cash - m.net / 30 >= 100000)
+  const { threshold } = rescueOffer(s)
+  if (s.cash < threshold && s.cash - m.net / 30 >= threshold)
     news(s, 'Low cash reserves. Emergency financing is available in Finance.', 'bad')
   if (m.penalties > 0 && !s.lastPenalty)
     news(s, 'Enterprise SLA breached! Daily penalties apply until uptime recovers.', 'bad')
@@ -283,9 +422,19 @@ function advanceDay(s: GameState) {
     const key = pick(s, ['swe', 'mmlu', 'gpqa'] as const)
     r.scores[key] = Math.min(95, r.scores[key] + 1)
     r.scores.elo = Math.min(1460, r.scores.elo + points)
+    if (!s.founder.legacy) {
+      const prefix = [...rivals, ...challengers].find((other) => other.name === r.name)?.model
+      if (prefix) r.model = prefix + ' ' + (2 + Math.floor(s.day / 24))
+      r.valuation = Math.min(1_000_000_000_000, (r.valuation ?? 0) + points * 300_000)
+    }
     news(s, r.name + ' updates ' + r.model + ', posting ' + r.scores.elo + ' Arena Elo.')
   }
+  if (!s.founder.legacy && s.day % 12 === 6) rivalStrategy(s)
   if (s.day % 10 === 8) industry(s, stats(s))
+  launchDay(s)
+  dailyBusiness(s)
+  dailySocial(s)
+  protectSandbox(s)
 }
 
 export function tick(current: GameState, days = 1): GameState {

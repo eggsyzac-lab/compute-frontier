@@ -1,0 +1,77 @@
+.cf-artwork {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+.cf-media-tools {
+  position: absolute;
+  right: 7px;
+  bottom: 7px;
+  display: flex;
+  gap: 4px;
+}
+.cf-media-tools button,
+.cf-sample button {
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  display: flex;
+  color: white;
+  background: rgba(10, 19, 40, 0.86);
+  box-shadow: 0 1px 5px #0002;
+  min-width: 36px;
+  min-height: 36px;
+  border: 1px solid #f0fcff29;
+  border-radius: 99px;
+  padding: 7px;
+  font-size: 11px;
+  line-height: 1.2;
+}
+.cf-art-error {
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  background: #14182fd9;
+  color: white;
+  padding: 5px 8px;
+  font-size: 11px;
+  border-radius: 8px;
+}
+.cf-sample {
+  padding: 12px;
+  border-radius: 12px;
+  background: linear-gradient(120deg, #233656, #26324e);
+  color: #e9f8ff;
+  font-size: 12px;
+}
+.cf-sample .cf-audio-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.cf-sample .cf-audio-bars {
+  display: flex;
+  height: 50px;
+  align-items: center;
+  gap: 2px;
+  flex: 1;
+}
+.cf-sample .cf-audio-bars i {
+  display: block;
+  flex: 1;
+  border-radius: 3px;
+  background: #8ea2c3;
+}
+.cf-sample .cf-audio-bars i.active {
+  background: #5bf0cf;
+}
+.cf-sample .cf-audio-row + div {
+  margin-top: 5px;
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+}
+.cf-sample .cf-audio-row + div span {
+  color: #b4c6dc;
+}

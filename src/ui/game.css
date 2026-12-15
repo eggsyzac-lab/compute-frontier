@@ -1,0 +1,76 @@
+.full-app {position:absolute;inset:0;z-index:50;background:#0b1323}
+.interface[inert] {visibility:hidden}
+.hud .brand {text-align:left;max-width:20vw}
+.hud .brand>div {min-width:0}
+.hud .brand h1,.hud .brand small {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.hud .brand small {letter-spacing:.09em}
+.app .tools {right:calc(var(--margin) + 3 * var(--button) + 34px)}
+.switch-floor {display:flex;align-items:center;justify-content:center;gap:7px;height:var(--button);padding:0 12px;font-weight:680;font-size:13px;color:#a4f3ec}
+.switch-floor svg {width:18px}
+.app .dock {width:min(90vw,1130px)}
+.app .dock button {gap:clamp(6px,.7vw,10px)}
+.app .dock button:nth-child(6) {flex:1.22}
+.first-goal strong {display:block;margin:1em 0 .45em;font:700 clamp(16px,1.5vw,24px)/1.15 Space;letter-spacing:-.03em}
+.first-goal p {font-size:clamp(12px,1vw,16px);font-weight:450;line-height:1.6;color:#bacbda}
+.first-goal .first-go {display:flex;align-items:center;justify-content:space-between;color:#052629;background:var(--mint);font-weight:720;border-radius:10px;font-size:clamp(13px,1vw,17px);padding:.9em 1em;margin-top:1.25em}
+.company-pages {display:flex;flex-direction:column;gap:8px;padding:14px}
+.company-pages .company-profile {display:flex;gap:12px;align-items:center}
+.company-profile>div {min-width:0;line-height:1.3}
+.company-profile canvas {border-radius:12px;background:#233554}
+.company-profile strong {font:700 18px Space;overflow-wrap:anywhere}
+.company-profile span {display:block;font-size:12px;color:#aabfd7;overflow-wrap:anywhere}
+.company-pages p {font-size:13px;color:#b1c8db;overflow-wrap:anywhere}
+.company-value {display:flex;gap:6px;font-size:12px}
+.company-value span {border-radius:9px;padding:9px 8px;background:#0a1220;color:#a6bace;flex:1}
+.company-value b {color:#4df4cb;margin-left:.4em}
+.company-pages button {width:100%;padding:10px 12px;display:flex;align-items:center;gap:12px;background:#182841;border-radius:11px;border:1px solid #2b3e59;font-size:14px;font-weight:650;text-align:left;min-height:44px}
+.company-pages button>svg {width:21px;height:21px}
+.company-pages button>svg:last-child {margin-left:auto;color:#90a4bc;width:16px}
+.company-pages small {display:block;color:#acc1d7;font-size:12px;font-weight:450}
+@media (max-width:1080px) {
+  .hud .brand {max-width:18vw}
+  .hud .brand canvas {width:30px!important;height:30px!important}
+  .app .dock {width:min(95vw,920px)}
+}
+@media (max-width:900px) {
+  .hud .brand {width:18vw}
+  .hud .brand canvas {width:26px!important;height:26px!important}
+  .app .dock button {font-size:12px}
+  .app .dock svg {width:18px}
+}
+@media (max-height:580px) {
+  .app .tools {right:calc(var(--margin) + 3 * var(--button) + 20px)}
+  .first-goal strong {margin:.75em 0 .4em}
+  .first-goal p {line-height:1.38}
+  .first-goal .first-go {padding:.7em .8em;margin-top:.78em}
+  .switch-floor {font-size:12px;padding:0 9px;gap:5px}
+  .switch-floor svg {width:15px}
+}
+@media (max-width:770px) {
+  .hud .brand h1 {width:auto}
+  .hud .brand {width:16vw}
+  .hud .brand small {display:block;letter-spacing:0}
+  .app .dock button {font-size:11px;gap:4px}
+  .app .dock svg {width:16px}
+  .app .dock i {right:3%;width:5px;height:5px}
+}
+@media (max-width:660px) {
+  .hud .brand {width:10vw}
+  .hud .brand>div {display:none}
+  .app .dock button {font-size:10px;gap:2px;flex-direction:column}
+  .app .dock button:nth-child(6) {flex:1}
+}
+@media (max-height:340px) {
+  .first-goal p,.idle-training svg {display:none}
+  .idle-training strong {font-size:14px}
+}
+@media (orientation:portrait) {
+  .app .tools {left:8px;right:calc(3 * var(--button) + 34px)}
+  .switch-floor {padding:0 7px}
+  .app .layers button {width:32px}
+  .dashboard:has(.first-goal) {grid-template-columns:1fr}
+  .first-goal .block-title {display:none}
+}
+
+.idle-training strong {display:block;max-width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.idle-training {grid-template-columns:minmax(0,1fr)}

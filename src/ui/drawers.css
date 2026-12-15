@@ -217,3 +217,29 @@
 }
 .cf-mix {height:8px; display:flex; border-radius:8px; overflow:hidden}
 .cf-mix span {height:100%; background:var(--accent)}
+.cf-drawers .cf-family {
+  display:grid;
+  grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);
+  gap:8px;
+}
+.cf-family input {margin-top:5px}
+.cf-drawers .cf-launch {scroll-margin-top:50px}
+.cf-card .cf-launch {background:#101e31;border:0;padding:10px}
+.cf-drawers textarea {
+  font:inherit;
+  color:inherit;
+  background:#0c1626;
+  border:1px solid #384b66;
+  border-radius:9px;
+  width:100%;
+  resize:vertical;
+  padding:10px;
+  user-select:text;
+  -webkit-user-select:text;
+}
+.cf-drawers .cf-market {display:block;font-size:10.5px}
+.cf-drawers :is(h3,h4,p,.cf-card,.cf-news) {overflow-wrap:anywhere}
+.cf-drawers .cf-card details summary {cursor:pointer;min-height:33px;display:list-item}
+.cf-drawers .cf-card details p {margin-top:8px}
+.cf-card .cf-launch .cf-options button {padding-inline:1px}
+.cf-card .cf-launch .cf-stats small {font-size:10px}

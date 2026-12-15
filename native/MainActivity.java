@@ -1,4 +1,4 @@
-package com.computefrontier.tycoon;
+package com.computefrontier.tycoon.founder;
 
 import android.os.Bundle;
 import android.view.View;

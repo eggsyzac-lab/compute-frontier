@@ -1,28 +1,71 @@
-import type { GameState, HardwareKind, Hardware, ModelConfig, Rival, Role, Stats, Staff } from './types'
-import { catalog, contracts, licenses, parameters, prices, trainingWork } from './data'
+import type {
+  GameState,
+  HardwareKind,
+  Hardware,
+  ModelConfig,
+  Rival,
+  Role,
+  Stats,
+  Staff,
+  Model,
+} from './types'
+import { catalog, contracts, licenses, parameters, prices, trainingWork, workloads } from './data'
+import { siteLevel } from '../expansion'
+import { businessEffects } from '../business'
 
 export const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value))
 export const round = (v: number, precision = 0) => {
   const k = 10 ** precision
   return Math.round(v * k) / k
 }
-export const liveModel = (s: GameState) => s.models.find((m) => m.id === s.liveId)!
+// View-only placeholder. It is never registered as a model or ranked.
+const unpublished: Model = {
+  id: 0,
+  name: 'No public model',
+  day: 0,
+  size: '7B',
+  architecture: 'Dense',
+  mix: { web: 0, code: 0, books: 0, synthetic: 0 },
+  rlhf: false,
+  lr: 1,
+  scores: { mmlu: 0, gpqa: 0, swe: 0, elo: 0 },
+}
+export const liveModel = (s: GameState) => s.models.find((m) => m.id === s.liveId) ?? unpublished
+export function bayLimit(s: GameState) {
+  return [2, 4, 7, 11, 24, 24, 24][siteLevel(s)] ?? 24
+}
+export function planPrices(s: GameState) {
+  const pro = liveModel(s).release?.price ?? prices.pro
+  return { free: prices.free, pro, ultra: pro * 10 }
+}
+export function rescueOffer(s: GameState) {
+  if (s.founder.legacy || s.users.free + s.users.pro + s.users.ultra >= 10000)
+    return { threshold: 100000, amount: 500000 }
+  if (!s.liveId) return { threshold: 1200, amount: 2500 }
+  return { threshold: 5000, amount: 15000 }
+}
+export const buildingStarter = (s: GameState) =>
+  !s.founder.legacy && !s.hardware.some((h) => catalog[h.kind].compute)
+
 export const operating = (s: GameState, kind: HardwareKind) =>
   s.hardware.filter((h) => h.kind === kind && !h.fault).length
 
 export function buildCost(s: GameState, kind: HardwareKind) {
+  if (kind === 'rig' && buildingStarter(s)) return 1200
   const shortage = catalog[kind].compute > 0 && s.effects.shortage
   return round(catalog[kind].cost * (shortage ? 1.35 : 1))
 }
 
+const purchaseValue = (h: Hardware) => (h.starter ? 1200 : catalog[h.kind].cost)
+
 export function repairCost(h: Hardware) {
-  if (h.fault === 'fried') return catalog[h.kind].cost
+  if (h.fault === 'fried') return purchaseValue(h)
   const base = h.fault ? 0.13 : 0
-  return Math.ceil(catalog[h.kind].cost * (base + (100 - h.health) * 0.003))
+  return Math.ceil(purchaseValue(h) * (base + (100 - h.health) * 0.003))
 }
 
 export function sellValue(h: Hardware) {
-  return h.fault === 'fried' ? 0 : round((catalog[h.kind].cost * (h.fault ? 0.3 : 0.65) * h.health) / 100)
+  return h.fault === 'fried' ? 0 : round((purchaseValue(h) * (h.fault ? 0.3 : 0.65) * h.health) / 100)
 }
 
 export function counterCost(s: GameState, offer: 'bonus' | 'raise' | 'decline' | 'compute') {
@@ -30,10 +73,10 @@ export function counterCost(s: GameState, offer: 'bonus' | 'raise' | 'decline' |
   return !p || offer !== 'bonus' ? 0 : 2 * p.salary
 }
 
-export function trainCost(config: ModelConfig) {
+export function trainCost(config: ModelConfig, s?: GameState) {
   const { mix, size, architecture, rlhf } = config
   return round(
-    licenses[size] *
+    (s && !s.models.length && size === '7B' ? 145 : licenses[size]) *
       (0.55 +
         mix.web * 0.001 +
         mix.synthetic * 0.002 +
@@ -56,9 +99,9 @@ function skills(s: GameState) {
 
 export function leaderboard(s: GameState): Rival[] {
   const live = liveModel(s)
-  return [...s.rivals, { name: 'Frontier', model: live.name, scores: live.scores }].sort(
-    (a, b) => b.scores.elo - a.scores.elo,
-  )
+  const rows = [...s.rivals]
+  if (live.id) rows.push({ name: s.founder.name, model: live.name, scores: live.scores })
+  return rows.sort((a, b) => b.scores.elo - a.scores.elo)
 }
 
 export function memoryNeed(s: GameState, config: ModelConfig) {
@@ -72,7 +115,9 @@ function daysFor(s: GameState, config: ModelConfig, compute: number, progress = 
   const architecture = config.architecture === 'MoE' ? 0.78 : 1
   const post = config.rlhf ? 1.15 : 1
   const rate = 0.35 + config.lr * 0.65
-  return (trainingWork[config.size] * architecture * post * open * (1 - progress / 100)) / (compute * rate)
+  // First 7B starts with a public base checkpoint. Later runs train from scratch.
+  const work = !s.models.length && config.size === '7B' ? 46 : trainingWork[config.size]
+  return (work * architecture * post * open * (1 - progress / 100)) / (compute * rate)
 }
 
 export function trainDays(s: GameState, config: ModelConfig) {
@@ -86,7 +131,9 @@ export function dailyProgress(s: GameState, m: Stats) {
 export function stats(s: GameState): Stats {
   const live = liveModel(s)
   const skill = skills(s)
-  const clients = contracts.filter((c) => s.contracts.includes(c.id))
+  const economy = businessEffects(s)
+  const pricing = planPrices(s)
+  const clients = contracts.filter((c) => live.id && s.contracts.includes(c.id))
   const demand = Math.ceil(
     clients.reduce((sum, c) => sum + c.demand, 0) +
       s.users.free * 0.041 +
@@ -105,7 +152,7 @@ export function stats(s: GameState): Stats {
     solar = 0,
     backup = 0,
     grid = 0.15,
-    upkeep = 0,
+    upkeep = economy.overhead,
     memory = 0
   const chiller = operating(s, 'chiller') > 0
   const network = operating(s, 'switch')
@@ -118,14 +165,14 @@ export function stats(s: GameState): Stats {
       hvac += item.power
     } else {
       const active = h.kind === 'b200' && !chiller ? 0.35 : 1
-      heat += item.power * active * (item.compute ? 1 - 0.65 * standby : 1)
+      heat += (h.starter ? 0.003 : item.power) * active * (item.compute ? 1 - 0.65 * standby : 1)
       gpu += item.compute * reliability * active * (h.kind !== 'rig' && !network ? 0.4 : 1)
       memory += item.memory
     }
     if (h.kind === 'backup') backup += item.capacity
     if (h.kind === 'solar') solar += item.capacity
     if (h.kind === 'transformer') grid += item.capacity
-    upkeep += item.cost * 0.009
+    upkeep += purchaseValue(h) * 0.009
   }
   if (s.effects.outage) grid *= 0.32
   const powerCap = grid + solar + backup
@@ -142,36 +189,44 @@ export function stats(s: GameState): Stats {
   const pue = heat ? power / heat : 1
   const gridDraw = Math.min(Math.max(0, consumption - solar), grid)
   const fuel = Math.max(0, consumption - solar - grid)
-  const utility = round(720 * (gridDraw * 105 + fuel * 340))
+  const utility = round(720 * (gridDraw * 105 * economy.power + fuel * 340))
 
   const grants = Math.min(0.5, Object.keys(s.computeGrants).length * 0.05)
-  const compute = gpu * efficiency * (1 + Math.min(network, 3) * 0.08) * (1 - grants)
+  const compute = (gpu * efficiency * (1 + Math.min(network, 3) * 0.08) + economy.compute) * (1 - grants)
   const trainingCompute = ((compute * s.allocation) / 100) * (1 + Math.min(skill.research / 400, 1.5))
-  const requiredMemory = memoryNeed(s, live)
+  if (economy.compute) memory += Math.round(economy.compute * 4)
+  const requiredMemory = live.id ? memoryNeed(s, live) : 0
   const precisionGain = (s.research.includes('fp8') ? 1.4 : 1) * (s.research.includes('int4') ? 1.5 : 1)
   const decoder = s.research.includes('speculative') ? 1.8 : 1
-  const scale = Math.pow(parameters[live.size] / 7, 0.48) * (live.architecture === 'MoE' ? 0.64 : 1)
-  const tokens = Math.floor(
-    (128 *
-      compute *
-      (1 - s.allocation / 100) *
-      (1 + skill.cuda / 210) *
-      precisionGain *
-      decoder *
-      Math.min(1, memory / requiredMemory)) /
-      scale,
-  )
+  const scale =
+    Math.pow(parameters[live.size] / 7, 0.48) *
+    (live.architecture === 'MoE' ? 0.64 : 1) *
+    workloads[live.specialty ?? 'Language'].demand
+  const tokens = !live.id
+    ? 0
+    : Math.floor(
+        (128 *
+          compute *
+          (1 - s.allocation / 100) *
+          (1 + skill.cuda / 210) *
+          precisionGain *
+          decoder *
+          Math.min(1, memory / requiredMemory)) /
+          scale,
+      )
   const uptime = demand ? Math.min(100, (100 * tokens) / demand) : 100
   const penalties = clients.reduce((sum, c) => sum + (uptime < c.sla ? c.penalty : 0), 0)
   const enterprise = clients.reduce((sum, c) => sum + c.fee, 0)
   const revenue = {
-    free: round((prices.free * s.users.free * uptime) / 100),
-    pro: prices.pro * s.users.pro,
-    ultra: prices.ultra * s.users.ultra,
+    free: round((pricing.free * s.users.free * uptime) / 100),
+    pro: pricing.pro * s.users.pro,
+    ultra: pricing.ultra * s.users.ultra,
   }
-  const payroll = s.staff.reduce((sum, p) => sum + p.salary, 0)
+  const payroll = s.staff.reduce((sum, p) => sum + p.salary, s.business.salary)
   const mrr = revenue.free + revenue.pro + revenue.ultra + enterprise
-  const net = round(mrr - payroll - utility - penalties - upkeep)
+  const profit = mrr - payroll - utility - penalties - round(upkeep)
+  const tax = round((Math.max(0, profit) * economy.tax) / 100)
+  const net = round(profit - tax)
   return {
     power: round(power, 3),
     powerCap: round(powerCap, 3),
@@ -180,6 +235,7 @@ export function stats(s: GameState): Stats {
     mrr,
     net,
     payroll,
+    tax,
     utility,
     upkeep: round(upkeep),
     solar: round(solar, 2),
@@ -195,7 +251,7 @@ export function stats(s: GameState): Stats {
     penalties,
     live,
     users,
-    rank: leaderboard(s).findIndex((row) => row.name === 'Frontier') + 1,
+    rank: leaderboard(s).findIndex((row) => row.scores === live.scores) + 1,
     daysLeft: s.training ? Math.ceil(daysFor(s, s.training, trainingCompute, s.training.progress)) : 0,
     revenue,
     enterprise,

@@ -1,6 +1,8 @@
 export type * from './types'
 export {
   catalog,
+  specialties,
+  workloads,
   contracts,
   parameters,
   prices,
@@ -12,6 +14,10 @@ export {
 } from './data'
 export {
   buildCost,
+  bayLimit,
+  buildingStarter,
+  rescueOffer,
+  planPrices,
   counterCost,
   leaderboard,
   memoryNeed,
@@ -22,5 +28,5 @@ export {
   trainDays,
 } from './metrics'
 export { act, reason } from './commands'
-export { createGame } from './world'
+export { createGame, foundCompany, validCareer } from './world'
 export { tick } from './timeline'

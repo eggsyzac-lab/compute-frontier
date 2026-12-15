@@ -1,8 +1,8 @@
 import type { CapacitorConfig } from '@capacitor/cli'
 
 const config: CapacitorConfig = {
-  appId: 'com.computefrontier.tycoon',
-  appName: 'Compute Frontier: AI Lab Tycoon',
+  appId: 'com.computefrontier.tycoon.founder',
+  appName: 'Compute Frontier 2',
   webDir: 'dist',
   loggingBehavior: 'none',
   backgroundColor: '#08101e',
