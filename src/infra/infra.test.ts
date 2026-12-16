@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createGame } from '../sim/world'
+import { newFleet } from '../fleet'
 import { stats } from '../sim/metrics'
 import { tick } from '../sim/timeline'
 import { upgradeSave } from '../campaign'
@@ -7,7 +8,7 @@ import { exportSave, parseSave } from '../saves'
 import type { GameState } from '../sim/types'
 import { availableHardware, catalog, kinds, productById, unitPrice } from './catalog'
 import { briefs, offer, tasks } from './contracts'
-import { allowance, cooling, gridPrice, preview, resources } from './dispatch'
+import { allowance, cooling, gridPrice, preview, prospectiveGrant, resources } from './dispatch'
 import {
   bid,
   buildPlant,
@@ -119,8 +120,12 @@ describe('Dispatch', () => {
   it('borrows only while queued and respects the main campus limit', () => {
     const s = setup()
     const raw = stats(s).rawCompute
+    s.fleet = newFleet(s.day)
+    s.fleet.lease = 1e6
     reserve(s, 1e9)
     expect(infraEffects(s).reserved).toBe(0)
+    expect(prospectiveGrant(s, stats(s), s.infra!)).toBeCloseTo(raw)
+    s.fleet.lease = 0
     bid(s, 'data', 0, 90)
     const m = stats(s)
     expect(m.reservedCompute).toBeLessThanOrEqual(raw)

@@ -1,0 +1,104 @@
+"""Run python3 scripts/touch.py [width height [package.apk]] after npm run build."""
+from pathlib import Path
+from zipfile import ZipFile
+from time import monotonic
+from playwright.sync_api import sync_playwright
+import json,sys,os,mimetypes
+from urllib.parse import urlparse
+
+root=Path(__file__).resolve().parent.parent
+out=Path(os.getenv('CF_QA_DIR',root/'test-results'))
+out.mkdir(exist_ok=True,parents=True)
+w,h=(int(sys.argv[1]),int(sys.argv[2])) if len(sys.argv)>2 else (844,390)
+apk=ZipFile(sys.argv[3]) if len(sys.argv)>3 else None
+with sync_playwright() as pw:
+    b=pw.chromium.launch(executable_path=os.getenv('CHROMIUM','/usr/bin/chromium'),headless=True,
+      args=['--no-sandbox']+(['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader'] if os.getenv('CF_GL') else ['--disable-webgl','--disable-gpu']))
+    p=b.new_page(viewport={'width':w,'height':h},is_mobile=True,has_touch=True)
+    failures=[]
+    p.set_default_timeout(7000)
+    p.on('pageerror',lambda e:failures.append(str(e)))
+    p.on('console',lambda m: print(m.text[:200],flush=True) if m.type=='error' else None)
+    def serve(r):
+        req=urlparse(r.request.url)
+        path=req.path.lstrip('/') or 'index.html'
+        try:
+            assert req.hostname=='localhost' and '..' not in path
+            if apk:r.fulfill(body=apk.read('assets/public/'+path),content_type=mimetypes.guess_type(path)[0] or 'application/octet-stream')
+            else:r.fulfill(path=root/'dist'/path)
+        except Exception as e:failures.append(str(e) or str(req));r.abort()
+    p.route('**/*',serve)
+    def tap(name):p.get_by_role('button',name=name,exact=True).first.tap()
+    def shot(label,ms=350):
+        p.wait_for_timeout(ms)
+        p.screenshot(path=out/f'{w}-{label}.png')
+        assert not failures, failures
+        print(label,p.locator('body').inner_text().replace('\n',' ')[:95],flush=True)
+    def slot(i=0,corrupt=False):
+        p.wait_for_timeout(380)
+        return p.evaluate("""async ([i,corrupt])=>new Promise((resolve,reject)=>{
+          const r=indexedDB.open("cf-advanced")
+          r.onsuccess=()=>{
+           const tx=r.result.transaction('saves','readwrite'),t=tx.objectStore('saves'),k='compute-frontier.advanced.v5.'+i
+           const s=t.get(k)
+           s.onsuccess=()=>{if(corrupt)t.put('{',k)}
+           tx.oncomplete=()=>{r.result.close();resolve(JSON.parse(s.result))}
+           tx.onabort=()=>reject('storage')
+          }
+        })""",[i,corrupt])
+    start=monotonic()
+    p.goto('https://localhost/')
+    p.get_by_text('Import company',exact=True).wait_for()
+    print('Menu ms',int(1000*(monotonic()-start)),'network blocked, local assets only',flush=True)
+    shot('menu')
+    tap('New game');shot('mode');tap('Next')
+    p.get_by_placeholder('Name your AI lab').fill('Aster Compute')
+    p.get_by_placeholder('Your CEO name').fill('Mira')
+    tap('Next');shot('location');tap('Found company')
+    p.get_by_role('button',name='Construction',exact=True).wait_for()
+    shot('garage',800)
+    assert slot()['state']['day']==1
+    tap('Construction')
+    p.get_by_label('Rotate view right').wait_for()
+    shot('room',850)
+    for turn in range(4):
+        tap('Rotate view right')
+        p.get_by_label('View '+str((turn+1)%4+1)+' of 4').wait_for()
+        shot('view'+str(turn),410)
+    tap('Zoom in');tap('Fit site')
+    p.get_by_label('Overlay',exact=True).select_option('heat');shot('heat')
+    p.get_by_label('Overlay',exact=True).select_option('none')
+    p.get_by_label('Campus or hall').select_option('-1');shot('campus',750)
+    tap('Managers');shot('manager')
+    p.get_by_label('Simulation speed').select_option('5')
+    p.wait_for_timeout(2400)
+    p.get_by_label('Simulation speed').select_option('0')
+    assert slot()['state']['day']>1
+    tap('Back to Global');shot('global')
+    for title in ['World markets','Discovery','Dispatch','Career','Data centers','Enterprise','Products','Silicon','Boardroom','AGI research']:
+        p.locator('.gx-grid button').filter(has_text=title).first.tap()
+        shot(title.replace(' ','-'))
+        tap('Back to Global')
+    tap('Close Global')
+    p.reload()
+    tap('Continue');p.get_by_role('button',name='Construction',exact=True).wait_for()
+    shot('restored')
+    slot(0,True)
+    p.reload()
+    tap('Load game');shot('recovery')
+    assert 'Recovered' in p.locator('body').inner_text()
+    tap('Import save')
+    raw=json.loads((root/'src/fixtures/v2.0.0-company.json').read_text())
+    raw.update(version=4)
+    raw['state'].update(users=dict(free=16500000,pro=1380000,ultra=120000),cash=5_000_000_000)
+    p.locator('input[type=file]').set_input_files(dict(name='v3.json',mimeType='application/json',buffer=json.dumps(raw).encode()))
+    shot('import')
+    tap('Import company')
+    p.get_by_role('button',name='Construction',exact=True).wait_for()
+    shot('advanced')
+    snapshot=slot(1)
+    assert snapshot['state']['users']==raw['state']['users'] and snapshot['speed']==0
+    assert snapshot['state']['works']['manager']['mode']=='review'
+    assert not failures,failures
+    print('Passed. Menu, IndexedDB, worker, migration, recovery, panels, four rotations and heatmap.',flush=True)
+    b.close()

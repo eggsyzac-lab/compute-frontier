@@ -199,6 +199,34 @@ describe('Advanced market', () => {
     invalid.economy!.labs[0].name = 'Unrelated entity'
     expect(parseSave(exportSave({ state: invalid, audio: false, speed: 0 }))).toBeNull()
   })
+  it('reloads an active market every year for 30 years through the full simulation', () => {
+    let s = upgradeSave(createGame())
+    // Deliberately undersized starter infrastructure exercises subscriber churn.
+    s.users = { free: 17_000_000, pro: 980000, ultra: 20000 }
+    s.cash = 1e9
+    s.business.offices = ['ng', 'gb', 'ca', 'au', 'za']
+    for (const id of s.business.offices) {
+      expect(order(s, { kind: 'open', id })).toBeUndefined()
+      expect(order(s, { kind: 'link', id, hub: 'us' })).toBeUndefined()
+    }
+    for (const [index, rival] of s.rivals.entries()) {
+      expect(order(s, { kind: 'trade', index, name: rival.name, units: 25 })).toBeUndefined()
+    }
+    const q = credit(s, stats(s), 5e6, 360)
+    expect(order(s, { kind: 'borrow', amount: 5e6, term: 360, apr: q.apr }, stats(s))).toBeUndefined()
+    for (let year = 1; year <= 30; year++) {
+      s = tick(s, 360)
+      const save = parseSave(exportSave({ state: s, audio: false, speed: 0 }))
+      expect(save, 'Annual snapshot ' + year).toBeTruthy()
+      s = save!.state
+      expect(s.economy!.loan).toBeNull()
+      expect(s.economy!.branches).toHaveLength(5)
+      expect(s.economy!.labs.every((l) => l.units === 25)).toBe(true)
+      expect(JSON.stringify(s.economy).length).toBeLessThan(30000)
+      expect(Number.isFinite(s.cash)).toBe(true)
+    }
+  }, 30000)
+
   it('runs 30 years of autonomous decisions with bounded prices, positions and history', () => {
     const s = advanced(),
       e = s.economy!,

@@ -41,3 +41,6 @@ Four directional orthographic sprite atlases, low and high detail, regional back
 
 ## Phase 9 • Modes and field guide
 Career, Endless, customizable Sandbox and six scenarios run through the same daily engine. All ten campaign tests pass, including loss/win resolution and save after the deadline. Integrated phone UI at 844×390 created a company, rotated through four views, visited every Global page and recovered a deliberately damaged IndexedDB slot before copying a legacy company.
+
+## Phase 10 • Mobile and offline
+Updated spending controls, graphics budgets and low-resolution controls. The GitHub emulator check disables cellular and Wi-Fi and records memory, file size and startup. The signed installer uses a stable owner-held certificate. Debug APKs have their own suffix. Actionlint, tsc and the first local release build passed. Airplane mode on a physical phone is still unverified.

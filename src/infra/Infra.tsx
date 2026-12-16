@@ -48,7 +48,17 @@ import {
 } from './index'
 import { catalog, kinds, unitPrice, workloads, type Kind, type Work } from './catalog'
 import { briefs, compliance, offer, priorities, tasks, tiers, type Priority } from './contracts'
-import { allowance, cooling, gridPrice, order, preview, rate, resources, weather } from './dispatch'
+import {
+  allowance,
+  cooling,
+  gridPrice,
+  order,
+  preview,
+  prospectiveGrant,
+  rate,
+  resources,
+  weather,
+} from './dispatch'
 import { Chassis, LoadChart } from './Instrument'
 import './infra.css'
 
@@ -371,7 +381,7 @@ function Market({ s, f, m, go, update }: Panel) {
   const profile = briefs[kind]
   const lanes = terms.lanes
   const closed = f.jobs.some((j) => j.kind === kind) || (f.claimed[kind] ?? 0) >= s.day
-  const borrow = f.jobs.length ? m.reservedCompute : Math.min(f.reserve, m.rawCompute)
+  const borrow = prospectiveGrant(s, m, f)
   const pool = resources(f, m, borrow)
   const { portion, limit } = allowance(pool, kind, lanes)
   const nightly = offPeak && !profile.live

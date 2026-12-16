@@ -642,3 +642,18 @@
     display: none;
   }
 }
+.eco4 button.e4-jump {
+  letter-spacing: 0;
+  margin-left: auto;
+  padding: 3px 9px;
+  min-height: 34px;
+  font:
+    650 12px/1.2 Inter,
+    sans-serif;
+  background: #17393b;
+  border-color: #2d736a;
+  color: #7df0ce;
+}
+.e4-stack {
+  scroll-margin-top: 46px;
+}

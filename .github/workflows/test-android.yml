@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       build_run:
-        description: 'Run ID of a completed Build Android APK workflow from this repository'
+        description: 'Run ID for debug artifact, or a release tag such as v4.0.0 for the signed build'
         required: true
         type: string
 
@@ -17,7 +17,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
+      - name: Download signed APK
+        if: startsWith(inputs.build_run, 'v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.build_run }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release download "$TAG" -p 'Compute-Frontier*.apk' --output app-debug.apk
+          echo "APP=com.computefrontier.tycoon.advanced" >> "$GITHUB_ENV"
       - uses: actions/download-artifact@v7
+        if: "!startsWith(inputs.build_run, 'v')"
         with:
           name: compute-frontier-android
           run-id: ${{ inputs.build_run }}
@@ -67,9 +77,16 @@ jobs:
           adb shell input keyevent KEYCODE_WAKEUP
           adb shell wm dismiss-keyguard
           adb install app-debug.apk
-          app=com.computefrontier.tycoon.empire
+          app=${APP:-com.computefrontier.tycoon.advanced.debug}
+          adb shell cmd connectivity airplane-mode enable
+          adb shell svc wifi disable
+          adb shell svc data disable
+          adb shell settings get global airplane_mode_on | grep -q 1
+          adb shell pm path "$app" | tee checks/install.txt
+          apkpath=$(sed -n '1s/^package://p' checks/install.txt | tr -d '\r')
+          adb shell du -k "$(dirname "$apkpath")" >> checks/install.txt
           adb logcat -c
-          adb shell am start -W -n "$app/.MainActivity"
+          adb shell am start -W -n "$app/com.computefrontier.tycoon.advanced.MainActivity" | tee checks/startup.txt
           # The activity starts before a new Android WebView has painted its first page.
           for _ in {1..24}; do
             sleep 3
@@ -81,6 +98,7 @@ jobs:
           adb shell uiautomator dump /sdcard/title.xml || true
           adb pull /sdcard/title.xml checks/title.xml || true
           grep -oE '(text|content-desc)="[^"]+"' checks/title.xml | cut -c1-100 || true
+          adb shell dumpsys meminfo "$app" > checks/memory-menu.txt
           adb shell input tap 708 348
           for _ in {1..4}; do
             sleep 3
@@ -93,6 +111,7 @@ jobs:
           adb logcat -d -b crash > checks/crash.log
           adb logcat -d -s AndroidRuntime:E chromium:E ActivityManager:E > checks/errors.log
           adb shell pidof "$app"
+          adb shell dumpsys meminfo "$app" > checks/memory-import.txt
           wc -c checks/*.png
           tail -10 checks/errors.log
           test "$(wc -c <checks/title.png)" -gt 100000

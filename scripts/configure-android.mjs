@@ -48,3 +48,27 @@ const appBuild = 'android/app/build.gradle'
 writeFileSync(appBuild, readFileSync(appBuild, 'utf8')
   .replace(/versionCode \d+/, 'versionCode 40000')
   .replace(/versionName "[^"]+"/, 'versionName "4.0.0"'))
+
+// One stable owner-controlled signing identity for production upgrades. CI
+// still produces a separate side-by-side development app without these keys.
+const base = readFileSync(appBuild,'utf8').split('// CF signing configuration')[0].trimEnd()
+writeFileSync(appBuild,base+`
+// CF signing configuration
+android {
+    buildTypes {
+        debug { applicationIdSuffix ".debug" }
+    }
+    if (System.getenv('CF_KEYSTORE') && System.getenv('CF_PASSWORD')) {
+        signingConfigs {
+            frontier {
+                storeFile file(System.getenv('CF_KEYSTORE'))
+                storeType 'PKCS12'
+                storePassword System.getenv('CF_PASSWORD')
+                keyAlias 'frontier'
+                keyPassword System.getenv('CF_PASSWORD')
+            }
+        }
+        buildTypes.release.signingConfig = signingConfigs.frontier
+    }
+}
+`)

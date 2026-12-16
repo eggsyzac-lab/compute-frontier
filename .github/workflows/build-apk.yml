@@ -56,12 +56,51 @@ jobs:
           tools="$ANDROID_HOME/build-tools/34.0.0"
           "$tools/apksigner" verify "$apk"
           "$tools/aapt" dump badging "$apk" | grep -Fx "targetSdkVersion:'34'"
-          "$tools/aapt" dump badging "$apk" | grep -E "^package: name='com[.]computefrontier[.]tycoon[.]empire' "
+          "$tools/aapt" dump badging "$apk" | grep -E "^package: name='com[.]computefrontier[.]tycoon[.]advanced[.]debug' "
           unzip -q "$apk" 'assets/public/*' -d "$RUNNER_TEMP/unpack"
           test -s "$RUNNER_TEMP/unpack/assets/public/index.html"
           while IFS= read -r -d '' asset; do
             cmp "$asset" "$RUNNER_TEMP/unpack/assets/public/${asset#../dist/}"
           done < <(find ../dist -type f -print0)
+
+      - name: Sign owner builds on trusted tags
+        id: signed
+        if: startsWith(github.ref, 'refs/tags/')
+        working-directory: android
+        env:
+          CF_KEYSTORE_B64: ${{ secrets.CF_KEYSTORE_B64 }}
+          CF_PASSWORD: ${{ secrets.CF_PASSWORD }}
+        shell: bash
+        run: |
+          if [[ -z "$CF_KEYSTORE_B64" || -z "$CF_PASSWORD" ]]; then
+            echo 'Signing secrets unavailable. Publishing the debug artifact only.'
+            exit 0
+          fi
+          umask 077
+          export CF_KEYSTORE="$RUNNER_TEMP/owner.p12"
+          trap 'rm -f "$CF_KEYSTORE"' EXIT
+          printf '%s' "$CF_KEYSTORE_B64" | base64 -d > "$CF_KEYSTORE"
+          unset CF_KEYSTORE_B64
+          ./gradlew --no-daemon assembleRelease bundleRelease
+          apk=app/build/outputs/apk/release/app-release.apk
+          tools="$ANDROID_HOME/build-tools/34.0.0"
+          "$tools/apksigner" verify --verbose --print-certs "$apk"
+          "$tools/aapt" dump badging "$apk" | grep -E "^package: name='com[.]computefrontier[.]tycoon[.]advanced' "
+          jarsigner -verify app/build/outputs/bundle/release/app-release.aab
+          cp "$apk" ../Compute-Frontier.apk
+          cp app/build/outputs/bundle/release/app-release.aab ../Compute-Frontier.aab
+          echo "ok=true" >> "$GITHUB_OUTPUT"
+
+      - name: Upload signed packages
+        if: steps.signed.outputs.ok == 'true'
+        uses: actions/upload-artifact@v6
+        with:
+          name: owner-packages
+          path: |
+            Compute-Frontier.apk
+            Compute-Frontier.aab
+          if-no-files-found: error
+          compression-level: 0
 
       - name: Upload installable APK
         uses: actions/upload-artifact@v6
@@ -81,17 +120,22 @@ jobs:
     steps:
       - uses: actions/download-artifact@v7
         with:
-          name: compute-frontier-android
+          pattern: '*'
+          merge-multiple: true
       - name: Create or update tagged release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
         run: |
+          files=(app-debug.apk)
+          if test -f Compute-Frontier.apk; then
+            files=(Compute-Frontier.apk Compute-Frontier.aab)
+          fi
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" app-debug.apk --clobber
+            gh release upload "$TAG" "${files[@]}" --clobber
           else
-            gh release create "$TAG" app-debug.apk --verify-tag \
-              --title "Compute Frontier $TAG" \
-              --notes "Global Expansion. Open Global for multi-campus GPU fleets, chips, new products, board decisions and simulated enterprise deals including phone manufacturers. Install Compute Frontier 3 alongside v2.1. Keep the old game installed, pause and choose Settings → Export backup file. Save the file privately and open Import company in v3. Check the company name and day before continuing. Offline play is free. Optional online chat needs your own provider."
+            gh release create "$TAG" "${files[@]}" --verify-tag \
+              --title "Compute Frontier Advanced $TAG" \
+              --notes "Advanced Edition. Choose the signed Compute-Frontier APK when available. Debug artifacts have a separate app ID and temporary certificate. Keep Classic installed, export a company file in Settings and use Import company in Advanced. Both games work offline."
           fi

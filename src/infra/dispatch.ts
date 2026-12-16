@@ -1,4 +1,5 @@
 import { countryById } from '../business'
+import { fleetEffects } from '../fleet'
 import type { GameState, Stats } from '../sim/types'
 import { productById, type Work } from './catalog'
 import { briefs, compliance, type Job, type Offer, type Receipt } from './contracts'
@@ -362,6 +363,16 @@ export function dispatch(
   return report
 }
 
+// No active order means the parent has not granted the reservation yet. Exclude
+// dedicated routes and rented inference from rawCompute using the same grant factor
+// that the main campus applies before subtracting a reservation.
+export function prospectiveGrant(s: GameState, m: Stats, f: InfraState) {
+  if (f.jobs.length || !f.reserve) return m.reservedCompute
+  const fleet = fleetEffects(s)
+  const factor = 1 - Math.min(0.5, Object.keys(s.computeGrants).length * 0.05)
+  return clamp(m.rawCompute - (fleet.inference + fleet.training) * factor, 0, f.reserve)
+}
+
 // A bid preview uses an isolated copy of the running queue and the exact hourly dispatcher.
 // Hold today's macro conditions, research and shared pool steady. Equipment continues to age.
 // No journal, RNG, cash or production job IDs are touched.
@@ -380,7 +391,7 @@ export function preview(
     jobs: f.jobs.map((j) => ({ ...j })),
     history: [],
   }
-  const shared = f.jobs.length ? m.reservedCompute : Math.min(f.reserve, m.rawCompute)
+  const shared = prospectiveGrant(s, m, f)
   const forecast = { ...s, infra: copy }
   const metrics = { ...m, reservedCompute: shared }
   const candidate: Job = {

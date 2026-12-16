@@ -6,6 +6,7 @@ import {
   Building2,
   CandlestickChart,
   ChartNoAxesCombined,
+  ChevronDown,
   ChevronRight,
   CircleDollarSign,
   Factory,
@@ -135,6 +136,7 @@ function route(a: string, b: string) {
 
 function World({ s, ask }: Pane) {
   const [id, setId] = useState(s.founder.country)
+  const actions = useRef<HTMLDivElement>(null)
   const [zoom, setZoom] = useState(false)
   const [layer, setLayer] = useState(0)
   const layers = ['Sites', 'Demand', 'Power', 'Rivals']
@@ -316,6 +318,9 @@ function World({ s, ask }: Pane) {
         <h3>
           {c.city}
           {id === s.founder.country && <em>HQ</em>}
+          <button className="e4-jump" onClick={() => actions.current?.scrollIntoView({ block: 'start' })}>
+            Build <ChevronDown size={15} />
+          </button>
         </h3>
         <p>
           {q.present
@@ -351,7 +356,7 @@ function World({ s, ask }: Pane) {
           <Building2 />
           Local operations
         </Band>
-        <div className="e4-stack">
+        <div ref={actions} className="e4-stack">
           {!hasOffice && (
             <button onClick={() => open('office')}>
               Regional office <b>{money(sitePrice(c, 'office'))}</b>
