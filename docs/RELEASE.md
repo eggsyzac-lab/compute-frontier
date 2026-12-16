@@ -67,3 +67,18 @@ ZIP entry sizes are not installed storage. Android stores the APK, optimized cod
 | App process PSS in district | 99,239 KiB |
 
 These samples exclude separate renderer processes, user storage and external caches. Activity launch time does not measure time to interactive. Neither emulator memory nor startup time is a hardware FPS result.
+
+## Signed release on Android 14
+
+[Run 49866709739](https://github.com/eggsyzac-lab/compute-frontier/actions/runs/49866709739) passed the offline test with the signed v4.0.0 APK. The SHA-256 of the installed base.apk matched the published release above. On API 34 the test opened Import, created a named company, entered Construction, checked the district controls, force-stopped the app and found Continue after restarting. The test used an emulator and did not play through an entire campaign or import a real player's file.
+
+| Signed emulator observation | Result |
+| --- | ---: |
+| First activity launch, am start -W | 1,339 ms |
+| Relaunch after force-stop | 1,066 ms |
+| Installed base.apk, du -k | 75,776 KiB |
+| App process PSS at menu | 83,638 KiB |
+| App process PSS at Import | 79,197 KiB |
+| App process PSS in district | 89,071 KiB |
+
+An earlier signed run stopped because Android denied the shell access to optimized code. The revised storage check measures the installed APK separately and records that restriction. Total installed storage including compiled code, cache and private data remains unknown. The app memory samples exclude separate WebView processes. On the public website, a fresh Chromium session transferred a disposable Classic company and verified that the original stayed unchanged.

@@ -18,3 +18,7 @@ The release Android application ID is **com.computefrontier.tycoon.advanced**. C
 7. Use **Load game → Backups** to select an earlier company. Do not uninstall Classic until the copy has been verified. No cloud account restores cleared browser storage or an uninstalled app. A backup contains private game content. Never post it to a public repository.
 
 Migration is one-way. Classic cannot read a v5 company. Keep separate copies if playing both editions.
+
+## Public site check
+
+A clean mobile Chromium session created a named company in the public Classic game. Classic performed its normal page-hide autosave. Advanced read the slot, copied it into IndexedDB, opened Construction and rotated the room. The original Classic key remained byte-identical to its post-exit value. Reloading both editions separately restored the same founder. These checks use disposable simulated data.

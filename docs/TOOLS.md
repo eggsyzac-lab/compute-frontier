@@ -29,3 +29,5 @@ Production builds use the checked-in assets. Blender, Python and FFmpeg are opti
 After building, run `node scripts/assets.mjs` to recreate the file sizes and SHA-256 inventory. Its source-file records describe procedural art and are separate from distribution assets. They are not additive APK sizes.
 
 The map is a simplified Natural Earth public-domain boundary set. Font licenses ship in `public/licenses`. Lucide icons are provided through lucide-react under its ISC and inherited MIT terms. Project art, music and game code remain under their respective rights holders. Publishing the source for inspection does not grant a separate open-source or asset resale license.
+
+The public site reconstructs downloads from verified binary sections, reusing immutable artwork and music already present in the browser version. Each piece is checked with SHA-256. A signed APK's certificate and byte sequence remain unchanged. GitHub Releases also stores the signed APK and AAB directly. The dedicated distribution branch contains only public payload data and checksum verification instructions. The private signing identity stays outside the repository.

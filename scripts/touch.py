@@ -46,6 +46,45 @@ with sync_playwright() as pw:
            tx.onabort=()=>reject('storage')
           }
         })""",[i,corrupt])
+    if os.getenv('CF_SOAK'):
+        # Use DOM clicks to avoid retaining Playwright touch handles. Do not
+        # treat a covered or freshly resumed floor as a sustained FPS sample.
+        p.add_init_script("localStorage.setItem('cf.advanced.graphics',JSON.stringify({quality:'low',fps:30,battery:true,scale:.65,monitor:true,noShadows:true,noParticles:true,forceCanvas:true}))")
+        p.goto('https://localhost/')
+        tap('Import company')
+        raw=json.loads((root/'src/fixtures/v2.0.0-company.json').read_text())
+        raw.update(version=4)
+        raw['state'].update(users=dict(free=16500000,pro=1380000,ultra=120000),cash=5_000_000_000)
+        p.locator('input[type=file]').set_input_files(dict(name='v3.json',mimeType='application/json',buffer=json.dumps(raw).encode()))
+        tap('Import company')
+        p.get_by_role('button',name='Construction',exact=True).wait_for()
+        session=p.context.new_cdp_session(p)
+        session.send('Performance.enable')
+        readings=[]
+        tap('5x speed')
+        for n in range(10):
+            # Daily incidents may open a decision page and pause the clock.
+            if n and p.locator('.gx').is_visible():
+                print('Paused for a management decision.',flush=True)
+                break
+            if n:
+                p.evaluate("""document.querySelector('button[aria-label="Construction"]').click() """)
+                p.wait_for_timeout(650)
+                p.evaluate("""document.querySelector('button[aria-label="Rotate view right"]').click() """)
+                p.wait_for_timeout(160)
+                p.evaluate("""document.querySelector('button[aria-label="Close Global"]').click() """)
+            p.wait_for_timeout(2420)
+            fps=p.evaluate("document.querySelector('.cf-fps')?.innerText")
+            session.send('HeapProfiler.collectGarbage')
+            values={m['name']:int(m['value']) for m in session.send('Performance.getMetrics')['metrics']}
+            snap=slot()
+            reading=dict(cycles=n,day=snap['state']['day'],fps=fps,heap=values['JSHeapUsedSize'],nodes=values['Nodes'],listeners=values['JSEventListeners'],canvases=p.evaluate("document.querySelectorAll('canvas').length"))
+            print(json.dumps(reading),flush=True)
+            readings.append(reading)
+        assert not failures,failures
+        assert readings[-1]['day']>readings[0]['day']
+        b.close()
+        sys.exit(0)
     start=monotonic()
     p.goto('https://localhost/')
     p.get_by_text('Import company',exact=True).wait_for()

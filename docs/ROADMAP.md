@@ -52,3 +52,5 @@ The combined suite passed 205 tests in 27 files. The accelerated run exposed pri
 Signed v4 APK and AAB built. API level, application identity, alignment, signature and bundled files verified. Retain Classic as a separate application and web path. See RELEASE.md for the size and validation record. Remaining validation includes physical devices, varied WebViews, long mobile play sessions and real battery and frame-rate profiling.
 
 The extended Android 14 airplane-mode check passed with a saved company after force-stop. Both Android build workflow runs passed. Public web packaging reuses the exact same signed bytes for distribution and verifies the downloaded asset pieces. The source archive excludes all signing secrets.
+
+The tagged signed v4.0.0 APK passed the API 34 airplane-mode test in run 49866709739. The installed APK hash matched. The Android shell can measure the base APK but cannot read all optimized code. See the signed measurements in RELEASE.md. The public site test also copied a Classic company without changing the legacy storage and checked the Android download against the local signed release.
