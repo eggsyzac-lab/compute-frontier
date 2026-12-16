@@ -23,3 +23,6 @@ Schema 5 uses separate IndexedDB/Android SQLite storage with atomic current and 
 
 ## Phase 3 • Spatial model
 The integrated simulation data model is one change because orders, facility hardware, research labs and cash flow cross-reference each other. Seven construction tests passed for linked inventory, service paths, faults, budget, reserves, plans, rollback and collision handling. Advanced disables the old campus-opening autopilot. The existing lab stays available. New rooms use a separate district renderer. Full touch integration follows with the art pass.
+
+## Phase 4 • Dispatch and hardware
+96 hardware SKUs, hourly dispatch for 12 workload families, priority and deadlines, battery and generation accounting, dry-run quotes and service credits. 15 subsystem tests passed, including 10,800 simulated days. The dispatch room has its own power meter. Site services and dedicated training are separate.
