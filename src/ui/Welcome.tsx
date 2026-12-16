@@ -47,7 +47,7 @@ export function Welcome({start,initial,initialAudio,recovery}:Props) {
   useEffect(()=>{sound.enable(audio)},[audio])
   function toggleSound(){
     setAudio(!audio)
-    try {localStorage.setItem('cf.sound',String(!audio))}catch{}
+    try {localStorage.setItem('cf.advanced.sound',String(!audio))}catch{}
   }
   function goto(next:Page){setPage(next);setError('');setOver(null)}
   function back(){

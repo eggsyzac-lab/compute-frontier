@@ -1,4 +1,4 @@
-package com.computefrontier.tycoon.empire;
+package com.computefrontier.tycoon.advanced;
 
 import android.os.Bundle;
 import android.view.View;
@@ -50,6 +50,7 @@ public class MainActivity extends BridgeActivity {
                 return true;
             }
         });
+        registerPlugin(CompanyStore.class);
         super.onCreate(savedInstanceState);
         enterFullscreen();
     }

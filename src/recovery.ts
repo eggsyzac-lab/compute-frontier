@@ -2,7 +2,7 @@ import type {Slot} from './saves'
 
 // A missing clean exit indicates a possible process kill. Never auto-open that
 // company at high speed. This marker carries no company data.
-const key='cf.active.slot'
+const key='cf.advanced.active.slot'
 export function interruptedSlot():Slot|null{
   try{
     const value=localStorage.getItem(key)

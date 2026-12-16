@@ -1,0 +1,47 @@
+import { Capacitor, registerPlugin } from '@capacitor/core'
+interface CompanyStore {
+  write(o:{key:string;value:string}):Promise<void>
+  read(o:{key:string;previous:boolean}):Promise<{value?:string}>
+}
+const store=registerPlugin<CompanyStore>('CompanyStore')
+const native=()=>Capacitor.getPlatform()==='android'
+let connection:Promise<IDBDatabase>|undefined
+function openDB() {
+ if(!connection){
+   connection=new Promise<IDBDatabase>((resolve,reject)=>{
+     const request=indexedDB.open('cf-advanced',1)
+     request.onupgradeneeded=()=>request.result.createObjectStore('saves')
+     request.onerror=()=>reject(request.error)
+     request.onsuccess=()=>{request.result.onversionchange=()=>{request.result.close();connection=undefined};resolve(request.result)}
+   })
+   connection.catch(()=>{connection=undefined})
+ }
+ return connection
+}
+export const hasVault=()=>native()||typeof indexedDB!=='undefined'
+export async function getSnapshot(key:string,previous=false):Promise<string|null>{
+ if(native())return (await store.read({key,previous})).value??null
+ const db=await openDB()
+ return new Promise((resolve,reject)=>{
+   const tx=db.transaction('saves','readonly')
+   const q=tx.objectStore('saves').get(previous?key+'.before':key)
+   q.onsuccess=()=>resolve(q.result??null)
+   q.onerror=()=>reject(q.error)
+   tx.onabort=()=>reject(tx.error)
+ })
+}
+export async function putSnapshot(key:string,value:string){
+ if(native())return store.write({key,value})
+ const db=await openDB()
+ await new Promise<void>((resolve,reject)=>{
+   const tx=db.transaction('saves','readwrite')
+   tx.oncomplete=()=>resolve()
+   tx.onabort=()=>reject(tx.error)
+   const saves=tx.objectStore('saves')
+   const prior=saves.get(key)
+   prior.onsuccess=()=>{
+     if(prior.result) saves.put(prior.result,key+'.before')
+     saves.put(value,key)
+   }
+ })
+}

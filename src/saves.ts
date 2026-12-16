@@ -1,3 +1,4 @@
+import {getSnapshot,putSnapshot,hasVault} from './vault'
 import { validFleet } from './fleet'
 import { validProducts } from './products'
 import { validSilicon } from './silicon'
@@ -24,10 +25,12 @@ type Snapshot = Save & { version: number; savedAt: number }
 
 export const slotIds = [0,1,2,3] as const
 export type Slot = (typeof slotIds)[number]
-const keyFor = (id:Slot) => 'compute-frontier.save.v4.' + id
+const prefix='compute-frontier.advanced.v5.'
+const keyFor = (id:Slot) => prefix + id
+const classicKey = (id:Slot) => 'compute-frontier.save.v4.' + id
 const legacyKey = (id:Slot) => 'compute-frontier.save.v2.' + id
 const previousKey = (id:Slot) => 'compute-frontier.save.v3.' + id
-const version = 4
+const version = 5
 export const checkpoints = ['start','weekA','weekB','replaced'] as const
 type Checkpoint = typeof checkpoints[number]
 const checkpointKey = (slot:Slot, point:Checkpoint) => keyFor(slot)+'.'+point
@@ -142,7 +145,7 @@ function decode(value: string | null): Snapshot | null {
       snapshot.version = version
     }
     // V2 companies keep all original fields. Departments appear on first use.
-    if (snapshot.version === 2 || snapshot.version === 3) snapshot.version=version
+    if (snapshot.version === 2 || snapshot.version === 3 || snapshot.version === 4) snapshot.version=version
     if (snapshot.version === version && integer(snapshot.savedAt, 1, 8.64e15) && valid(snapshot)) return snapshot
   } catch {
     // Ignore invalid data from this store and try the other copy.
@@ -163,6 +166,15 @@ export function parseSave(value: string): Save | null {
 
 async function readKey(key: string): Promise<Snapshot | null> {
   await pending
+  if(key.startsWith(prefix)&&hasVault()){
+    try{
+      const primary=decode(await getSnapshot(key))
+      const previous=primary?null:decode(await getSnapshot(key,true))
+      const found=primary??previous
+      if(found)latestTime=Math.max(latestTime,found.savedAt)
+      return primary??(previous?{...previous,speed:0 as const,recovered:true}:null)
+    }catch{ throw new Error('Company storage is unavailable. Reopen the game to retry.') }
+  }
   let local: Snapshot | null = null
   let backup: Snapshot | null = null
   try { local = decode(localStorage.getItem(key)) } catch { /* Storage disabled */ }
@@ -176,7 +188,7 @@ async function readKey(key: string): Promise<Snapshot | null> {
 
 export async function readBackups(slot:Slot) {
   const copies=await Promise.all(checkpoints.map(async point=>{
-    const data=await readKey(checkpointKey(slot,point)) ?? await readKey(previousKey(slot)+'.'+point)
+    const data=await readKey(checkpointKey(slot,point))
     return data?{slot,point,data}:null
   }))
   return copies.filter(c=>c!==null).sort((a,b)=>b.data.savedAt-a.data.savedAt)
@@ -185,14 +197,25 @@ export async function readBackups(slot:Slot) {
 async function readSlot(slot:Slot) {
   const latest=await readKey(keyFor(slot))
   if(latest)return latest
-  // Prefer a recent checkpoint over a pre-upgrade slot. Never modify an old-format key.
   const recovery=(await readBackups(slot))[0]
-  const previous=await readKey(previousKey(slot))
-  if(recovery && (!previous || recovery.data.savedAt>previous.savedAt))return {...recovery.data,speed:0 as const,recovered:true}
-  const prior=previous??await readKey(legacyKey(slot))??(slot===0?await readKey('compute-frontier.save.v1'):null)
-  return prior?{...prior,speed:0 as const}:null
+  return recovery?{...recovery.data,speed:0 as const,recovered:true}:null
 }
 
+// Classic is a read-only import source, even on a shared web origin.
+export function readClassicSlots(){
+  return Promise.all(slotIds.map(async slot=>{
+    for(const base of [classicKey(slot),previousKey(slot),legacyKey(slot)]){
+      let found=await readKey(base)
+      if(!found)for(const point of checkpoints){
+        const backup=await readKey(base+'.'+point)
+        if(backup&&(!found||backup.savedAt>found.savedAt))found=backup
+      }
+      if(found)return {...found,speed:0 as const}
+    }
+    const v1=slot===0?await readKey('compute-frontier.save.v1'):null
+    return v1?{...v1,speed:0 as const}:null
+  }))
+}
 export function readSlots() {
   return Promise.all(slotIds.map(readSlot))
 }
@@ -204,7 +227,7 @@ export async function loadSave(id:Slot=0):Promise<Save|null>{
 
 // Limit a slow Android bridge to the active write and the newest queued value
 // for each key. A fresh local snapshot is captured before returning to the UI.
-type WaitingWrite = {value:string; local:boolean; resolve:(ok:boolean)=>void}
+type WaitingWrite = {value:string; local:boolean; resolve:((ok:boolean)=>void)[]}
 const waiting=new Map<string,WaitingWrite>()
 let writing=false
 async function flush() {
@@ -212,9 +235,10 @@ async function flush() {
     const [key,item]=waiting.entries().next().value!
     waiting.delete(key)
     try {
-      await Preferences.set({key,value:item.value})
-      item.resolve(true)
-    } catch {item.resolve(item.local)}
+      if(hasVault())await putSnapshot(key,item.value)
+      else await Preferences.set({key,value:item.value})
+      item.resolve.forEach(f=>f(true))
+    } catch {item.resolve.forEach(f=>f(item.local))}
   }
   writing=false
   return true
@@ -228,11 +252,10 @@ function storeSave(save:Save,key:string):Promise<boolean>{
     value=JSON.stringify({state:save.state,speed:save.speed,audio:save.audio,version,savedAt:latestTime})
   }catch{return Promise.resolve(false)}
   let local=false
-  try{localStorage.setItem(key,value);local=true}catch{}
+  if(!hasVault())try{localStorage.setItem(key,value);local=true}catch{}
   const result=new Promise<boolean>(resolve=>{
     const prev=waiting.get(key)
-    if(prev)prev.resolve(prev.local)
-    waiting.set(key,{value,local,resolve})
+    waiting.set(key,{value,local,resolve:[...(prev?.resolve??[]),resolve]})
   })
   if(!writing){
     writing=true

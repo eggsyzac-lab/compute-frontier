@@ -8,7 +8,7 @@ import {
   BriefcaseBusiness, MessagesSquare, MonitorPlay, Save as SaveIcon, Layers, Settings, Snowflake, Thermometer, TrendingUp, Trophy, UsersRound,
   Volume2, VolumeX, Wallet, Warehouse, X, Zap, type LucideIcon
 } from 'lucide-react'
-import { bayLimit, buildCost, tick, act, reason, stats, catalog, type GameState, type Action, type HardwareKind } from './sim'
+import { bayLimit, buildCost, act, reason, stats, catalog, type GameState, type Action, type HardwareKind } from './sim'
 import { mountFacility, type Overlay, type Pick } from './game/Facility'
 import { saveGame, checkpoint, weeklyBackup, type Save, type Slot } from './saves'
 import { sound } from './audio'
@@ -26,6 +26,7 @@ import { Playground } from './playground/Playground'
 import { LaunchShow } from './playground/LaunchShow'
 import { Performance } from './ui/Performance'
 import { readGraphics } from './graphics'
+import { useClock } from './sim/clock'
 import { running } from './recovery'
 import './ui/game.css'
 
@@ -272,7 +273,7 @@ export default function Game({initial,slot,exit}:{initial:Save;slot:Slot;exit:(p
   useEffect(()=>{game.current?.scene.sync(frame)})
   useEffect(()=>{
     sound.enable(audio)
-    try{localStorage.setItem('cf.sound',String(audio))}catch{}
+    try{localStorage.setItem('cf.advanced.sound',String(audio))}catch{}
   },[audio])
   useEffect(()=>{
     const id=window.setTimeout(()=>{
@@ -290,13 +291,7 @@ export default function Game({initial,slot,exit}:{initial:Save;slot:Slot;exit:(p
     },100)
     return ()=>window.clearTimeout(id)
   },[save])
-  useEffect(()=>{
-    if(!speed||frozen||leaving)return
-    const t=window.setInterval(()=>{
-      if(!document.hidden)setSave(prev=>({...prev,state:tick(prev.state)}))
-    },4000/speed)
-    return ()=>window.clearInterval(t)
-  },[speed,frozen,leaving])
+  useClock(snapshot,setSave,frozen||leaving?0:speed)
   const old=useRef(state)
   useEffect(()=>{
     const last=old.current

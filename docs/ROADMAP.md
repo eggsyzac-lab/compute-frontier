@@ -17,3 +17,6 @@ Main constraints found during audit include whole-company writes to synchronous 
 10. Mobile interaction, resource budgets and recovery.
 11. Regressions, long runs, touch QA and measurements.
 12. Signed APK, bundle, published web editions, checksums and documentation.
+
+## Phase 2 • Save and clock foundation
+Schema 5 uses separate IndexedDB/Android SQLite storage with atomic current and previous snapshots. A read-only Classic import path and alternating weekly checkpoints protect progress. The daily worker discards stale replies on edits or suspension. All 14 storage and Frontier tests pass. Android transactions, full Advanced validation and worker interaction require integration QA in phases 10–12.

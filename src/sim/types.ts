@@ -115,6 +115,11 @@ export interface Contract {
   skill: number
 }
 export interface GameState {
+  campaign?: import('../campaign/types').Campaign
+  works?: import('../works').WorksState
+  infra?: import('../infra').InfraState
+  economy?: import('../economy').EconomyState
+  discovery?: import('../discovery').DiscoveryState
   fleet?: import('../fleet').FleetState
   silicon?: import('../silicon').SiliconState
   products?: import('../products').ProductState
@@ -174,6 +179,8 @@ export interface Stats {
   skill: Record<Role, number>
   compute: number
   throttle: number
+  rawCompute: number
+  reservedCompute: number
   trainingCompute: number
   inferenceCompute: number
   fleetPower: number

@@ -11,12 +11,12 @@ export function recommendedGraphics():Graphics {
 }
 export function readGraphics():Graphics {
   try {
-    const g = JSON.parse(localStorage.getItem('cf.graphics')||'null')
+    const g = JSON.parse(localStorage.getItem('cf.advanced.graphics')||'null')
     if (g&&qualities.includes(g.quality)&&(g.fps===30||g.fps===60))
       return {quality:g.quality,fps:g.fps,battery:!!g.battery,monitor:!!g.monitor,forceCanvas:!!g.forceCanvas}
   }catch{}
   return recommendedGraphics()
 }
 export function setGraphics(g:Graphics) {
-  try { localStorage.setItem('cf.graphics',JSON.stringify(g)) }catch{}
+  try { localStorage.setItem('cf.advanced.graphics',JSON.stringify(g)) }catch{}
 }

@@ -6,7 +6,8 @@ const main = 'android/app/src/main'
 const res = main + '/res'
 const copy = (name, destination) => copyFileSync('native/' + name, destination + '/' + name)
 
-copy('MainActivity.java', main + '/java/com/computefrontier/tycoon/empire')
+copy('MainActivity.java', main + '/java/com/computefrontier/tycoon/advanced')
+copy('CompanyStore.java', main + '/java/com/computefrontier/tycoon/advanced')
 copy('AndroidManifest.xml', main)
 copy('styles.xml', res + '/values')
 copy('data_extraction_rules.xml', res + '/xml')
@@ -41,9 +42,9 @@ writeFileSync(wrapper, properties
   .replace(/^distributionSha256Sum=.*\n?/m, '')
   .trimEnd() + '\ndistributionSha256Sum=03ec176d388f2aa99defcadc3ac6adf8dd2bce5145a129659537c0874dea5ad1\n')
 
-// Use a separate package so a copy of v2.1 signed on another runner can stay
-// installed while the player transfers progress to v3.0.
+// Use a separate package so a copy of v3.0 signed on another runner can stay
+// installed while the player transfers progress to v4.0.
 const appBuild = 'android/app/build.gradle'
 writeFileSync(appBuild, readFileSync(appBuild, 'utf8')
-  .replace(/versionCode \d+/, 'versionCode 30000')
-  .replace(/versionName "[^"]+"/, 'versionName "3.0.0"'))
+  .replace(/versionCode \d+/, 'versionCode 40000')
+  .replace(/versionName "[^"]+"/, 'versionName "4.0.0"'))

@@ -8,7 +8,7 @@ import './styles.css'
 
 const Game = lazy(()=>import('./Game'))
 function preferences(){
-  try {return localStorage.getItem('cf.sound')==='true'} catch {return false}
+  try {return localStorage.getItem('cf.advanced.sound')==='true'} catch {return false}
 }
 class RecoveryBoundary extends Component<{children:ReactNode},{failed:boolean}>{
   state={failed:false}

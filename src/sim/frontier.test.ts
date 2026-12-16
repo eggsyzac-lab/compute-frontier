@@ -97,7 +97,7 @@ describe('Global expansion end to end', () => {
   }, 30000)
   it('reads both GZ and JSON, including v2.1 file format, and rejects invalid stages', async () => {
     const s = veteran()
-    const legacy = encode(s).replace('"version":4', '"version":3')
+    const legacy = encode(s).replace('"version":5', '"version":3')
     const plain = new Blob([legacy])
     const small = await zipBackup(plain)
     expect(small.size).toBeLessThan(plain.size)
