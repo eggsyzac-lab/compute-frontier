@@ -1,3 +1,4 @@
+import {rivalBid,bidPressure,switchCustomer} from '../economy'
 import type { GameState, Stats, Model } from '../sim/types'
 import { parameters, workloads } from '../sim/data'
 import { memoryNeed, stats } from '../sim/metrics'
@@ -209,8 +210,8 @@ export function qualify(s: GameState, p: Offer, m: Stats = stats(s)) {
   // Fixed per-client procurement rounds. Reviewing a quote or reloading an
   // earlier save never consumes RNG or redraws the strongest competing bid.
   const index = customers.indexOf(c) + Math.floor(s.day / 14)
-  const rival = s.rivals[index % s.rivals.length]
-  const opponent =
+  const rival = rivalBid(s,c.id,p.stage) ?? s.rivals[index % s.rivals.length]
+  const opponent = bidPressure(s,rival?.name) +
     46 +
     c.tier * 2 +
     p.stage * 3 +
@@ -329,12 +330,14 @@ export function dailyEnterprise(s: GameState, m: Stats) {
     if (d.streak >= 5) {
       e.trust = Math.max(0, e.trust - 9)
       e.deals.splice(e.deals.indexOf(d), 1)
-      record(s, name + ' left after five service failures. Restore capacity to protect other accounts.', true)
+      const other=switchCustomer(s,d,true)
+      record(s, name + ' left after five service failures.' + (other?' The account went to '+other+'.':' Restore capacity to protect other accounts.'), true)
     } else if (s.day - d.start >= termDays(d)) {
       const healthy = d.misses <= Math.floor(termDays(d) * 0.05)
       e.completed++
       e.trust = Math.max(0, Math.min(100, e.trust + (healthy ? 4 + d.stage * 2 : -5)))
-      if (d.renew && healthy) {
+      const other=d.renew?switchCustomer(s,d,!healthy):undefined
+      if (d.renew && healthy && !other) {
         d.start = s.day
         d.streak = 0
         d.misses = 0
@@ -344,7 +347,7 @@ export function dailyEnterprise(s: GameState, m: Stats) {
         record(
           s,
           name +
-            (healthy
+            (other?' switched to '+other+'.':healthy
               ? ' completed its term. Pitch a larger rollout.'
               : ' finished with poor service and declined renewal.'),
           !healthy,

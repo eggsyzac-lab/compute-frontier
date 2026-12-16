@@ -1,3 +1,7 @@
+import {worksEffects} from '../works'
+import {discoveryEffects} from '../discovery'
+import {infraEffects} from '../infra'
+import {economyEffects} from '../economy/finance'
 import { fleetEffects } from '../fleet'
 import { productEffects } from '../products'
 import { siliconEffects } from '../silicon'
@@ -154,9 +158,19 @@ export function dailyProgress(s: GameState, m: Stats) {
 export function stats(s: GameState): Stats {
   const live = liveModel(s)
   const skill = skills(s)
+  const company=s.campaign?.stage??0
+  if(company>=5){skill.research+=25;skill.safety+=15}
   const economy = businessEffects(s)
   const pricing = planPrices(s, live)
   const fleet = fleetEffects(s)
+  const district=worksEffects(s)
+  const research=discoveryEffects(s)
+  const infra=infraEffects(s)
+  const market=economyEffects(s)
+  const borrowed=(s.fleet?.lease??0)+(s.fleet?.burst??0)
+  fleet.compute*=district.efficiency
+  fleet.inference=borrowed+(fleet.inference-borrowed)*district.efficiency
+  fleet.training*=district.efficiency
   const products = productEffects(s)
   const silicon = siliconEffects(s)
   const empire = empireEffects(s)
@@ -205,8 +219,10 @@ export function stats(s: GameState): Stats {
     if (h.kind === 'transformer') grid += item.capacity
     upkeep += purchaseValue(h) * 0.009
   }
-  if (s.effects.outage) grid *= 0.32
+  if (s.effects.outage) grid *= company>=3?.58:.32
   const powerCap = grid + solar + backup
+  cooling*=research.cooling
+  heat*=research.power
   const ratio = heat / Math.max(0.035, cooling)
   const temp = round(
     Math.min(110, 18 + 14 * Math.min(1, ratio) + Math.max(0, ratio - 1) * 48 + (s.effects.heatwave ? 11 : 0)),
@@ -220,18 +236,20 @@ export function stats(s: GameState): Stats {
   const pue = heat ? power / heat : 1
   const gridDraw = Math.min(Math.max(0, consumption - solar), grid)
   const fuel = Math.max(0, consumption - solar - grid)
-  const utility = round(720 * (gridDraw * 105 * economy.power + fuel * 340))
+  const utility = round(720 * (gridDraw * 105 * economy.power * (company>=4&&gridDraw>.1?.9:1) + fuel * 340))
 
   const grants = Math.min(0.5, Object.keys(s.computeGrants).length * 0.05)
-  const shared =
-    (gpu * efficiency * (1 + Math.min(network, 3) * 0.08) + economy.compute + fleet.compute) * (1 - grants)
+  const pool =
+    (gpu * efficiency * (1 + Math.min(network, 3) * 0.08) + economy.compute + fleet.compute + district.compute) * (1 - grants)
+  const reservedCompute=clamp(infra.reserved,0,pool)
+  const shared=pool-reservedCompute
   const compute = shared + (fleet.inference + fleet.training) * (1 - grants)
-  const inferenceCompute = shared * (1 - s.allocation / 100) + fleet.inference * (1 - grants)
-  const trainingCompute =
+  const inferenceCompute = shared * (1 - (!s.training&&company>=2 ? 0 : s.allocation / 100)) + fleet.inference * (1 - grants)
+  const trainingCompute = research.training * (company===8&&s.training?.size==='100T'?1.3:1) *
     ((shared * s.allocation) / 100 + fleet.training * (1 - grants)) *
     (1 + Math.min(skill.research / 400, 1.5)) *
     (stage === 4 ? 1.25 : 1 + stage * 0.05)
-  memory += fleet.memory
+  memory += fleet.memory + district.memory
   if (economy.compute) memory += Math.round(economy.compute * 4)
   const requiredMemory = live.id ? memoryNeed(s, live, skill.cuda) : 0
   const precisionGain = (s.research.includes('fp8') ? 1.4 : 1) * (s.research.includes('int4') ? 1.5 : 1)
@@ -244,7 +262,7 @@ export function stats(s: GameState): Stats {
     ? 0
     : Math.floor(
         (128 *
-          inferenceCompute *
+          inferenceCompute * research.inference *
           (stage === 4 ? 1.1 : 1) *
           (1 + skill.cuda / 210) *
           precisionGain *
@@ -254,7 +272,7 @@ export function stats(s: GameState): Stats {
       )
   const uptime = demand ? Math.min(100, (100 * tokens) / demand) : 100
   const deals = enterpriseEffects(s, uptime)
-  const penalties = deals.penalties + clients.reduce((sum, c) => sum + (uptime < c.sla ? c.penalty : 0), 0)
+  const penalties = (s.campaign?.importedUntil??0)>s.day?0:deals.penalties + clients.reduce((sum, c) => sum + (uptime < c.sla ? c.penalty : 0), 0)
   const enterprise = deals.income + clients.reduce((sum, c) => sum + c.fee, 0)
   const revenue = {
     free: round((pricing.free * s.users.free * uptime) / 100),
@@ -263,9 +281,9 @@ export function stats(s: GameState): Stats {
   }
   const marketingPayroll = s.marketing?.staff.reduce((sum, member) => sum + member.salary, 0) ?? 0
   const payroll = s.staff.reduce((sum, p) => sum + p.salary, s.business.salary + marketingPayroll)
-  const otherRevenue = fleet.income + products.income + silicon.income + empire.income
+  const otherRevenue = market.income + research.income + infra.income + district.income + fleet.income + products.income + silicon.income + empire.income
   const expansionExpenses =
-    fleet.expenses + products.expenses + silicon.expenses + empire.expenses + deals.expenses
+    market.expenses + research.expenses + infra.expenses + district.expenses + fleet.expenses + products.expenses + silicon.expenses + empire.expenses + deals.expenses
   const mrr = revenue.free + revenue.pro + revenue.ultra + enterprise + otherRevenue
   const profit = mrr - payroll - utility - penalties - round(upkeep) - expansionExpenses
   const tax = round((Math.max(0, profit) * economy.tax) / 100)
@@ -286,11 +304,13 @@ export function stats(s: GameState): Stats {
     heat: round(heat, 3),
     skill,
     compute: round(compute, 2),
+    rawCompute:compute+reservedCompute,
+    reservedCompute,
     throttle: round(100 * (1 - efficiency), 1),
     inferenceCompute,
-    fleetPower: round(fleet.mw, 2),
+    fleetPower: round(fleet.mw+district.mw, 2),
     fleetSites: fleet.sites,
-    fleetRacks: fleet.racks,
+    fleetRacks: fleet.racks+district.racks,
     appUsers: products.users,
     otherRevenue,
     expansionExpenses,

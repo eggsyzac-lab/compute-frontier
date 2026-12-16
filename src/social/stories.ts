@@ -110,6 +110,7 @@ export function story(
           ? 'coded with'
           : 'storyboarded with'
   const demo = {
+    Science:'found patterns in a decade of climate data', Robotics:'taught my virtual rover to climb stairs',
     Coding: 'turned my spreadsheet into a working sales dashboard',
     Reasoning: 'worked through a logic puzzle in three different ways',
     Language: 'wrote a bedtime story with a twist ending',

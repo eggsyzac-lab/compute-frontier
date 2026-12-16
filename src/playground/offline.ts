@@ -139,7 +139,7 @@ export function respond(s:GameState,model:Model,raw:string,format:Format,doc?:At
     return output(company+' has $'+Math.round(s.cash).toLocaleString('en-US')+' in cash and '+users.toLocaleString('en-US')+' users. '+next+(depth>=2?' The team has '+s.staff.length+' employees and '+s.hardware.length+' installed units.':''))
   }
   if(/\b(announcement|announce|launch|tweet|post|pitch|slogan|advert|release|tagline)\b/i.test(prompt)){
-    const use={Language:'turn notes into clear writing',Image:'explore ideas in pictures',Video:'turn a scene into motion',Coding:'test ideas in code',Reasoning:'break difficult questions into smaller steps',Multimodal:'work across words, pictures and sound',Audio:'give a story its own soundtrack',Agents:'organize work into steps'}[specialty]
+    const use={Science:'interpret new observations',Robotics:'plan simulated motion',Language:'turn notes into clear writing',Image:'explore ideas in pictures',Video:'turn a scene into motion',Coding:'test ideas in code',Reasoning:'break difficult questions into smaller steps',Multimodal:'work across words, pictures and sound',Audio:'give a story its own soundtrack',Agents:'organize work into steps'}[specialty]
     return output(choose('Meet '+model.name+' from '+company+'.','Today at '+company+' we’re introducing '+model.name+'.','Say hello to '+model.name+'!')+' Our '+model.size+' model helps you '+use+'. '+choose('What will you make first?','Try it and tell us what you think.','Share your first experiment with us.'))
   }
   if(/\b(poem|story|haiku|creative|write a song)\b/i.test(prompt)){

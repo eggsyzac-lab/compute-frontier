@@ -20,3 +20,6 @@ Main constraints found during audit include whole-company writes to synchronous 
 
 ## Phase 2 • Save and clock foundation
 Schema 5 uses separate IndexedDB/Android SQLite storage with atomic current and previous snapshots. A read-only Classic import path and alternating weekly checkpoints protect progress. The daily worker discards stale replies on edits or suspension. All 14 storage and Frontier tests pass. Android transactions, full Advanced validation and worker interaction require integration QA in phases 10–12.
+
+## Phase 3 • Spatial model
+The integrated simulation data model is one change because orders, facility hardware, research labs and cash flow cross-reference each other. Seven construction tests passed for linked inventory, service paths, faults, budget, reserves, plans, rollback and collision handling. Advanced disables the old campus-opening autopilot. The existing lab stays available. New rooms use a separate district renderer. Full touch integration follows with the art pass.

@@ -1,3 +1,9 @@
+import {validCampaign} from './campaign'
+import {validWorks} from './works'
+import {validInfra} from './infra'
+import {validEconomy} from './economy'
+import {validDiscovery} from './discovery'
+import {inventory} from './fleet'
 import {getSnapshot,putSnapshot,hasVault} from './vault'
 import { validFleet } from './fleet'
 import { validProducts } from './products'
@@ -21,7 +27,7 @@ export type Save = {
   audio: boolean
 }
 
-type Snapshot = Save & { version: number; savedAt: number }
+type Snapshot = Save & { version: number; savedAt: number; recovered?:boolean }
 
 export const slotIds = [0,1,2,3] as const
 export type Slot = (typeof slotIds)[number]
@@ -121,6 +127,13 @@ function valid({ state: s, speed, audio }: Save): boolean {
       (s.enterprise!==undefined && !validEnterprise(s.enterprise,s)) ||
       (s.empire!==undefined && !validEmpire(s.empire,s)) ||
       !validBusiness(s.business) || !validSocial(s.social)) return false
+  if(s.fleet){
+    const table=inventory(s)
+    if(s.fleet.sites.some(site=>site.lots.some(l=>!table.has(l.id))))return false
+  }
+  if(s.campaign!==undefined&&(!validCampaign(s.campaign,s)||!s.works||!s.economy||!s.discovery))return false
+  if((s.works!==undefined&&!validWorks(s.works,s))||(s.infra!==undefined&&!validInfra(s.infra,s))||
+     (s.discovery!==undefined&&!validDiscovery(s.discovery,s))||(s.economy!==undefined&&!validEconomy(s.economy,s)))return false
   const tiers = ['free', 'pro', 'ultra'] as const
   return tiers.every(t => typeof s.tiers[t] === 'boolean' && integer(s.users[t])) &&
     tiers.some(t => s.tiers[t]) && Array.isArray(s.research) && distinct(s.research) &&

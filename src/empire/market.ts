@@ -14,6 +14,21 @@ export function market(s: GameState) {
   const index = Math.floor((s.day - 1) / 30) % phases.length
   const phase = active ? phases[index] : phases[0]
   const hedged = s.empire?.team.includes('CFO')
+  // Advanced saves keep a persistent macroeconomy. The phase changes its
+  // direction while prices and demand converge over a number of weeks.
+  if (s.economy) {
+    const e = s.economy
+    const regime = phases[e.cycle]
+    return {
+      name: regime.name,
+      next: phases[(e.cycle + 1) % phases.length].name,
+      active: true,
+      remaining: e.remaining,
+      demand: hedged && e.demand < 0 ? e.demand / 2 : e.demand,
+      power: hedged && e.power > 1 ? (e.power + 1) / 2 : e.power,
+      price: regime.price * (1 - (e.rate - 4) * 0.012),
+    }
+  }
   return {
     ...phase,
     name: active ? phase.name : 'Private market',

@@ -172,6 +172,7 @@ export function reason(s: GameState, a: Action): string | null {
     case 'cancelContract':
       return s.contracts.includes(a.id) ? null : 'Contract inactive.'
     case 'rescue':
+      if(s.campaign?.mode==='challenge'&&s.campaign.result==='active')return 'Restructuring grants are disabled during timed challenges.'
       if (s.cash >= rescueOffer(s).threshold) return 'Only available when cash runs low.'
       return s.day - s.lastRescue >= 30
         ? null

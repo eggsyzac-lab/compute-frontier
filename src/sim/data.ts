@@ -246,6 +246,8 @@ export const specialties: Specialization[] = [
   'Audio',
   'Multimodal',
   'Agents',
+  'Science',
+  'Robotics',
 ]
 
 // Different workloads trade server capacity for scores and audience.
@@ -266,5 +268,7 @@ export const workloads: Record<
   Video: { general: 0, coding: 0, science: 2, demand: 1.8, reach: 1.52 },
   Audio: { general: 2, coding: 0, science: 0, demand: 1.08, reach: 1.14 },
   Multimodal: { general: 4, coding: 3, science: 3, demand: 1.55, reach: 1.27 },
+  Science: {general:0,coding:2,science:12,demand:1.47,reach:.93},
+  Robotics: {general:2,coding:5,science:6,demand:1.38,reach:1.06},
   Agents: { general: 1, coding: 6, science: 3, demand: 1.27, reach: 1.1 },
 }

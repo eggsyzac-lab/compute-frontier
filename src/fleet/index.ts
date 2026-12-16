@@ -1,3 +1,5 @@
+import {localLand,equipmentPrice} from '../economy/finance'
+import {worksOccupied} from '../works'
 import type { GameState, Stats } from '../sim/types'
 import { countries, countryById } from '../business'
 import { news } from '../sim/world'
@@ -145,10 +147,10 @@ export function inventory(s: GameState): Table {
 export function rackPrice(s: GameState, c: Card) {
   const age = Math.floor((s.day - 1) / 365)
   const old = Math.max(0, racks.length - 1 - racks.findIndex((g) => g.id === c.id))
-  return Math.round(c.cost * (1 - Math.min(0.45, 0.016 * age * old)) * (s.effects.shortage ? 1.35 : 1))
+  return Math.round(c.cost * Math.max(.68,equipmentPrice(s)) * (1 - Math.min(0.45, 0.016 * age * old)) * (s.effects.shortage ? 1.35 : 1))
 }
 export function price(s: GameState, country: string, tier: number) {
-  return Math.round(campuses[tier].cost * (s.business.centers.includes(country) ? 0.9 : 1))
+  return Math.round(campuses[tier].cost * Math.max(.55,localLand(s,country)) * (s.business.centers.includes(country) ? 0.9 : 1))
 }
 
 export const works = {
@@ -395,6 +397,11 @@ export function shutdown(s: GameState, id: number) {
   const site = findSite(s, id)
   if (!site || !s.fleet) return 'That campus is no longer active.'
   if (site.lots.length) return 'Retire all installed racks first.'
+  if (worksOccupied(s,id)) return 'Remove installed district equipment before closing the campus.'
+  if(s.works){
+    s.works.sites = s.works.sites.filter(e=>e.id!==id)
+    if(s.works.proposal?.order.site===id)s.works.proposal=null
+  }
   s.cash += Math.round(0.35 * campuses[site.tier].cost)
   s.fleet.sites = s.fleet.sites.filter((x) => x.id !== id)
   news(s, site.name + ' closed. Recovered 35% of its base building value.')
@@ -481,7 +488,7 @@ export function dailyFleet(s: GameState, m: Stats) {
   // Compute signed spare capacity so surplus rentals do not trigger construction.
   const delta = m.tokens ? Math.ceil(((1.1 * m.demand) / m.tokens - 1) * m.inferenceCompute) : 0
   const missing = !m.live.id || !m.demand ? 0 : m.tokens ? Math.max(0, f.burst + delta) : needed(m)
-  if (f.capex) expand(s, f, missing)
+  if (f.capex && !s.works && !s.campaign) expand(s, f, missing)
   if (f.burstCap) {
     const maximum = Math.max(
       0,

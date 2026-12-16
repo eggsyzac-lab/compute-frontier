@@ -1,3 +1,8 @@
+import {dailyCampaign} from '../campaign'
+import {dailyWorks} from '../works'
+import {dailyDiscovery,discoveryEffects} from '../discovery'
+import {dailyEconomy} from '../economy'
+import {dailyInfra} from '../infra'
 import { dailyFleet } from '../fleet'
 import { dailySilicon } from '../silicon'
 import { dailyProducts } from '../products'
@@ -42,7 +47,8 @@ function benchmark(run: Training, m: Stats, s: GameState): Scores {
   // Diverse high-quality corpora perform best. Above 40% synthetic, correlated
   // errors propagate and each new generation loses more of the long tail.
   const collapse = Math.max(0, synthetic - 40) * 0.47
-  const expertise = Math.min(6, m.skill.research / 65)
+  const proprietary=(s.campaign?.stage??0)>=6?Math.min(2,(s.silicon?.designs.length??0)*.25):0
+  const expertise = Math.min(6, m.skill.research / 65)+proprietary
   const diversity = Math.min(1, web / 15, code / 15, books / 10) * 2.5
   const quality =
     iteration + expertise + diversity + (run.rlhf ? 2 : 0) - collapse - Math.min(12, run.spikes * 1.5)
@@ -134,7 +140,8 @@ function train(s: GameState, m: Stats) {
 }
 
 function maintain(s: GameState, m: Stats) {
-  const tech = m.skill.tech
+  const reliability=discoveryEffects(s).reliability
+  const tech = m.skill.tech + ((s.campaign?.stage??0)>=1?12:0)
   const heat = Math.max(0, m.temp - 45)
   // Electrical and leak faults persist for several days as a crew repairs them.
   const damaged = s.hardware.filter((h) => h.fault && h.fault !== 'fried')
@@ -157,12 +164,12 @@ function maintain(s: GameState, m: Stats) {
   for (const h of healthy) {
     const rack = catalog[h.kind].compute > 0
     const wear = (rack ? 0.135 : 0.066) / (1 + tech / 125) + (rack ? heat * 0.079 : 0)
-    h.health = Math.max(0, round(h.health - wear, 2))
+    h.health = Math.max(0, round(h.health - wear/reliability, 2))
     if (
       !fried &&
       rack &&
       m.temp > 68 &&
-      ((h.health < 18 && m.temp >= 90) || random(s) < ((m.temp - 68) * 0.0008) / (1 + tech / 180))
+      ((h.health < 18 && m.temp >= 90) || random(s) < ((m.temp - 68) * 0.0008) / reliability / (1 + tech / 180))
     ) {
       fried = true
       h.health = 0
@@ -175,7 +182,7 @@ function maintain(s: GameState, m: Stats) {
         'bad',
       )
     } else if (h.starter && !s.liveId && h.health > 80) continue
-    else if (h.health < 18 || random(s) < (0.0009 + (100 - h.health) * 0.000055) / (1 + tech / 75)) {
+    else if (h.health < 18 || random(s) < (0.0009 + (100 - h.health) * 0.000055) / reliability / (1 + tech / 75)) {
       h.fault = catalog[h.kind].cooling ? 'leak' : 'offline'
       h.health = Math.max(0, Math.min(45, h.health - 20))
       news(
@@ -404,6 +411,8 @@ function rivalStrategy(s: GameState) {
 
 function advanceDay(s: GameState) {
   const m = stats(s)
+  const grace=(s.campaign?.importedUntil??0)>s.day
+  const before=grace?{...s.users}:null
   s.day++
   s.cash = round(s.cash + m.net / 30, 2)
   const { threshold } = rescueOffer(s)
@@ -416,7 +425,7 @@ function advanceDay(s: GameState) {
 
   train(s, m)
   subscriptions(s, m)
-  maintain(s, m)
+  if(!grace)maintain(s, m)
   staff(s, m)
   for (const key of Object.keys(s.effects) as (keyof GameState['effects'])[]) {
     if (s.effects[key]! <= s.day) delete s.effects[key]
@@ -424,7 +433,7 @@ function advanceDay(s: GameState) {
   for (const id of Object.keys(s.computeGrants)) {
     if (s.computeGrants[+id] <= s.day) delete s.computeGrants[+id]
   }
-  if (s.day % 24 === 15) {
+  if (!s.economy && s.day % 24 === 15) {
     const r = pick(s, s.rivals)
     const points = 2 + Math.floor(random(s) * 9)
     const key = pick(s, ['swe', 'mmlu', 'gpqa'] as const)
@@ -437,8 +446,8 @@ function advanceDay(s: GameState) {
     }
     news(s, r.name + ' updates ' + r.model + ', posting ' + r.scores.elo + ' Arena Elo.')
   }
-  if (!s.founder.legacy && s.day % 12 === 6) rivalStrategy(s)
-  if (s.day % 10 === 8) industry(s, stats(s))
+  if (!s.economy && !s.founder.legacy && s.day % 12 === 6) rivalStrategy(s)
+  if (!grace && s.day % 10 === 8) industry(s, stats(s))
   launchDay(s)
   dailyBusiness(s)
   dailySocial(s)
@@ -448,12 +457,20 @@ function advanceDay(s: GameState) {
   dailyFleet(s,m)
   dailySilicon(s,m)
   dailyProducts(s,m)
-  dailyEnterprise(s,m)
+  if(!grace)dailyEnterprise(s,m)
   dailyEmpire(s,m)
   dailyFrontier(s,m)
+  if(s.campaign){
+    dailyInfra(s,m)
+    dailyWorks(s,m)
+    dailyEconomy(s,m)
+    dailyDiscovery(s,m)
+    dailyCampaign(s,m)
+  }
   // Saturate reach smoothly at world scale. Legacy companies above this
   // threshold retain their existing audience, with room for churn.
   for (const tier of ['free','pro','ultra'] as const) {
+    if(before){s.users[tier]=Math.max(before[tier],s.users[tier]);continue}
     const excess = s.users[tier] - 8_000_000_000
     if (excess > 0) s.users[tier] -= Math.ceil(excess * .25)
   }

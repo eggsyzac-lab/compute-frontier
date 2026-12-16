@@ -21,6 +21,7 @@ export function audienceNotes(s:GameState) {
   if(!p.viewers)return [['Campaign','No viewers joined. Try promoting your next release.']]
   const m=stats(s)
   const focus={
+    Science:'a star map',Robotics:'a warehouse simulation',
     Language:'some writing samples',Coding:'more code examples',Reasoning:'a math problem',Image:'a gallery',
     Video:'some animated clips',Audio:'a music sample',Agents:'a multi-step task',Multimodal:'a combined text and image test',
   }[model.specialty??'Language']

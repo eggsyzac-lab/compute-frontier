@@ -60,6 +60,8 @@ export type Specialization =
   | 'Audio'
   | 'Multimodal'
   | 'Agents'
+  | 'Science'
+  | 'Robotics'
 export interface Launch {
   id: number
   day: number

@@ -1,3 +1,9 @@
+import {economicAssets,economyEffects} from '../economy/finance'
+import {discoveryEffects} from '../discovery'
+import {worksAssets} from '../works'
+import {infraAssets} from '../infra'
+import {campuses,inventory} from '../fleet'
+import {foundries} from '../silicon'
 import { market } from '../empire/market'
 import type { GameState } from '../sim/types'
 import { stats } from '../sim/metrics'
@@ -548,6 +554,7 @@ export function businessEffects(s: GameState) {
   const b = s.business
   const main = countryById(s.founder.country)
   const cycle = market(s)
+  const regional=economyEffects(s)
   const team = s.empire?.team
   const offices = b.offices.map(countryById)
   const centers = b.centers.map(countryById)
@@ -559,7 +566,7 @@ export function businessEffects(s: GameState) {
   return {
     power:
       main.power *
-      cycle.power *
+      cycle.power * regional.power *
       (team?.includes('COO') ? 0.9 : 1) *
       (b.acquired.includes('Sundial Grid') ? 0.88 : 1),
     salary: cents((main.salary * 3 + sum(offices.map((c) => c.salary))) / (3 + offices.length)),
@@ -569,7 +576,7 @@ export function businessEffects(s: GameState) {
       centers.length * (team?.includes('CTO') ? 245 : 140) +
       (b.acquired.includes('Tessera Systems') ? 310 : 0) +
       (b.focusUntil > s.day ? 12 : 0),
-    growth: cents(
+    growth: regional.growth * discoveryEffects(s).growth * cents(
       1 +
         cycle.demand +
         (team?.includes('CMO') ? 0.18 : 0) +
@@ -588,8 +595,13 @@ export function rentIncome(b: BusinessState) {
 
 export function valuation(s: GameState) {
   const m = stats(s)
+  const inventoryTable=inventory(s)
+  const capital=s.campaign ? economicAssets(s)+worksAssets(s)+infraAssets(s)+
+    (s.silicon?.fabs??0)*foundries[2].fee*.55+
+    (s.fleet?.sites.reduce((sum,site)=>sum+.35*campuses[site.tier].cost+
+      site.lots.reduce((v,l)=>v+(inventoryTable.get(l.id)?.cost??0)*l.count*.0025*site.health,0),0)??0):0
   const assets =
-    s.hardware.length * 7000 +
+    capital + s.hardware.length * 7000 +
     (s.empire?.holdings.reduce((sum, h) => sum + h.value, 0) ?? 0) +
     s.models.length * 42000 +
     s.business.centers.length * 190000 +

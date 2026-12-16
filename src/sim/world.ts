@@ -247,7 +247,7 @@ export function upgradeSite(s: GameState) {
 }
 
 export function protectSandbox(s: GameState) {
-  if (s.founder.difficulty === 'sandbox') s.cash = Math.max(s.cash, difficulties.sandbox.cash)
+  if (s.campaign?.unlimited ?? s.founder.difficulty === 'sandbox') s.cash = Math.max(s.cash, difficulties.sandbox.cash)
 }
 
 export function leave(s: GameState, id: number) {
