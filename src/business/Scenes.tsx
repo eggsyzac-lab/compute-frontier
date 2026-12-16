@@ -113,7 +113,7 @@ export function PriceLine({ history }: { history: number[] }) {
     4 + (292 * i) / Math.max(1, history.length - 1),
     60 - (51 * (p - low)) / Math.max(0.01, high - low),
   ])
-  const [x, y] = values.at(-1) ?? [4, 60]
+  const [x, y] = values[values.length-1] ?? [4, 60]
   const path = 'M' + values.join('L')
   return (
     <svg viewBox="0 0 300 70" role="img" aria-label="Price history">

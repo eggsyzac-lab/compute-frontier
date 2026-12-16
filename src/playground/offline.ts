@@ -20,7 +20,7 @@ export function seedFor(input:string) {
 export function calculate(prompt:string) {
   const input=prompt.toLowerCase().trim()
     .replace(/^(please\s+)?(what is|what's|calculate|evaluate|solve|compute|how much is)\s+/,'')
-    .replace(/\s*(?:[=?]|\.)?\s*$/,'')
+    .replace(/[=?.]$/,'')
     .replace(/\b(plus)\b/g,'+').replace(/\b(minus)\b/g,'-')
     .replace(/\b(times|multiplied by)\b|×|x/g,'*').replace(/\bdivided by\b|÷/g,'/')
     .replace(/%\s*(?:of\b)/g,'/100*').replace(/\s+/g,'')
@@ -61,18 +61,31 @@ export function calculate(prompt:string) {
 }
 
 function readDocument(doc:Attachment,prompt:string,depth:number) {
-  const parts=doc.text.split(/\n+|(?<=[.!?])\s+/).map(s=>s.trim()).filter(Boolean)
-  if(!parts.length) return 'This file is empty. Try another text document.'
   const query=prompt.toLowerCase().match(/[a-z0-9]+/g)??[]
   const keywords=new Set(query.filter(w=>w.length>=3&&!/^(the|this|for|who|where|did|when|what|which|about|with|how|was|can|you|document|file|attached|text)$/.test(w)))
   const summary=/\b(summary|summar[yi]se|summarize|outline|extract|review|highlights?|key points?)\b/i.test(prompt)
-  const score=(sentence:string)=>{
-    const words=new Set(sentence.toLowerCase().match(/[a-z0-9]+/g)??[])
-    return Array.from(keywords).filter(w=>words.has(w)).length
+  // A phone-sized CSV can contain tens of thousands of short lines. Keep
+  // only the few best matches and inspect each word once per sentence.
+  const limit=summary?depth+1:depth
+  const ranked:{s:string;i:number;score:number}[]=[]
+  let i=0
+  const hits = new Set<string>()
+  for(const line of doc.text.split(/\n+|(?<=[.!?])\s+/)){
+    const s=line.trim()
+    if(!s)continue
+    hits.clear()
+    for(const word of s.toLowerCase().match(/[a-z0-9]+/g)??[]){
+      if(keywords.has(word))hits.add(word)
+    }
+    const score=hits.size
+    if(ranked.length===limit&&ranked[limit-1].score>=score)continue
+    const insert=ranked.findIndex(r=>r.score<score)
+    ranked.splice(insert<0?ranked.length:insert,0,{i:i++,s,score})
+    if(ranked.length>limit)ranked.pop()
   }
-  const ranked=parts.map((s,i)=>({s,i,score:score(s)})).sort((a,b)=>b.score-a.score)
+  if(!ranked.length)return 'This file is empty. Try another text document.'
   if(!summary&&ranked[0].score===0) return 'I can’t locate that in '+doc.name+'. Ask for a summary or try a specific word from the file.'
-  const best=ranked.filter(r=>summary||r.score).slice(0,summary?depth+1:depth)
+  const best=ranked.filter(r=>summary||r.score)
     .sort((a,b)=>a.i-b.i).map(({s})=>'• '+s.slice(0,300)+(s.length>300?'…':''))
   return 'From '+doc.name+'\n'+best.join('\n')
 }

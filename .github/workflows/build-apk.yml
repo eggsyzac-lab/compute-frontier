@@ -56,6 +56,7 @@ jobs:
           tools="$ANDROID_HOME/build-tools/34.0.0"
           "$tools/apksigner" verify "$apk"
           "$tools/aapt" dump badging "$apk" | grep -Fx "targetSdkVersion:'34'"
+          "$tools/aapt" dump badging "$apk" | grep -E "^package: name='com[.]computefrontier[.]tycoon[.]studio' "
           unzip -q "$apk" 'assets/public/*' -d "$RUNNER_TEMP/unpack"
           test -s "$RUNNER_TEMP/unpack/assets/public/index.html"
           while IFS= read -r -d '' asset; do
@@ -92,5 +93,5 @@ jobs:
           else
             gh release create "$TAG" app-debug.apk --verify-tag \
               --title "Compute Frontier $TAG" \
-              --notes "The Founder Update for Android 14. Tap app-debug.apk to install Compute Frontier 2 alongside v1. Use Load game → Import save to transfer a v1 copy. The game runs offline. Online chat requires your own compatible provider."
+              --notes "The Stability and Marketing Update. Install Compute Frontier 2.1 alongside v2.0. Keep the old app installed. Pause your old company, choose Settings → Copy save, then open v2.1 → Load game → Import save and paste the full code. The game runs offline. Online chat requires your own compatible provider."
           fi

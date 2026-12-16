@@ -5,20 +5,23 @@ import { drawGlass, iso, type Point } from './site'
 import { siteLevel } from '../expansion'
 import { planFor, type Plan } from './plans'
 import { drawInterior, drawProp, drawTruck, windowSpan } from './interiors'
+import { marketingBreaks } from './marketingRoom'
 import { WalkGrid } from './pathing'
 import { drawEquipment } from './equipment'
 import { drawPerson } from './people'
 import { bindControls } from './controls'
+import { renderBudget, pixelRatio, type RenderSettings } from './renderBudget'
 
 export type Overlay = 'normal'|'thermal'|'power'
-export type Pick = 'asset'|'staff'|'slot'|'build'|'ceo'|'meetings'
-export type SceneData = {
-  state:GameState; metrics:Stats; layer:Overlay; speed:number; placing:HardwareKind|null; floor?:'hq'|'facility'
+export type Pick = 'asset'|'staff'|'slot'|'build'|'ceo'|'meetings'|'marketing'
+export type SceneData = RenderSettings & {
+  covered?:boolean; state:GameState; metrics:Stats; layer:Overlay; speed:number; placing:HardwareKind|null; floor?:'hq'|'facility'|'marketing'
 }
 export type Screen = {left:number;top:number;width:number;height:number}
 type Sprite = Phaser.GameObjects.Image
 type Person = {
-  sprite:Sprite; id:number; role:Staff['role']|'ceo'; point:Point; path:Point[]; next:number
+  sprite:Sprite; id:number; role:Staff['role']|'ceo'|'marketing'; point:Point; path:Point[]; next:number
+  frame:number; skin:string
   wait:number; phase:number; repairing:number; variant:number; meetingPace:number
 }
 type Light = {image:Sprite; scale:number; rate:number; phase:number; power:number}
@@ -41,12 +44,25 @@ class Airflow extends Phaser.Renderer.WebGL.Pipelines.SinglePipeline {
       gl_FragColor = texture2D(uMainSampler,outTexCoord) * vec4(outTint.bgr,1.0) * outTint.a * alpha;
     }`})
   }
-  onPreRender(){ this.set1f('uTime',this.game.loop.time*.001) }
+  active=false
+  onPreRender(){ if(this.active)this.set1f('uTime',this.game.loop.time*.001) }
 }
 const glowColors={train:0xff7315, serve:0x03dcff,idle:0x25ffa2,fault:0xff1736}
+const marketingRoles=['social','creator','community','growth','pr','cmo']
 const clamp=Phaser.Math.Clamp
 export class Facility extends Phaser.Scene {
   private dataView:SceneData
+  private readonly budget:ReturnType<typeof renderBudget>
+  private dirty=true
+  private sampleTime=0
+  private frames=0
+  private measuredFPS=0
+  private nextWeather=0
+  private airflow?:Airflow
+  private skins=new Map<string,Set<string>>()
+  private damaged:GameState['hardware']=[]
+  private flash?:Phaser.Time.TimerEvent
+  private delivery?:Phaser.Tweens.Tween
   private inspect:(kind:Pick,id:number)=>void
   private screen:Screen={left:0,top:0,width:0,height:0}
   private scaleRatio=1
@@ -80,8 +96,30 @@ export class Facility extends Phaser.Scene {
   constructor(data:SceneData,inspect:(kind:Pick,id:number)=>void) {
     super('facility');this.dataView=data;this.inspect=inspect
     this.knownDevices=new Set(data.state.hardware.map(h=>h.id))
+    this.budget=renderBudget(data)
   }
-  sync(value:SceneData){ this.dataView=value }
+  getSnapshot(){ return this.dataView }
+  getFPS(){ return this.game?.isPaused?0:this.measuredFPS }
+  sync(value:SceneData){
+    const prev=this.dataView
+    this.dataView=value
+    if(value.state!==prev.state||value.metrics!==prev.metrics||value.floor!==prev.floor||
+       value.layer!==prev.layer||value.placing!==prev.placing||value.speed!==prev.speed)this.dirty=true
+    if(this.dirty||value.covered!==prev.covered)this.invalidate()
+  }
+  // Pointer input and React both work outside Phaser's frame loop. Draw a fresh
+  // frame for those changes, but keep a paused game or covered lab off the GPU.
+  invalidate(){
+    if(!this.ready)return
+    if(this.dataView.covered||document.hidden){
+      this.game.pause()
+      return
+    }
+    if(this.game.isPaused){
+      this.sampleTime=0
+      this.game.resume()
+    }
+  }
   layout(screen:Screen,pixelRatio:number){
     this.screen=screen;this.scaleRatio=pixelRatio
     const {w,h}=this.plan??{w:11.5,h:9}
@@ -106,7 +144,8 @@ export class Facility extends Phaser.Scene {
     this.applyCamera()
   }
   private applyCamera(){
-    if(!this.ready)return
+    if(!this.ready||!this.plan)return
+    this.invalidate()
     const s=this.screen,z=this.fit*this.zoomLevel
     this.focus.x=clamp(this.focus.x,-this.plan.h*56+48,this.plan.w*56-48)
     this.focus.y=clamp(this.focus.y,-60,(this.plan.h+this.plan.w)*28)
@@ -114,12 +153,13 @@ export class Facility extends Phaser.Scene {
       .setScroll(this.focus.x-(s.left+s.width/2)/z,this.focus.y-(s.top+s.height/2)/z)
   }
   tap(x:number,y:number){
+    if(!this.ready||!this.plan)return
     const cam=this.cameras.main
     const ax=x*this.scaleRatio/cam.zoom+cam.scrollX
     const ay=y*this.scaleRatio/cam.zoom+cam.scrollY
     const placing=!!this.dataView.placing
     const targets:Target[]=placing?[]:this.people.map(p=>({
-      x:p.sprite.x,y:p.sprite.y,id:p.id,type:p.role==='ceo'?'ceo':'staff',h:60
+      x:p.sprite.x,y:p.sprite.y,id:p.id,type:p.role==='ceo'?'ceo':p.role==='marketing'?'marketing':'staff',h:60
     }))
     if(!placing)targets.push(...this.permanentTargets)
     targets.push(...this.targets)
@@ -127,14 +167,14 @@ export class Facility extends Phaser.Scene {
     let score=Infinity
     for(const t of targets){
       if((t.type==='slot')!==placing)continue
-      const character=t.type==='staff'||t.type==='ceo'
+      const character=t.type==='staff'||t.type==='ceo'||(t.type==='marketing'&&t.h===60)
       const r=character?Math.max(23,10*this.scaleRatio/cam.zoom):53
       const dx=(ax-t.x)/r,dy=(ay-t.y+t.h*.4)/(t.h*.55+(character?8:25))
       const distance=dx*dx+dy*dy
       const d=character?distance*.79:distance
       if(distance<1.15&&d<score){best=t;score=d}
     }
-    if(best){ this.inspect(best.type,best.id);return }
+    if(best){ this.inspect(best.type,best.type==='marketing'?0:best.id);return }
     if(placing)return
     // Invert the isometric projection before routing around occupied floor cells.
     const [u,v]=[(ax+ay*2)/112,(ay*2-ax)/112]
@@ -146,6 +186,7 @@ export class Facility extends Phaser.Scene {
     }
   }
   private showPath(actor:Person){
+    this.invalidate()
     this.cursor.clear()
     if(!actor.path.length)return
     const path=[actor.point,...actor.path].map(([u,v])=>{
@@ -159,16 +200,31 @@ export class Facility extends Phaser.Scene {
   }
   private bake(key:string,w:number,h:number,x:number,y:number,draw:(c:Pen)=>void,scale=2){
     if(this.textures.exists(key))return
-    const tex=this.textures.createCanvas(key,w*scale,h*scale)!
-    const c=tex.getContext()
-    c.scale(scale,scale);c.translate(x,y)
-    draw(c);tex.refresh()
+    // Immutable drawings don't need CanvasTexture's second full-size ImageData
+    // copy or its upload of the blank canvas. Draw once and upload just the result.
+    const pool=Phaser.Display.Canvas.CanvasPool
+    const canvas=pool.create2D(this,Math.ceil(w*scale),Math.ceil(h*scale))
+    try{
+      const c=canvas.getContext('2d')
+      if(!c)throw new Error('Cannot allocate room artwork')
+      c.scale(scale,scale);c.translate(x,y)
+      draw(c)
+      this.textures.create(key,canvas)!.add('__BASE',0,0,0,canvas.width,canvas.height)
+    }catch(error){
+      pool.remove(canvas)
+      throw error
+    }
   }
   create(){
     const remove=bindControls(this.game.canvas,this)
-    this.events.once('shutdown',remove)
-    if(this.renderer.type===Phaser.WEBGL)
-      (this.renderer as Phaser.Renderer.WebGL.WebGLRenderer).pipelines.add('Airflow',new Airflow(this.game))
+    const cleanup=()=>{this.ready=false;remove()}
+    this.events.once('shutdown',cleanup)
+    this.events.once('destroy',cleanup)
+    if(this.renderer.type===Phaser.WEBGL&&this.budget.quality!=='low'){
+      this.airflow=new Airflow(this.game)
+      const renderer=this.renderer as Phaser.Renderer.WebGL.WebGLRenderer
+      renderer.pipelines.add('Airflow',this.airflow)
+    }
     this.bake('spark',12,12,6,6,c=>{
       c.fillStyle='#ffffff';c.beginPath();c.arc(0,0,3.5,0,Math.PI*2);c.fill()
     },1)
@@ -196,49 +252,54 @@ export class Facility extends Phaser.Scene {
     })
     this.speech=this.add.image(0,0,'speech').setScale(.5).setDepth(710).setVisible(false)
     this.ready=true
-    this.refreshSite()
+    this.invalidate()
   }
   private refreshSite(){
     const {state,floor,placing}=this.dataView
     const {founder}=state
     const level=siteLevel(state)
     const hq=floor==='hq'&&level>=4&&!placing
-    const signature=JSON.stringify([level,hq,founder])
+    const marketing=floor==='marketing'&&!placing
+    const signature=JSON.stringify([marketing?0:level,hq,marketing,founder.logo,founder.name,founder.avatar,founder.color,founder.interior])
     const moved=signature!==this.floorKey
     if(moved){
       for(const sprite of this.material)sprite.destroy()
-      for(const key of this.sceneKeys)this.textures.remove(key)
       for(const worker of this.people)worker.sprite.destroy()
       this.arrival?.sprite.destroy()
+      for(const key of this.sceneKeys)this.textures.remove(key)
       this.arrival=undefined
       this.material=[];this.people=[];this.permanentTargets=[];this.sceneKeys=[]
       this.cursor.clear()
       this.floorKey=signature
-      this.plan=planFor(level,hq)
+      this.nextWeather=0
+      this.plan=planFor(level,hq,marketing)
       this.occupiedKey='';this.rendered='';this.meetingId=0
       const {w,h,props}=this.plan
       this.home={x:(w-h)*28,y:(w+h)*14-50}
       const limit=this.renderer.type===Phaser.WEBGL
-        ? (this.renderer as Phaser.Renderer.WebGL.WebGLRenderer).gl.getParameter(3379) : 4096
+        ? (this.renderer as Phaser.Renderer.WebGL.WebGLRenderer).getMaxTextureSize() : 4096
       const width=Math.ceil((w+h)*56)+130, height=Math.ceil((w+h)*28)+290
-      const res=limit<Math.max(width,height)*2?1.5:2
+      const art=this.budget.art
+      const res=Math.min(art,limit/Math.max(width,height))
       const ox=h*56+65
       this.bake('room',width,height,ox,180,c=>drawInterior(c,this.plan,founder),res)
       this.sceneKeys.push('room')
       this.material.push(this.add.image(-ox,-180,'room').setOrigin(0).setScale(1/res).setDepth(-1000))
       if(this.plan.industrial)for(const side of ['left','front','right'] as const){
-        this.bake(side,530,410,-155,-90,c=>drawGlass(c,side))
-        this.material.push(this.add.image(155,90,side).setOrigin(0).setScale(.5).setDepth(side==='left'?194:430))
+        this.bake(side,530,410,-155,-90,c=>drawGlass(c,side),art)
+        this.material.push(this.add.image(155,90,side).setOrigin(0).setScale(1/art).setDepth(side==='left'?194:430))
       }
       for(const prop of props){
         const key=[prop.kind,prop.w,prop.h,prop.flip].join(':')
         if(!this.textures.exists(key)){
-          this.bake(key,266,214,133,144,c=>drawProp(c,prop,founder))
+          this.bake(key,266,214,133,144,c=>drawProp(c,prop,founder),art)
           this.sceneKeys.push(key)
         }
         const [x,y]=iso(prop.x,prop.y,prop.raised)
-        this.material.push(this.add.image(x,y,key).setOrigin(.5,144/214).setScale(.5).setDepth(y))
-        if(prop.kind==='table'||prop.kind==='board')
+        this.material.push(this.add.image(x,y,key).setOrigin(.5,144/214).setScale(1/art).setDepth(y))
+        if(marketing&&['table','broadcast','stats','editor','desk','camera','ring'].includes(prop.kind))
+          this.permanentTargets.push({x,y,type:'marketing',id:0,h:prop.kind==='table'?44:88})
+        else if(prop.kind==='table'||prop.kind==='board')
           this.permanentTargets.push({x,y,type:'meetings',id:0,h:prop.kind==='table'?44:95})
         if(prop.kind==='executive')this.permanentTargets.push({x,y,type:'ceo',id:0,h:65})
       }
@@ -246,13 +307,13 @@ export class Facility extends Phaser.Scene {
       this.arrow.setTint(tint);this.selection.setTint(tint)
       this.resetView();this.layout(this.screen,this.scaleRatio)
     }
-    const occupied=state.hardware.map(item=>item.slot)
+    const occupied=this.plan.hq?[]:state.hardware.map(item=>item.slot)
     const mask=occupied.join(',')
     if(moved||mask!==this.occupiedKey){
       this.grid=new WalkGrid(this.plan,occupied)
       this.occupiedKey=mask
       for(const p of this.people){
-        const dest=p.path.at(-1)
+        const dest=p.path[p.path.length-1]
         p.point=this.grid.walkable(p.point)
         p.path=dest?this.grid.route(p.point,dest):[]
         if(!p.id)this.showPath(p)
@@ -271,17 +332,21 @@ export class Facility extends Phaser.Scene {
     },1)
     const image=this.add.image(x,y,key).setDisplaySize(w,h).setTint(tint)
       .setDepth(depth).setBlendMode(Phaser.BlendModes.ADD).setAlpha(alpha)
-    if(flow&&this.renderer.type===Phaser.WEBGL)image.setPipeline('Airflow')
+    if(flow&&this.airflow)image.setPipeline('Airflow')
     this.tools.push(image)
     if(rate)this.emitters.push({image,scale:alpha,rate,phase:x*.13,power:tint===glowColors.fault?.85:.32})
     return image
   }
   private rebuild(){
+    this.flash?.remove(false);this.flash=undefined
+    this.delivery?.stop();this.delivery=undefined
     for(const obj of this.tools)obj.destroy()
     this.tools=[];this.targets=[];this.emitters=[];this.ventilation=[]
     const {state,metrics,layer,placing}=this.dataView
     const {slots,hq}=this.plan
+    if(this.airflow)this.airflow.active=!hq&&layer==='thermal'
     if(hq)return
+    const {art,particles,quality}=this.budget
     if(!placing&&!state.hardware.length){
       const [x,y]=iso(...slots[0])
       const hint=this.add.graphics().setDepth(-3)
@@ -304,23 +369,25 @@ export class Facility extends Phaser.Scene {
       const mode=fault||metrics.throttle>0&&j>=0?'fault':
         j<0?'idle':j<reserved?(state.training?'train':'idle'):metrics.tokens>0?'serve':'idle'
       const key=kind+mode
-      this.bake(key,156,184,78,136,c=>drawEquipment(c,kind,mode))
-      const cabinet=this.add.image(x,y,key).setOrigin(.5,136/184).setScale(item.starter?.39:.5).setDepth(y)
+      this.bake(key,156,184,78,136,c=>drawEquipment(c,kind,mode),art)
+      const cabinet=this.add.image(x,y,key).setOrigin(.5,136/184).setScale((item.starter?.78:1)/art).setDepth(y)
       this.tools.push(cabinet)
       if(arrived===item){
         this.arrival?.sprite.destroy()
         if(!this.textures.exists('truck')){
-          this.bake('truck',260,192,130,125,c=>drawTruck(c,state.founder))
+          this.bake('truck',260,192,130,125,c=>drawTruck(c,state.founder),art)
           this.sceneKeys.push('truck')
         }
-        this.arrival={sprite:this.add.image(0,0,'truck').setOrigin(.5,125/192).setScale(.47).setDepth(580),elapsed:0}
-        this.tweens.add({targets:cabinet,alpha:{from:.2,to:1},y:{from:y-72,to:y},duration:740,ease:'Bounce.Out'})
-        const blink=this.add.particles(x,y,'spark',{
-          speed:{min:30,max:105},angle:{min:185,max:355},scale:{start:.6,end:.07},
-          lifespan:690,gravityY:120,alpha:{start:1,end:0},tint:0xffbc64,emitting:false
-        }).setDepth(y+2)
-        this.time.delayedCall(320,()=>{if(blink.active)blink.explode(22)})
-        this.tools.push(blink)
+        this.arrival={sprite:this.add.image(0,0,'truck').setOrigin(.5,125/192).setScale(.94/art).setDepth(580),elapsed:0}
+        this.delivery=this.tweens.add({targets:cabinet,alpha:{from:.2,to:1},y:{from:y-72,to:y},duration:740,ease:'Bounce.Out'})
+        if(particles){
+          const blink=this.add.particles(x,y,'spark',{
+            speed:{min:30,max:105},angle:{min:185,max:355},scale:{start:.6,end:.07},
+            lifespan:690,gravityY:120,alpha:{start:1,end:0},tint:0xffbc64,emitting:false
+          }).setDepth(y+2)
+          this.flash=this.time.delayedCall(320,()=>{if(blink.active)blink.explode(particles*2)})
+          this.tools.push(blink)
+        }
       }
       this.targets.push({x,y,type:'asset',id:item.id,h:j<0?66:96})
       const color=glowColors[mode],rate=mode==='fault'?10:mode==='train'?3.8:2.7
@@ -331,14 +398,14 @@ export class Facility extends Phaser.Scene {
       const [dx,dy]=lamps[kind]??[30,73]
       const k=item.starter?.78:1
       if(kind!=='solar')this.lamp(x-dx*k,y-dy*k,64,36,color,.34,y+.05,rate)
-      if(j>=0){
+      if(j>=0&&quality!=='low'){
         this.lamp(x-49*k,y-46*k,16,94*k,color,.45,y+.06,rate)
         this.lamp(x-11*k,y-25*k,14,88*k,color,.38,y+.06,rate)
       }
       const product=catalog[kind]
-      if(product.cooling&&!fault){
+      if(product.cooling&&!fault&&particles){
         const exhaust=this.add.particles(x,y-65,'spark',{
-          speedX:{min:-18,max:6},speedY:{min:-34,max:-12},lifespan:1350,frequency:160,
+          speedX:{min:-18,max:6},speedY:{min:-34,max:-12},lifespan:1350,frequency:Math.ceil(1350/particles),maxParticles:particles,
           alpha:{start:.64,end:0},scale:{start:.41,end:.09},tint:0x99f6ff,blendMode:'ADD',
           x:{min:-20,max:20}
         }).setDepth(y+.1)
@@ -379,33 +446,37 @@ export class Facility extends Phaser.Scene {
     const count=this.people.filter(p=>p.role===role).length
     let world:Point=start
     if(role!=='ceo') {
-      if(role==='tech'&&industrial)world=count%2?[6.84,4.68]:[4.5,7.26]
+      if(role==='marketing')world=stations[variant]??start
+      else if(role==='tech'&&industrial)world=count%2?[6.84,4.68]:[4.5,7.26]
       else if(role==='sales'||hq)world=[1.52+(count%3)*2, h*.73-1]
       else if(stations.length) world=stations[count%stations.length]
       else world=[w*.32,h*.61]
       // Stagger hires sharing one station until they depart for their own tasks.
-      if(count>=2)world=[world[0]+(count%3-1)*.83,world[1]+.54*Math.floor(count/2)]
+      if(role!=='marketing'&&count>=2)world=[world[0]+(count%3-1)*.83,world[1]+.54*Math.floor(count/2)]
     }
-    const sprite=this.add.image(0,0,'spark').setOrigin(22/74,64/92).setScale(role==='ceo'?.64:.5)
-    const person:Person={sprite,id,role,variant,point:this.grid.walkable(world,this.people.map(p=>p.point)),path:[],next:id%4,
+    const sprite=this.add.image(0,0,'spark').setOrigin(22/74,64/92).setScale((role==='ceo'?1.28:1)/this.budget.art)
+    const person:Person={sprite,id,role,variant,frame:-1,skin:'',point:this.grid.walkable(world,this.people.map(p=>p.point)),path:[],next:role==='marketing'?1:id%4,
       wait:role==='ceo'?0:1.2+(id%5)*.67,phase:0,repairing:0,meetingPace:2.35}
     this.people.push(person)
     return person
   }
 
-  private animateStaff(dt:number) {
-    const {state,placing}=this.dataView
-    const crew=state.staff
-    const {w,h,industrial,hq,stations,meeting}=this.plan
+  private syncCrew() {
+    const {state}=this.dataView
+    const {hq,marketing,meeting}=this.plan
+    const crew=marketing?(state.marketing?.staff??[]):state.staff
     this.people=this.people.filter(p=>{
-      if(!p.id||crew.some(a=>a.id===p.id&&a.role===p.role))return true
+      if(!p.id||crew.some(a=>a.id===p.id))return true
       p.sprite.destroy();return false
     })
     if(!this.people.some(p=>p.id===0))this.actor(0,'ceo',state.founder.avatar)
     for(const member of crew){
-      if(!this.people.some(p=>p.id===member.id))this.actor(member.id,member.role,member.id%6)
+      if(this.people.some(p=>p.id===member.id))continue
+      if(marketing)this.actor(member.id,'marketing',Math.max(0,marketingRoles.indexOf(member.role)))
+      else this.actor(member.id,member.role as Staff['role'],member.id%6)
     }
-    const meetingId=state.business.meeting?.id??0
+    this.damaged=hq?[]:state.hardware.filter(a=>a.fault==='leak'||a.fault==='offline'||(!a.fault&&a.health<89))
+    const meetingId=marketing?0:state.business.meeting?.id??0
     if(meetingId!==this.meetingId) {
       this.meetingId=meetingId
       if(meetingId)for(const p of this.people){
@@ -421,7 +492,25 @@ export class Facility extends Phaser.Scene {
         if(!p.id)this.showPath(p)
       }
     }
-    const damaged=hq?[]:state.hardware.filter(a=>['leak','offline'].includes(a.fault??'')||(!a.fault&&a.health<89))
+    // A previous hire, role or meeting outfit should not retain animation
+    // textures for the lifetime of a company. A skin is shared by all its users.
+    const active=new Set<string>()
+    for(const p of this.people){
+      const service=p.role==='tech'&&!hq&&p.id!==meetingId
+      const skin=[p.role,p.variant,service,p.id===0?state.founder.color:''].join('-')
+      active.add(skin)
+      if(p.skin!==skin){p.skin=skin;p.frame=-1}
+    }
+    for(const [skin,keys] of this.skins)if(!active.has(skin)){
+      for(const key of keys)this.textures.remove(key)
+      this.skins.delete(skin)
+    }
+  }
+
+  private animateStaff(dt:number) {
+    const {state,placing}=this.dataView
+    const {w,h,industrial,hq,stations,marketing}=this.plan
+    const {meetingId,damaged}=this
     this.speech.setVisible(false)
     let tech=0
     for(const p of this.people){
@@ -438,11 +527,12 @@ export class Facility extends Phaser.Scene {
       if(!boss&&!p.path.length&&!repair&&!inMeeting&&p.wait<=0) {
         const stops:Point[]=service&&industrial?
           [[1.15,4.68],[6.99,4.68],[6.99,7.25],[1.15,7.25]]:
+          marketing?[stations[p.variant]??this.plan.start,marketingBreaks[p.variant]]:
           hq?[[2.18,4.02],[5.36,1.87],[8.6,3.53],[5.2,7.05]]:
           industrial&&p.role!=='sales'?[[8.31,2.02],[8.57,3.15],[10.39,3.16],[10.91,2.07]]:
             [stations[p.id%stations.length]||[w*.45,2.1],[w-.94,h-.78],[w*.37,h*.63],[1.15,h-.83]]
         const next=stops[p.next++%stops.length]
-        p.path=this.grid.route(p.point,[next[0]+.14*(p.id%4),next[1]+.11*(p.id%3)])
+        p.path=this.grid.route(p.point,marketing?next:[next[0]+.14*(p.id%4),next[1]+.11*(p.id%3)])
         p.wait=service?.55:1.4+p.id%3
       }
       const walking=p.path.length>0&&p.wait<=0&&dt>0
@@ -458,22 +548,31 @@ export class Facility extends Phaser.Scene {
           p.path.shift()
           if(!p.path.length){
             if(boss)this.cursor.clear()
-            else p.wait=service?.58:2.75
+            else p.wait=service?.58:marketing&&p.next%2===1?7.5:2.75
           }
         }
       } else if(p.wait>0)p.wait-=dt
       const [a,b]=p.point
       const [x,y]=iso(a,b,industrial&&a>7.42&&b<4.24?4:0)
-      const frame=walking?Math.floor(p.phase*8):0
-      const key=[p.role,p.variant,frame,service,boss?state.founder.color:''].join('-')
-      this.bake(key,74,92,22,64,c=>drawPerson(c,p.role==='ceo'?'sales':p.role,p.variant,frame/8,service,boss?state.founder.color:undefined))
-      p.sprite.setTexture(key).setOrigin(22/74,64/92).setPosition(x,y).setDepth(y+1)
+      const frame=walking?Math.floor(p.phase*this.budget.frames):0
+      if(p.frame!==frame){
+        const key=p.skin+'-'+frame
+        if(!this.textures.exists(key)){
+          this.bake(key,74,92,22,64,c=>drawPerson(c,p.role==='ceo'?'sales':p.role,p.variant,frame/this.budget.frames,service,boss?state.founder.color:undefined),this.budget.art)
+          if(!this.skins.has(p.skin))this.skins.set(p.skin,new Set())
+          this.skins.get(p.skin)!.add(key)
+        }
+        p.sprite.setTexture(key).setOrigin(22/74,64/92)
+        p.frame=frame
+      }
+      if(x!==p.sprite.x||y!==p.sprite.y)p.sprite.setPosition(x,y).setDepth(y+1)
       if(inMeeting&&!p.path.length){
         p.sprite.setFlipX(!boss)
         if(!boss&&!placing)this.speech.setVisible(true).setPosition(x,y-71+3*Math.sin(this.clockMs*3))
       }
       if(boss){
-        this.selection.setPosition(x,y).setDepth(y-.3).setVisible(!placing)
+        if(y!==this.selection.y)this.selection.setDepth(y-.3)
+        this.selection.setPosition(x,y).setVisible(!placing)
         this.arrow.setPosition(x,y-85+3*Math.sin(this.clockMs*3)).setVisible(!placing)
       }
     }
@@ -481,6 +580,9 @@ export class Facility extends Phaser.Scene {
 
   private atmosphere(){
     const t=this.clockMs, {state}=this.dataView
+    if(t<this.nextWeather)return
+    this.nextWeather=t+1/this.budget.weather
+    const drops=this.budget.quality==='low'?16:this.budget.quality==='medium'?30:54
     // One long lighting cycle across several fast simulation days.
     const night=.5-.5*Math.cos(t*.246)
     const storm=!!state.effects.heatwave?false:state.day%13>=10
@@ -498,7 +600,7 @@ export class Facility extends Phaser.Scene {
       climate.fillStyle(0x06133f,night*.61).fillPoints([pane(0,0),pane(width,0),pane(width,height),pane(0,height)],true)
       if(storm) {
         climate.lineStyle(1.1,0xb2defa,.57)
-        for(let i=0;i<54;i++) {
+        for(let i=0;i<drops;i++) {
           const u=(i*85+(t*37))%(width-12)+5,v=((i*31+t*105)%(height-11))+2
           const a=pane(u,v),end=pane(u+3,v+7)
           climate.lineBetween(a.x,a.y,end.x,end.y)
@@ -511,7 +613,7 @@ export class Facility extends Phaser.Scene {
       }
     } else if(storm) {
       climate.lineStyle(1.5,0x8acafa,.34)
-      for(let i=0;i<54;i++) {
+      for(let i=0;i<drops;i++) {
         const x=i%2?-(h*56+18+i*4):w*56+18+i*4
         const y=((i*47+t*162)%373)-33
         climate.lineBetween(x,y,x+4,y+11)
@@ -529,43 +631,110 @@ export class Facility extends Phaser.Scene {
     sprite.setPosition(x,y).setAlpha(Math.min(1,f*12,(1-f)*6))
     if(f>=1){sprite.destroy();this.arrival=undefined}
   }
-  update(_time:number,delta:number){
+  private syncRoom(){
     this.refreshSite()
     const {state,layer,placing,metrics,speed}=this.dataView
-    const signature=[layer,placing,state.allocation,!!state.training,metrics.throttle>0,metrics.tokens>0,
-      layer==='normal'?'':Math.round(metrics.temp)+'/'+metrics.power,
+    // Derive a visual signature only when the simulation / controls change.
+    // Normal play has no dependency on the exact power and temperature readings.
+    const thermal=layer==='thermal'?[Math.round(metrics.temp/4),metrics.temp>45]:null
+    const power=layer==='power'&&metrics.power>metrics.powerCap*.89
+    const racks=state.hardware.reduce((n,item)=>n+Number(!!catalog[item.kind].compute),0)
+    const signature=[layer,!!placing,Math.round(racks*state.allocation/100),!!state.training,
+      metrics.throttle>0,metrics.tokens>0,thermal,power,
       ...state.hardware.map(h=>[h.id,h.kind,h.fault,h.slot,h.starter])].join('|')
     if(signature!==this.rendered){ this.rebuild();this.rendered=signature }
+    for(const a of this.ventilation)a.timeScale=Math.sqrt(speed)
+    this.syncCrew()
+    this.dirty=false
+  }
+  update(time:number,delta:number){
+    if(this.dataView.covered||document.hidden){this.game.pause();return}
+    if(!this.sampleTime){this.sampleTime=time;this.frames=0}
+    else if(time-this.sampleTime>=1000){
+      this.measuredFPS=Math.round(++this.frames*1000/(time-this.sampleTime))
+      this.sampleTime=time;this.frames=0
+    }else this.frames++
+    if(this.dirty)this.syncRoom()
+    const {speed}=this.dataView
     const dt=Math.min(80,delta)*Math.sqrt(speed)/1000
     this.clockMs+=dt
     for(const l of this.emitters)l.image.alpha=l.scale*(1-l.power*.5+l.power*.5*Math.sin(this.clockMs*l.rate+l.phase))
-    for(const a of this.ventilation)a.timeScale=Math.sqrt(speed)
     this.advanceTruck(Math.min(delta,80))
     this.atmosphere()
     this.animateStaff(dt)
+    if(!speed&&!this.arrival)this.game.pause()
   }
 }
 
 export function mountFacility(el:HTMLElement,area:HTMLElement,data:SceneData,pick:(kind:Pick,id:number)=>void) {
-  const scene=new Facility(data,pick)
-  const game=new Phaser.Game({
-    type:Phaser.AUTO,parent:el,transparent:true,banner:false,audio:{noAudio:true},scene,
-    width:el.clientWidth,height:el.clientHeight,scale:{mode:Phaser.Scale.NONE},
-    render:{antialias:true,roundPixels:false,powerPreference:'high-performance'},
-    input:{keyboard:false,mouse:false,touch:false},fps:{target:60,smoothStep:true}
-  })
+  let game:Phaser.Game
+  let scene:Facility
+  let budget=renderBudget(data)
+  let disposed=false
   const resize=()=>{
     // ResizeObserver can fire before Phaser has attached the canvas.
-    if(!game.scale?.canvas)return
-    const px=Math.min(2,devicePixelRatio||1)
+    if(disposed||!game?.scale?.canvas)return
     const bounds=el.getBoundingClientRect(), rect=area.getBoundingClientRect()
     if(!bounds.width||!bounds.height)return
-    const w=Math.round(bounds.width*px),h=Math.round(bounds.height*px)
+    const px=pixelRatio(budget,bounds.width,bounds.height,devicePixelRatio)
+    const w=Math.max(1,Math.floor(bounds.width*px)),h=Math.max(1,Math.floor(bounds.height*px))
     if(game.scale.width!==w||game.scale.height!==h)game.scale.resize(w,h)
     scene.layout({left:rect.left-bounds.left,top:rect.top-bounds.top,width:rect.width,height:rect.height},px)
   }
   const observer=new ResizeObserver(resize)
+  const release=()=>{
+    const old=game
+    old.events.off('ready',resize)
+    old.canvas?.removeEventListener('webglcontextlost',fallback)
+    old.canvas?.remove()
+    if(old.renderer?.type===Phaser.WEBGL){
+      const gl=(old.renderer as Phaser.Renderer.WebGL.WebGLRenderer).gl
+      // Release the actual context after Phaser has freed its objects, instead
+      // of waiting for a WebView GC cycle after each slot or settings switch.
+      old.events.once('destroy',()=>queueMicrotask(()=>{
+        if(gl&&!gl.isContextLost())gl.getExtension('WEBGL_lose_context')?.loseContext()
+      }))
+    }
+    old.destroy(true)
+  }
+  const fallback=()=>{
+    if(disposed||game.renderer?.type!==Phaser.WEBGL)return
+    const snapshot=scene.getSnapshot()
+    release()
+    boot({...snapshot,forceCanvas:true})
+  }
+  function boot(config:SceneData){
+    scene=new Facility(config,pick)
+    budget=renderBudget(config)
+    const {fps}=budget
+    try{
+      game=new Phaser.Game({
+        type:config.forceCanvas?Phaser.CANVAS:Phaser.AUTO,parent:el,transparent:true,banner:false,audio:{noAudio:true},scene,
+        width:el.clientWidth,height:el.clientHeight,scale:{mode:Phaser.Scale.NONE},
+        render:{antialias:true,roundPixels:false,powerPreference:budget.quality==='low'?'low-power':'default'},
+        input:{keyboard:false,mouse:false,touch:false},
+        // RAF timestamps round down to 16.6 or 33.3ms. A 0.2ms tolerance
+        // prevents Phaser from dropping a whole refresh on this rounding alone.
+        fps:{target:fps,limit:1000/(1000/fps-.2),smoothStep:false}
+      })
+    }catch(error){
+      if(config.forceCanvas)throw error
+      boot({...config,forceCanvas:true})
+      return
+    }
+    game.events.once('ready',resize)
+    game.canvas?.addEventListener('webglcontextlost',fallback)
+    resize()
+  }
+  boot(data)
+  const visibility=()=>scene.invalidate()
+  document.addEventListener('visibilitychange',visibility)
   observer.observe(el);observer.observe(area)
-  game.events.on('ready',resize)
-  return {scene,destroy:()=>{observer.disconnect();game.destroy(true)}}
+  return {get scene(){return scene},destroy:()=>{
+    if(disposed)return
+    disposed=true
+    observer.disconnect()
+    document.removeEventListener('visibilitychange',visibility)
+    release()
+  }}
 }

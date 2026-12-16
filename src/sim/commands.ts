@@ -17,6 +17,7 @@ import {
   candidate,
   checkVictory,
   copy,
+  forkSimulation,
   launchError,
   launchModel,
   leave,
@@ -44,7 +45,8 @@ function validateRun(s: GameState, c: ModelConfig) {
   if (!sizes.includes(c.size)) return 'Choose a parameter size.'
   if (c.size === '1.8T' && c.architecture !== 'MoE') return '1.8T requires MoE.'
   const level = science[c.size]
-  if (stats(s).skill.research < level) return 'Requires ' + level + ' research skill.'
+  const metrics = stats(s)
+  if (metrics.skill.research < level) return 'Requires ' + level + ' research skill.'
   if ((c.size !== '7B' || c.architecture === 'MoE') && !operating(s, 'switch'))
     return 'Requires an InfiniBand switch.'
   const parts = [c.mix.books, c.mix.code, c.mix.synthetic, c.mix.web]
@@ -54,7 +56,7 @@ function validateRun(s: GameState, c: ModelConfig) {
     parts.some((v) => !Number.isFinite(v))
   )
     return 'Dataset weights must total 100%.'
-  if (!stats(s).trainingCompute) return 'Allocate working GPUs to training first.'
+  if (!metrics.trainingCompute) return 'Allocate working GPUs to training first.'
   return validRate(c.lr)
 }
 
@@ -173,7 +175,27 @@ export function reason(s: GameState, a: Action): string | null {
 
 export function act(current: GameState, a: Action): GameState {
   if (reason(current, a)) return current
-  const s = copy(current)
+  // Sliders can send an action on every touch move. Only one field changes,
+  // so keep the rest of the previous snapshot read-only.
+  const s = a.type === 'allocate'
+    ? { ...current }
+    : a.type === 'lr' && current.training
+      ? { ...current, training: { ...current.training } }
+      : forkSimulation(current)
+  execute(s, a)
+  return s
+}
+
+// Used by departments operating on an already isolated daily snapshot.
+// Keep a single validation path, even if the same day contains several actions.
+export function applyAction(s: GameState, a: Action): string | null {
+  const error = reason(s, a)
+  if (error) return error
+  execute(s, a)
+  return null
+}
+
+function execute(s: GameState, a: Action) {
   switch (a.type) {
     case 'rename': {
       const m = s.models.find((m) => m.id === a.id)!
@@ -342,5 +364,4 @@ export function act(current: GameState, a: Action): GameState {
       break
   }
   protectSandbox(s)
-  return s
 }

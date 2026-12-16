@@ -1,29 +1,11 @@
 import { drawLogo } from '../logo'
 import type { Founder } from '../expansion'
-import { iso, pen, drawSite, type Point } from './site'
+import { iso, tools, drawSite, foundationShadow, wallShade } from './site'
 import type { Plan, Prop } from './plans'
 import { drawDesk } from './people'
+import { drawStudioFloor, drawStudioWall, drawStudioProp } from './marketingRoom'
 
 type Pen = CanvasRenderingContext2D
-type Paint = string | CanvasGradient
-
-function tools(c:Pen) {
-  function rect(x:number,y:number,w:number,h:number,color:Paint) {
-    c.fillStyle=color; c.fillRect(x,y,w,h)
-  }
-  function oval(x:number,y:number,w:number,h:number,color:Paint,angle=0){
-    c.fillStyle=color; c.beginPath(); c.ellipse(x,y,w,h,angle,0,Math.PI*2);c.fill()
-  }
-  function grad(x:number,y:number,x2:number,y2:number,...colors:string[]){
-    const g=c.createLinearGradient(x,y,x2,y2)
-    colors.forEach((color,i)=>g.addColorStop(i/(colors.length-1),color))
-    return g
-  }
-  function light(x:number,y:number,w:number,h:number,color:string){
-    c.save();c.shadowColor=color;c.shadowBlur=14;rect(x,y,w,h,color);c.restore()
-  }
-  return {rect,oval,grad,light,...pen(c)}
-}
 
 function sign(c:Pen,founder:Founder,w:number,h:number) {
   const {rect,grad,light}=tools(c)
@@ -58,24 +40,34 @@ function skyline(c:Pen,w:number,h:number,seed:number) {
   halo(sun,h*.44,h*.8,'#ff8b8dc0')
   oval(sun,h*.44,h*.15,h*.15,'#ffe7a7')
   for(let i=0;i<24;i++)rect(rand()*w,rand()*h*.45,rand()*17+3,1,'#f5a4c25c')
+  // Draw the city without a skewed clip mask on every tiny window.
+  c.restore()
   for(let row=0;row<3;row++) {
     let x=-5
     while(x<w){
       const wd=7+rand()*(8+row*6)
       const y=h*(.18+row*.19+rand()*.48)
       const col=['#725795','#373c7c','#172959'][row]
-      rect(x,y,wd,h,col);rect(x+wd-4,y,4,h,'#161e5070')
+      const left=Math.max(0,x), right=Math.min(w,x+wd)
+      if(y<h){
+        rect(left,y,right-left,h-y,col)
+        rect(Math.max(left,right-4),y,Math.min(4,right-left),h-y,'#161e5070')
+      }
       if(rand()<.45) {
-        rect(x+3,y-3,wd-6,4,col)
-        line(col,1,[x+wd*.4,y-3],[x+wd*.4,y-11])
-        oval(x+wd*.4,y-11,1,1,'#ff7f8e')
+        const mast=x+wd*.4
+        if(mast>2&&mast<w-2&&y<h-1) {
+          rect(left+3,y-3,Math.max(0,right-left-6),4,col)
+          const top=Math.max(1,y-11)
+          line(col,1,[mast,y-3],[mast,top])
+          oval(mast,top,1,1,'#ff7f8e')
+        }
       }
       if(row>0) {
         for(let j=y+3;j<h;j+=4)for(let i=x+2;i<x+wd-2;i+=4){
           const r=rand()
-          if(r<.61) rect(i,j,2,1.8,r<.25?'#ffd192db':'#9beaff9c')
+          if(r<.61&&i>0&&i<w-2&&j<h-2) rect(i,j,2,1.8,r<.25?'#ffd192db':'#9beaff9c')
         }
-        if(rand()<.16)light(x+1,y+2,1,h*.28,'#71edff')
+        if(rand()<.16&&x>11&&x<w-13&&y<h-4)light(x+1,y+2,1,Math.min(h*.28,h-y-2),'#71edff')
       }
       x+=wd+.25
     }
@@ -93,18 +85,18 @@ function skyline(c:Pen,w:number,h:number,seed:number) {
     rect(0,y,w,.8,'#c4cce7')
   }
   rect(w-5,0,5,h,'#162a47')
-  c.restore()
 }
 
 export function windowSpan(p:Plan) {
   const len=p.w*56
+  if(p.marketing)return {x:18,y:-119,w:len-36,h:83}
   const x=p.level===0?16:p.level===1?len*.52:18
   return {x,y:-119,w:(p.level===1?len*.43:len-36),h:p.level===1?36:83}
 }
 
 function walls(c:Pen,p:Plan,founder:Founder) {
   const {rect,light,line,grad,box,area,oval,pipe}=tools(c)
-  const garage=p.level===1, bedroom=p.level===0
+  const garage=!p.marketing&&p.level===1, bedroom=!p.marketing&&p.level===0
   const wood=bedroom||p.level===2||p.hq
   for(const left of [false,true]){
     const length=(left?p.h:p.w)*56
@@ -121,7 +113,9 @@ function walls(c:Pen,p:Plan,founder:Founder) {
       for(let x=0;x<length-10;x+=56){
         rect(x,-126,2,122,'#1328406b');rect(x+2,-126,1,122,'#7bb1d636')
       }
-      if(left&&wood){
+      if(p.marketing&&left){
+        drawStudioWall(c,length,founder)
+      }else if(left&&wood){
         rect(length*.4,-132,length*.6,131,'#49304a')
         for(let i=length*.4;i<length-6;i+=7){
           rect(i,-132,5.7,132,grad(0,-125,0,0,'#704658','#9b5e4e','#562f36'))
@@ -163,11 +157,13 @@ function walls(c:Pen,p:Plan,founder:Founder) {
           line('#3ee6f6',1.3,[x+6,-53],[x+37,-73],[x+49,-67])
         }
       }
-      const sw=Math.min(234,length-(garage?181:length>310?181:114))
-      c.save();c.translate(length-sw-12,-105)
-      sign(c,founder,sw,48)
-      c.restore()
-      if(length>400){
+      if(!p.marketing){
+        const sw=Math.min(234,length-(garage?181:length>310?181:114))
+        c.save();c.translate(length-sw-12,-105)
+        sign(c,founder,sw,48)
+        c.restore()
+      }
+      if(!p.marketing&&length>400){
         const x=176
         for(let j=0;j<3;j++){
           const height=-63+j*15
@@ -190,7 +186,7 @@ function walls(c:Pen,p:Plan,founder:Founder) {
       const {x,y,w,h}=windowSpan(p)
       rect(x-4,y-3,w+8,h+7,'#112142')
       c.save();c.translate(x,y)
-      skyline(c,w,h,p.level*34+5)
+      skyline(c,w,h,p.marketing?217:p.level*34+5)
       c.restore()
       rect(x-5,y+h+2,w+10,4,'#748ca7')
       rect(x-5,y+h+2,w+10,1,'#e5f6fd')
@@ -237,10 +233,11 @@ export function drawInterior(c:Pen,p:Plan,founder:Founder) {
     }
     return
   }
-  const garage=p.level===1, timber=p.level===0||p.level===2||p.hq
-  c.save();c.shadowColor='#020415cc';c.shadowBlur=58
-  area('#020418bc',iso(0,0,-53),iso(w,0,-53),iso(w,h,-53),iso(0,h,-53))
-  c.restore()
+  const style=founder.interior??'original'
+  const garage=p.level===1, timber=style==='birch'||(style==='original'&&(p.level===0||p.level===2||p.hq))
+  const base=style==='birch'?[198,162,119]:style==='graphite'?[51,63,85]:style==='lagoon'?[51,112,118]:
+    timber?[155,111,89]:garage?[102,115,128]:[115,139,167]
+  foundationShadow(c,w,h)
   box(-.15,-.15,-35,w+.3,h+.3,23,'#33445e','#1b2f4e','#122139')
   box(-.17,-.17,-15,w+.34,h+.34,4,'#425977','#365076','#2b4364')
   box(-.16,-.16,-11,w+.32,h+.32,11,'#b3c5d6','#496688','#334a6b')
@@ -260,7 +257,6 @@ export function drawInterior(c:Pen,p:Plan,founder:Founder) {
       const a=Math.max(0,i)+.006,b=j*plank+.007,u=Math.min(w,i+(timber?2.36:1))-.006
       if(u<=a)continue
       const tone=((j*5+Math.floor((i+1)*3))%7)*2
-      const base=timber?[155,111,89]:garage?[102,115,128]:[115,139,167]
       const col=(n:number)=>'rgb('+base.map(x=>Math.max(0,x+tone+n)).join(',')+')'
       area(grad(0,(a+b)*28,0,(u+v)*28,col(7),col(-7)),iso(a,b),iso(u,b),iso(u,v),iso(a,v))
       line('#ffe4be55',.9,iso(a,v),iso(a,b),iso(u,b))
@@ -282,16 +278,15 @@ export function drawInterior(c:Pen,p:Plan,founder:Founder) {
       line('#b4b7fe44',1,pt(a+.06,b-.06),pt(a-.06,b+.06))
     }
   }
-  if(p.hq) {
+  if(p.marketing){
+    drawStudioFloor(c,founder)
+  } else if(p.hq) {
     rug(.53,.44,4.43,3.58,'#263c5e'); rug(6.36,4.35,4.25,3.63,'#334768')
     rug(7.89,.25,3.28,3.19,'#3c5572')
   } else if(p.level===0) rug(.9,1.95,3.8,2.73,'#3c4773')
   else if(p.level===2) rug(5.12,2.8,2.7,3.12,'#334d70')
   else if(p.level===3)rug(6.43,3.08,3.93,3.41,'#293c66')
-  for(let i=0;i<18;i++){
-    const s=.03+i*.047
-    area('#040a210f',iso(0,0),iso(w,0),iso(w,s),iso(s,s),iso(s,h),iso(0,h))
-  }
+  wallShade(c,w,h,.87)
   for(const [x,y] of p.slots) {
     area('#283a52ae',iso(x-.49,y-.49),iso(x+.49,y-.49),iso(x+.49,y+.49),iso(x-.49,y+.49))
     for(let k=0;k<4;k++){
@@ -336,7 +331,9 @@ export function drawProp(c:Pen,prop:Prop,founder:Founder){
   area('#0914264d',iso(x,y),iso(-x+.06,y),iso(-x+.06,-y+.08),iso(x,-y+.08))
   c.restore()
 
-  if(kind==='plant'||kind==='palm'){
+  if(kind==='broadcast'||kind==='editor'||kind==='camera'||kind==='ring'||kind==='stats'){
+    drawStudioProp(c,kind,founder)
+  } else if(kind==='plant'||kind==='palm'){
     const large=kind==='palm'
     if(large)c.scale(1.42,1.42)
     const pot=grad(-13,0,13,0,'#77859a','#eff1e2','#adb4bf','#445169')

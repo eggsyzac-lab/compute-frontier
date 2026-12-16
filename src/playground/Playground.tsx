@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from 'react'
 import {
   ArrowUp, Bot, Check, ChevronDown, Cloud, Columns2, FileText, FlaskConical,
   ImageIcon, MessageSquare, Music2, Paperclip, RotateCcw, ShieldCheck, Square,
   ThumbsDown, ThumbsUp, Upload, Video, X, type LucideIcon,
 } from 'lucide-react'
 import { act, reason, type GameState, type Model } from '../sim'
-import { Artwork } from '../media/Artwork'
+import { ArtCovered, Artwork } from '../media/Artwork'
 import { Soundtrack } from '../media/Soundtrack'
 import { respond, samples, type Attachment, type Format, type Output } from './offline'
 import { chatURL, requestText, type Connection } from './online'
@@ -94,7 +94,7 @@ function Provider({connect,close}:{connect:(c:Connection)=>void;close:()=>void})
   </Dialog>
 }
 
-function Reply({answer,prompt,state,rate}:{answer:Answer;prompt:string;state:GameState;rate:(id:number,helpful:boolean)=>void}){
+const Reply = memo(function Reply({answer,prompt,state,rate}:{answer:Answer;prompt:string;state:GameState;rate:(id:number,helpful:boolean)=>void}){
   const disabled=answer.modelId?reason(state,{type:'rate',id:answer.modelId,helpful:true}):null
   const model=state.models.find(m=>m.id===answer.modelId)
   return <article className="pg-reply">
@@ -115,13 +115,13 @@ function Reply({answer,prompt,state,rate}:{answer:Answer;prompt:string;state:Gam
       </>}
     </footer>}
   </article>
-}
+})
 
 export function Playground({state,change,close}:Props){
-  const [left,chooseLeft]=useState(state.models.at(-1)?.id??0)
-  const [right,chooseRight]=useState(state.models.at(-2)?.id??0)
+  const [left,chooseLeft]=useState(state.models[state.models.length-1]?.id??0)
+  const [right,chooseRight]=useState(state.models[state.models.length-2]?.id??0)
   const [compare,setCompare]=useState(false)
-  const [mode,setMode]=useState<Format>(()=>modeFor(state.models.at(-1)))
+  const [mode,setMode]=useState<Format>(()=>modeFor(state.models[state.models.length-1]))
   const [doc,setDoc]=useState<Attachment>()
   const [dialog,setDialog]=useState<'documents'|'online'|null>(null)
   const [connection,connect]=useState<Connection>()
@@ -132,14 +132,14 @@ export function Playground({state,change,close}:Props){
   const lastTurn=useRef<HTMLDivElement>(null)
   const sequence=useRef(0)
   const controller=useRef<AbortController|null>(null)
-  const models=state.models.slice().reverse()
+  const models=useMemo(()=>state.models.slice().reverse(),[state.models])
   const model=models.find(m=>m.id===left)
   const next=models.find(m=>m.id===right)
   const endpoint=connection&&chatURL(connection.url)
   const format=formats[mode]
   const selection=model?(compare&&next?[model,next]:[model]):[]
   const samplesList=doc?['Summarize this file','What are the key points?']:format.examples
-  const latestId=turns.at(-1)?.id
+  const latestId=turns[turns.length-1]?.id
 
   useEffect(()=>{
     const turn=lastTurn.current
@@ -165,9 +165,9 @@ export function Playground({state,change,close}:Props){
     setTurns(prev=>[...prev.slice(-9),turn])
     edit('');fail('')
   }
-  function rate(id:number,helpful:boolean){
+  const rate=useCallback((id:number,helpful:boolean)=>{
     change(s=>{Object.assign(s,act(s,{type:'rate',id,helpful}))})
-  }
+  },[change])
   async function send(text:string){
     const prompt=text.trim()
     if(!prompt||pending||controller.current)return
@@ -185,7 +185,7 @@ export function Playground({state,change,close}:Props){
       return
     }
     if(!model)return
-    const last=turns.at(-1)
+    const last=turns[turns.length-1]
     const answers=selection.map(m=>({
       ...respond(state,m,prompt,mode,doc,last?.answers.some(a=>a.modelId===m.id)?last.prompt:''),
       name:m.name,modelId:m.id
@@ -220,7 +220,8 @@ export function Playground({state,change,close}:Props){
           {!compare&&<small>{model?.specialty??'Language'} · {model?.scores.elo} Elo</small>}
         </>}
       </div>
-      <div className="pg-scroll" aria-live="polite">
+      <div className="pg-scroll" aria-live="polite" inert={!!dialog}>
+        <ArtCovered.Provider value={!!dialog}>
         {!turns.length?<div className="pg-empty">
           <div className="pg-emblem"><format.icon size={28}/></div>
           <h3>{connection?'Try your provider':compare?'One prompt, two models':mode==='Chat'?'Test '+model?.name:'Create '+(mode==='Audio'?'music':mode==='Image'?'an image':'a clip')}</h3>
@@ -237,6 +238,7 @@ export function Playground({state,change,close}:Props){
             {turn.answers.map(a=><Reply key={a.modelId} answer={a} prompt={turn.prompt} state={state} rate={rate}/>)}
           </div>
         </div>)}
+        </ArtCovered.Provider>
       </div>
       <div className="pg-sendbox">
         {error&&<p role="alert">{error}</p>}

@@ -94,7 +94,10 @@ export function totalFollowers(social: SocialState) {
   return networks.reduce((n, app) => n + social.channels[app].followers, 0)
 }
 export function channelUnread(channel: Channel) {
-  return channel.messages.filter((m) => !m.read).length + channel.alerts.filter((a) => !a.read).length
+  let count = 0
+  for (const m of channel.messages) if (!m.read) count++
+  for (const a of channel.alerts) if (!a.read) count++
+  return count
 }
 export function unreadCount(social: SocialState) {
   return networks.reduce((n, app) => n + channelUnread(social.channels[app]), 0)

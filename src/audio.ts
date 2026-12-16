@@ -43,7 +43,7 @@ class Sound {
   private master?: GainNode
   private enabled = false
   private hidden = false
-  private voices = new Set<OscillatorNode>()
+  private voices = new Map<OscillatorNode, GainNode>()
   private suspendTimer?: number
 
   enable(value: boolean) {
@@ -74,7 +74,7 @@ class Sound {
       const gain = this.master.gain
       gain.cancelScheduledValues(ctx.currentTime)
       gain.setTargetAtTime(0, ctx.currentTime, 0.006)
-      for (const voice of this.voices) voice.stop(ctx.currentTime)
+      this.clearVoices()
       const suspend = () => { void ctx.suspend().catch(() => {}) }
       if (this.hidden) suspend()
       else this.suspendTimer = window.setTimeout(suspend, 45)
@@ -85,11 +85,16 @@ class Sound {
     window.addEventListener('keydown', this.unlock, true)
     try {
       if (!this.ctx || this.ctx.state === 'closed') {
+        this.clearVoices()
         const ctx = new AudioContext({ latencyHint: 'interactive' })
         const master = ctx.createGain()
         master.gain.value = 0
         master.connect(ctx.destination)
-        serverRoom(ctx, master)
+        try { serverRoom(ctx, master) }
+        catch {
+          void ctx.close().catch(() => {})
+          return
+        }
         this.master = master
         this.ctx = ctx
       }
@@ -103,10 +108,22 @@ class Sound {
     }
   }
 
+  private clearVoices() {
+    // Suspending a context can delay onended indefinitely on Android.
+    for (const [voice, envelope] of this.voices) {
+      voice.onended = null
+      try { voice.stop() } catch { /* Already stopped or interrupted. */ }
+      voice.disconnect()
+      envelope.disconnect()
+    }
+    this.voices.clear()
+  }
+
   private tone(hz: number, delay: number, duration: number, peak: number,
                wave: OscillatorType = 'sine', endHz = hz) {
     const ctx = this.ctx
     if (!this.enabled || this.hidden || ctx?.state !== 'running' || !this.master) return
+    if (this.voices.size >= 24) return
     const start = ctx.currentTime + delay
     const voice = ctx.createOscillator()
     const envelope = ctx.createGain()
@@ -117,7 +134,7 @@ class Sound {
     envelope.gain.linearRampToValueAtTime(peak, start + 0.004)
     envelope.gain.exponentialRampToValueAtTime(0.0001, start + duration)
     voice.connect(envelope).connect(this.master)
-    this.voices.add(voice)
+    this.voices.set(voice, envelope)
     voice.onended = () => {
       voice.disconnect()
       envelope.disconnect()

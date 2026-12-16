@@ -1,4 +1,6 @@
-import { useState, useRef, useEffect } from 'react'
+import { createContext, useContext, useState, useRef, useEffect } from 'react'
+import { readGraphics } from '../graphics'
+import { mediaBudget, mediaSize } from './budget'
 import { Download, Share2, Pause, Play, RotateCcw } from 'lucide-react'
 import { brush, random, hash, sceneIndex, names, tau } from './studio'
 import { city, mountains, beach } from './landscapes'
@@ -11,7 +13,11 @@ const period = 8000
 const canRecord =
   typeof MediaRecorder !== 'undefined' &&
   typeof HTMLCanvasElement.prototype.captureStream === 'function' &&
+  typeof MediaRecorder.isTypeSupported === 'function' &&
   MediaRecorder.isTypeSupported('video/webm')
+
+// IntersectionObserver alone cannot tell whether a modal hides its target.
+export const ArtCovered = createContext(false)
 
 interface Props {
   seed: number
@@ -19,9 +25,11 @@ interface Props {
   prompt?: string
   className?: string
   controls?: boolean
+  preview?: boolean
 }
 
-export function Artwork({ seed, prompt = '', className, animated = false, controls = false }: Props) {
+export function Artwork({ seed, prompt = '', className, animated = false, controls = false, preview = false }: Props) {
+  const covered = useContext(ArtCovered)
   const canvas = useRef<HTMLCanvasElement>(null)
   const time = useRef(0)
   const replay = useRef<() => void>(() => {})
@@ -38,114 +46,138 @@ export function Artwork({ seed, prompt = '', className, animated = false, contro
     resume.current()
   }, [play])
   useEffect(() => {
-    const el = canvas.current
-    const ctx = el?.getContext('2d', { alpha: false })
-    if (!el || !ctx) return
     time.current = 0
     pause(false)
     setError('')
-    let prev = 0,
-      frame = 0
-    let releaseTimer = 0
-    let visible = false
-    let draw: (angle: number) => void = () => {}
+  }, [seed, prompt])
+
+  useEffect(() => {
+    const el = canvas.current
+    if (!el || covered) return
+    const budget = mediaBudget(readGraphics(), preview)
+    const moving = animated && budget.fps > 0
+    const interval = 1000 / (budget.fps || 1)
+    let prev = 0, frame = 0
+    let visible = false, disposed = false
+    let background: HTMLCanvasElement | undefined
+    let draw: ((angle: number) => void) | undefined
+
     function stop() {
       cancelAnimationFrame(frame)
-      frame = 0
-      prev = 0
+      frame = prev = 0
     }
-    const animate = (now: number) => {
-      if (!prev) prev = now
-      if (now - prev >= 1000 / 25 - 1) {
-        time.current = (time.current + Math.min(now - prev, 150)) % period
-        draw((time.current / period) * tau)
-        prev = now
+    function release() {
+      draw = undefined
+      if (background) background.width = background.height = 2
+      background = undefined
+      if (el?.dataset.painted) {
+        delete el.dataset.painted
+        el.width = el.height = 2
       }
-      frame = requestAnimationFrame(animate)
     }
-    const render = () => draw((time.current / period) * tau)
-    const resize = () => {
-      if (!el.clientHeight || !el.clientWidth) return
-      const width = Math.max(1, Math.round(el.clientWidth * Math.min(2, devicePixelRatio || 1)))
-      const height = Math.max(1, Math.round(el.clientHeight * Math.min(2, devicePixelRatio || 1)))
-      const detail = Math.min(1, 1250 / width, 1100 / height)
-      const w = Math.round((width * detail) / 2) * 2 || 2
-      const h = Math.round((height * detail) / 2) * 2 || 2
-      if (w === el.width && h === el.height && el.dataset.painted === '1') return
+    function paint() {
+      if (!el || !el.clientHeight || !el.clientWidth) return
+      const [w, h] = mediaSize(el.clientWidth, el.clientHeight, devicePixelRatio, budget)
+      if (w === el.width && h === el.height && el.dataset.painted) return
+      release()
       el.width = w
       el.height = h
       el.dataset.painted = '1'
-      const bg = document.createElement('canvas')
-      bg.width = w
-      bg.height = h
-      const surface = bg.getContext('2d', { alpha: false })!
-      // Clamp extreme transitional sizes during rotation, keyboard resize, etc.
+      const ctx = el.getContext('2d', { alpha: false })
+      if (!ctx) throw new Error('Canvas unavailable')
+
+      // A still needs only one canvas. Allocate the extra buffer exclusively
+      // for animated scenes and shrink it immediately on scroll or unmount.
+      let surface = ctx
+      if (moving) {
+        background = document.createElement('canvas')
+        background.width = w
+        background.height = h
+        const bg = background.getContext('2d', { alpha: false })
+        if (!bg) throw new Error('Canvas unavailable')
+        surface = bg
+      }
       const sceneWidth = Math.max(220, Math.min(2280, (w / h) * 540))
+      surface.save()
       surface.scale(w / sceneWidth, h / 540)
       const foreground = scenes[index](
-        brush(surface),
-        surface,
-        sceneWidth,
-        random(hash(prompt, seed)),
-        prompt.toLowerCase(),
+        brush(surface), surface, sceneWidth, random(hash(prompt, seed)), prompt.toLowerCase(),
       )
+      surface.restore()
       const ink = brush(ctx)
-      draw = (angle) => {
-        ctx.drawImage(bg, 0, 0)
+      const render = (angle: number) => {
+        if (background) ctx.drawImage(background, 0, 0)
         ctx.save()
         ctx.scale(w / sceneWidth, h / 540)
         foreground(ink, ctx, angle)
         ctx.restore()
       }
-      render()
+      if (moving) draw = render
+      render((time.current / period) * tau)
+    }
+    function unavailable() {
+      stop()
+      cancel.current()
+      release()
+      setError('Preview unavailable. Try a lower graphics setting.')
+    }
+    function animate(now: number) {
+      if (!visible || document.hidden || disposed) return
+      if (!prev) prev = now
+      if (now - prev >= interval - 1) {
+        time.current = (time.current + Math.min(now - prev, 150)) % period
+        try { draw?.((time.current / period) * tau) } catch { unavailable(); return }
+        prev = now
+      }
+      frame = requestAnimationFrame(animate)
     }
     function refresh() {
       stop()
-      clearTimeout(releaseTimer)
+      if (disposed) return
       if (!visible || document.hidden) {
-        // Avoid retaining two full-resolution bitmaps per item when the
-        // player scrolls through a long feed. Retain only the playhead.
-        releaseTimer = window.setTimeout(() => {
-          draw = () => {}
-          if (el) {
-            el.dataset.painted = ''
-            el.width = 2
-            el.height = 2
-          }
-        }, 1400)
+        cancel.current()
+        release()
         return
       }
-      resize()
-      if (playRef.current) frame = requestAnimationFrame(animate)
+      // Coalesce layout changes and avoid starting work for cards already
+      // scrolled away before this frame (especially during a fast fling).
+      frame = requestAnimationFrame(() => {
+        if (disposed || !visible || document.hidden) return
+        try { paint() } catch { unavailable(); return }
+        if (draw && playRef.current) frame = requestAnimationFrame(animate)
+      })
     }
     resume.current = refresh
     replay.current = () => {
-      time.current = 0
-      prev = 0
-      render()
+      time.current = prev = 0
+      draw?.(0)
     }
     const observer = new IntersectionObserver((entries) => {
-      visible = entries[entries.length - 1].isIntersecting
-      if (!visible) cancel.current()
+      const entry = entries[entries.length - 1]
+      visible = entry.isIntersecting && entry.intersectionRatio > 0
       refresh()
-    })
+    }, { threshold: [0, 0.001] })
     const sizing = new ResizeObserver(() => {
-      if (visible) resize()
+      if (visible && !document.hidden) refresh()
     })
     observer.observe(el)
     sizing.observe(el)
+    el.addEventListener('contextlost', unavailable)
+    el.addEventListener('contextrestored', refresh)
     document.addEventListener('visibilitychange', refresh)
     return () => {
-      clearTimeout(releaseTimer)
+      disposed = true
       observer.disconnect()
       sizing.disconnect()
+      el.removeEventListener('contextlost', unavailable)
+      el.removeEventListener('contextrestored', refresh)
       document.removeEventListener('visibilitychange', refresh)
       stop()
       cancel.current()
-      el.dataset.painted = ''
-      resume.current = () => {}
+      release()
+      resume.current = replay.current = () => {}
     }
-  }, [seed, prompt, index])
+  }, [seed, prompt, index, animated, preview, covered])
 
   async function exportMedia() {
     const el = canvas.current
@@ -211,6 +243,7 @@ export function Artwork({ seed, prompt = '', className, animated = false, contro
   const picture = (
     <canvas
       ref={canvas}
+      width={2} height={2}
       className={controls ? undefined : className}
       style={{ display: 'block', width: '100%', height: '100%' }}
       role="img"

@@ -16,6 +16,7 @@ import {
   Heart,
   Layers3,
   Mail,
+  Megaphone,
   MessageCircle,
   MessagesSquare,
   Pause,
@@ -30,7 +31,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import type { GameState } from '../sim/types'
-import { Artwork } from '../media/Artwork'
+import { ArtCovered, Artwork } from '../media/Artwork'
 import { Avatar, Logo } from '../ui/Identity'
 import { dateLabel } from '../ui/shared'
 import {
@@ -60,6 +61,7 @@ type Props = {
   state: GameState
   change: (fn: (s: GameState) => void) => void
   close: () => void
+  marketing?: () => void
 }
 type Filter = 'For you' | 'Following' | 'Mentions' | 'Profile' | 'Trending'
 type Popup = 'account' | 'compose' | 'alerts' | 'messages' | 'chat' | 'person' | 'post' | 'media'
@@ -85,8 +87,8 @@ const brand: Record<Network, [LucideIcon, string, string, string]> = {
   Connect: [BriefcaseBusiness, '#9baaff', '#4655df', 'Professional network'],
 }
 const avatarColors = ['#7bd5fd', '#bca2ff', '#ffae81', '#89e3bf', '#f99dc3', '#8eabff']
-const number = (n: number) =>
-  Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 }).format(n)
+// Formatting a full timeline should instantiate one formatter, not one per count.
+const number = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 }).format
 const since = (s: GameState, day: number) => (day === s.day ? 'Today' : s.day - day + 'd')
 const video = (app: Network) => app === 'Loop' || app === 'Streamly'
 const visual = (app: Network) => video(app) || app === 'Frame'
@@ -197,7 +199,7 @@ function Media({ p, large = false }: { p: Post; large?: boolean }) {
         disabled={large && !clip}
         onClick={() => (large ? play(!playing) : visit('media', p.id))}
       >
-        <Artwork seed={p.id} prompt={p.subject!} animated={clip && playing} />
+        <Artwork seed={p.id} prompt={p.subject!} animated={clip && playing} preview={!large} />
         {clip && (
           <span className="sn-play">
             {large && playing ? <Pause /> : <Play />}
@@ -718,11 +720,11 @@ function Dialog({ entry, showBack }: { entry: Overlay; showBack: boolean }) {
   )
 }
 
-export function Phone({ state: s, change, close }: Props) {
+export function Phone({ state: s, change, close, marketing }: Props) {
   const [app, setApp] = useState<Network>('Pulse')
   const [selected, setSelected] = useState<Filter>('For you')
   const [stack, setStack] = useState<Overlay[]>([])
-  const current = stack.at(-1)
+  const current = stack[stack.length - 1]
   const c = s.social.channels[app]
   const [, accent, brandColor] = brand[app]
   function dismiss() {
@@ -781,6 +783,12 @@ export function Phone({ state: s, change, close }: Props) {
             <small>{dateLabel(s.day)}</small>
           </div>
           <div className="sn-tools">
+            {marketing && (
+              <button className="sn-market" aria-label="Marketing team" title="Marketing team" onClick={marketing}>
+                <Megaphone /><span>Marketing</span>
+                {!!s.marketing?.drafts.length && <i />}
+              </button>
+            )}
             {tabs.map(([Icon, label, target, unread]) => (
               <button key={label} aria-label={label} onClick={() => guarded(() => visit(target))}>
                 <Icon />
@@ -792,7 +800,7 @@ export function Phone({ state: s, change, close }: Props) {
             </button>
           </div>
         </header>
-        <div className="sn-layout">
+        <div className="sn-layout" inert={!!current}>
           <nav aria-label="Networks" className="sn-apps">
             {networks.map((name) => (
               <button
@@ -837,7 +845,9 @@ export function Phone({ state: s, change, close }: Props) {
               </button>
             </div>
             <div className="sn-scroll" key={app + selected}>
-              <Timeline selected={selected} />
+              <ArtCovered.Provider value={!!current}>
+                <Timeline selected={selected} />
+              </ArtCovered.Provider>
             </div>
           </div>
           <Sidebar />

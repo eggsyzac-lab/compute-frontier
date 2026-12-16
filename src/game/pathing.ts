@@ -6,12 +6,20 @@ import type { Point } from './site'
 const scale = 5
 export class WalkGrid {
   private blocked: Uint8Array
+  private visit: Int16Array
+  private queue: Int16Array
+  private steps: number[]
   private width: number
   private height: number
   constructor(plan:Plan, occupied:number[]) {
     this.width=Math.ceil(plan.w*scale)
     this.height=Math.ceil(plan.h*scale)
     this.blocked=new Uint8Array(this.width*this.height)
+    // Staff request routes repeatedly. Reuse the search space for the life of this room.
+    this.visit=new Int16Array(this.blocked.length)
+    this.queue=new Int16Array(this.blocked.length)
+    const w=this.width
+    this.steps=[-1,1,-w,w,-w-1,w+1,-w+1,w-1]
     const obstacles=plan.barriers.slice()
     if(!plan.hq)for(const bay of occupied){
       const [x,y]=plan.slots[bay]
@@ -25,6 +33,11 @@ export class WalkGrid {
   }
   private point(index:number):Point { return [(index%this.width)/scale,Math.floor(index/this.width)/scale] }
   private nearest([x,y]:Point, others:Point[]=[]):number {
+    if(!others.length){
+      const col=Math.round(x*scale),row=Math.round(y*scale)
+      const index=row*this.width+col
+      if(col>=0&&col<this.width&&this.blocked[index]===0)return index
+    }
     let best=-1,d=Infinity
     for(let i=0;i<this.blocked.length;i++) {
       if(this.blocked[i])continue
@@ -38,10 +51,11 @@ export class WalkGrid {
   walkable(p:Point,others:Point[]=[]):Point { return this.point(this.nearest(p,others)) }
   route(from:Point,to:Point):Point[]{
     const start=this.nearest(from)
-    const w=this.width, limit=this.width*this.height
-    const visit=new Int16Array(limit).fill(-1)
-    const queue=new Int16Array(limit)
-    const steps=[-1,1,-w,w,-w-1,w+1,-w+1,w-1]
+    if(start<0)return []
+    const goal=this.nearest(to)
+    const {width:w,visit,queue,steps}=this
+    const limit=this.blocked.length
+    visit.fill(-1)
     let head=0,tail=1,best=start,d=Infinity
     queue[head]=start
     visit[start]=start
@@ -49,7 +63,7 @@ export class WalkGrid {
       const i=queue[head++]
       const dist=(i%w-to[0]*scale)**2+(Math.floor(i/w)-to[1]*scale)**2
       if(dist<d){best=i;d=dist}
-      if(d<.25) break
+      if(i===goal){best=i;break}
       for(const dir of steps){
         const j=i+dir
         if(j<0||j>=limit||this.blocked[j]||visit[j]>=0)continue

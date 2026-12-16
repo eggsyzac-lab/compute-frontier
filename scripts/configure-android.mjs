@@ -6,7 +6,7 @@ const main = 'android/app/src/main'
 const res = main + '/res'
 const copy = (name, destination) => copyFileSync('native/' + name, destination + '/' + name)
 
-copy('MainActivity.java', main + '/java/com/computefrontier/tycoon/founder')
+copy('MainActivity.java', main + '/java/com/computefrontier/tycoon/studio')
 copy('AndroidManifest.xml', main)
 copy('styles.xml', res + '/values')
 copy('data_extraction_rules.xml', res + '/xml')
@@ -41,9 +41,9 @@ writeFileSync(wrapper, properties
   .replace(/^distributionSha256Sum=.*\n?/m, '')
   .trimEnd() + '\ndistributionSha256Sum=03ec176d388f2aa99defcadc3ac6adf8dd2bce5145a129659537c0874dea5ad1\n')
 
-// Use a separate package so a copy of v1 signed on another runner can stay
-// installed while the player transfers progress to the Founder edition.
+// Use a separate package so a copy of v2.0 signed on another runner can stay
+// installed while the player transfers progress to v2.1.
 const appBuild = 'android/app/build.gradle'
 writeFileSync(appBuild, readFileSync(appBuild, 'utf8')
-  .replace(/versionCode \d+/, 'versionCode 20000')
-  .replace(/versionName "[^"]+"/, 'versionName "2.0.0"'))
+  .replace(/versionCode \d+/, 'versionCode 20100')
+  .replace(/versionName "[^"]+"/, 'versionName "2.1.0"'))

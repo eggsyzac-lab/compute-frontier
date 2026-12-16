@@ -1,3 +1,5 @@
+import { validMarketing } from './marketing'
+import { validOperations } from './operations'
 import { Preferences } from '@capacitor/preferences'
 import { validCareer } from './sim/world'
 import { createBusiness, validBusiness, countries } from './business'
@@ -16,8 +18,12 @@ type Snapshot = Save & { version: number; savedAt: number }
 
 export const slotIds = [0,1,2,3] as const
 export type Slot = (typeof slotIds)[number]
-const keyFor = (id:Slot) => 'compute-frontier.save.v2.' + id
-const version = 2
+const keyFor = (id:Slot) => 'compute-frontier.save.v3.' + id
+const previousKey = (id:Slot) => 'compute-frontier.save.v2.' + id
+const version = 3
+export const checkpoints = ['start','weekA','weekB','replaced'] as const
+type Checkpoint = typeof checkpoints[number]
+const checkpointKey = (slot:Slot, point:Checkpoint) => keyFor(slot)+'.'+point
 let latestTime = 0
 let pending = Promise.resolve(true)
 
@@ -93,8 +99,11 @@ function valid({ state: s, speed, audio }: Save): boolean {
   const f = s.founder
   if (!f || !text(f.name,32) || !text(f.ceo,32) || !text(f.mission,100) ||
       !integer(f.avatar,0,5) || !integer(f.logo,0,5) || !/^#[0-9a-f]{6}$/i.test(f.color) ||
+      (f.interior!==undefined&&!['original','graphite','birch','lagoon'].includes(f.interior)) ||
       !has(difficulties, f.difficulty) || !countries.some(country=>country.id===f.country) ||
       (f.legacy!==undefined && typeof f.legacy!=='boolean') || !validCareer(s) ||
+      (s.marketing!==undefined && !validMarketing(s.marketing)) ||
+      (s.operations!==undefined && !validOperations(s.operations)) ||
       !validBusiness(s.business) || !validSocial(s.social)) return false
   const tiers = ['free', 'pro', 'ultra'] as const
   return tiers.every(t => typeof s.tiers[t] === 'boolean' && integer(s.users[t])) &&
@@ -119,6 +128,8 @@ function decode(value: string | null): Snapshot | null {
       snapshot.state.business = createBusiness()
       snapshot.version = version
     }
+    // V2 companies keep all original fields. Departments appear on first use.
+    if (snapshot.version === 2) snapshot.version=version
     if (snapshot.version === version && integer(snapshot.savedAt, 1, 8.64e15) && valid(snapshot)) return snapshot
   } catch {
     // Ignore invalid data from this store and try the other copy.
@@ -150,43 +161,77 @@ async function readKey(key: string): Promise<Snapshot | null> {
   return newest
 }
 
-export async function readSlots() {
-  const games = await Promise.all(slotIds.map(id=>readKey(keyFor(id))))
-  if (!games[0]) games[0] = await readKey('compute-frontier.save.v1')
-  return games
+export async function readBackups(slot:Slot) {
+  const copies=await Promise.all(checkpoints.map(async point=>{
+    const data=await readKey(checkpointKey(slot,point))
+    return data?{slot,point,data}:null
+  }))
+  return copies.filter(c=>c!==null).sort((a,b)=>b.data.savedAt-a.data.savedAt)
 }
 
-export async function loadSave(id: Slot = 0): Promise<Save | null> {
-  const save = await readKey(keyFor(id)) ?? (id===0 ? await readKey('compute-frontier.save.v1') : null)
-  return save ? {state:save.state,speed:save.speed,audio:save.audio} : null
+async function readSlot(slot:Slot) {
+  const latest=await readKey(keyFor(slot))
+  if(latest)return latest
+  // Prefer a recent checkpoint over a pre-upgrade slot. Never modify an old-format key.
+  const recovery=(await readBackups(slot))[0]
+  if(recovery)return {...recovery.data,speed:0 as const,recovered:true}
+  const prior=await readKey(previousKey(slot))??(slot===0?await readKey('compute-frontier.save.v1'):null)
+  return prior?{...prior,speed:0 as const}:null
 }
 
-export function saveGame(save: Save, id: Slot = 0): Promise<boolean> {
-  const key=keyFor(id)
-  // Capture once before yielding, including on Android's final visibilitychange.
-  let value: string
-  try {
-    if (!valid(save)) return Promise.resolve(false)
-    latestTime = Math.max(Date.now(), latestTime + 1)
-    value = JSON.stringify({ ...save, version, savedAt: latestTime })
-  } catch {
-    return Promise.resolve(false)
-  }
+export function readSlots() {
+  return Promise.all(slotIds.map(readSlot))
+}
 
-  let local = false
-  try {
-    localStorage.setItem(key, value)
-    local = true
-  } catch { /* Native Preferences may still be available. */ }
+export async function loadSave(id:Slot=0):Promise<Save|null>{
+  const data=await readSlot(id)
+  return data?{state:data.state,speed:data.speed,audio:data.audio}:null
+}
 
-  // Keep bridge writes ordered even when actions overlap an autosave.
-  pending = pending.then(async () => {
+// Limit a slow Android bridge to the active write and the newest queued value
+// for each key. A fresh local snapshot is captured before returning to the UI.
+type WaitingWrite = {value:string; local:boolean; resolve:(ok:boolean)=>void}
+const waiting=new Map<string,WaitingWrite>()
+let writing=false
+async function flush() {
+  while(waiting.size){
+    const [key,item]=waiting.entries().next().value!
+    waiting.delete(key)
     try {
-      await Preferences.set({ key, value })
-      return true
-    } catch {
-      return local
-    }
+      await Preferences.set({key,value:item.value})
+      item.resolve(true)
+    } catch {item.resolve(item.local)}
+  }
+  writing=false
+  return true
+}
+
+function storeSave(save:Save,key:string):Promise<boolean>{
+  let value:string
+  try{
+    if(!valid(save))return Promise.resolve(false)
+    latestTime=Math.max(Date.now(),latestTime+1)
+    value=JSON.stringify({state:save.state,speed:save.speed,audio:save.audio,version,savedAt:latestTime})
+  }catch{return Promise.resolve(false)}
+  let local=false
+  try{localStorage.setItem(key,value);local=true}catch{}
+  const result=new Promise<boolean>(resolve=>{
+    const prev=waiting.get(key)
+    if(prev)prev.resolve(prev.local)
+    waiting.set(key,{value,local,resolve})
   })
-  return pending
+  if(!writing){
+    writing=true
+    pending=flush()
+  }
+  return result
+}
+export function saveGame(save:Save,id:Slot=0){
+  return storeSave(save,keyFor(id))
+}
+export function checkpoint(save:Save,id:Slot,point:Checkpoint){
+  return storeSave({...save,speed:0},checkpointKey(id,point))
+}
+export function weeklyBackup(save:Save,id:Slot){
+  return checkpoint(save,id,Math.floor((save.state.day-1)/7)%2?'weekA':'weekB')
 }

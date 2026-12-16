@@ -44,20 +44,73 @@ export function pen(c:Pen) {
   return {line,area,halo,box,pipe}
 }
 
+type Paint = string | CanvasGradient
+
+export function tools(c:Pen) {
+  function rect(x:number,y:number,w:number,h:number,color:Paint) {
+    c.fillStyle=color; c.fillRect(x,y,w,h)
+  }
+  function oval(x:number,y:number,w:number,h:number,color:Paint,angle=0){
+    c.fillStyle=color; c.beginPath(); c.ellipse(x,y,w,h,angle,0,Math.PI*2);c.fill()
+  }
+  function grad(x:number,y:number,x2:number,y2:number,...colors:string[]){
+    const g=c.createLinearGradient(x,y,x2,y2)
+    colors.forEach((color,i)=>g.addColorStop(i/(colors.length-1),color))
+    return g
+  }
+  function light(x:number,y:number,w:number,h:number,color:string){
+    // A gradient against the wall avoids a temporary blur mask per strip.
+    const vert=h>w
+    const dx=vert?11:0, dy=vert?0:11
+    const glow=grad(x-dx,y-dy,x+(vert?w:0)+dx,y+(vert?0:h)+dy,
+      color+'00',color+'54',color+'00')
+    rect(x-dx,y-dy,w+dx*2,h+dy*2,glow)
+    rect(x,y,w,h,color)
+  }
+  return {rect,oval,grad,light,...pen(c)}
+}
+
+// Project a thin contact shadow along the two visible floor edges. Blurring
+// several room-sized masks uses large temporary surfaces on Android WebView.
+export function foundationShadow(c:Pen,w:number,h:number) {
+  const {area,halo}=pen(c)
+  const [x,y]=iso(w,h,-35)
+  for(const sign of [-1,1]) {
+    const width=sign*(sign<0?w:h)*56, endY=y-Math.abs(width)/2
+    const g=c.createLinearGradient(x,y,x+sign*24,y+48)
+    g.addColorStop(0,'#020414ec')
+    g.addColorStop(.34,'#0204159c')
+    g.addColorStop(1,'#02051700')
+    area(g,[x,y-15],[x+width,endY-15],[x+width,endY+62],[x,y+62])
+    halo(x+width,endY+7,48,'#0304129d')
+  }
+}
+
+// Contact shade falls off at a fixed perpendicular distance from either wall.
+// Split at the diagonal to avoid darkening the back corner twice.
+export function wallShade(c:Pen,w:number,h:number,reach:number) {
+  const {area}=pen(c)
+  for(const side of [-1,1]) {
+    const u=112*reach/5
+    const g=c.createLinearGradient(0,0,side*u,2*u)
+    g.addColorStop(0,'#050e209e')
+    g.addColorStop(1,'#050e2000')
+    const p=(a:number,b:number)=>side>0?iso(b,a):iso(a,b)
+    const length=side>0?h:w
+    area(g,p(0,0),p(length,0),p(length,reach),p(reach,reach))
+  }
+}
+
 // Bake static geometry at high resolution once. The room can be panned and zoomed
 // without redrawing the thousands of wall, tile and cable details every frame.
 export function drawSite(c:Pen) {
-  const {area,line,box,halo,pipe}=pen(c)
+  const {area,line,box,halo,pipe,rect,light}=tools(c)
   const silver=['#101f35','#334c65','#7797ad','#a9c7d6']
   const blue=['#0a2547','#12569a','#2785cb','#64cdff']
   const copper=['#341a13','#a4401c','#ed8029','#ffbf54']
   c.lineJoin='round'
   // Layered plinth with a dark foundation, recessed seams and periodic service lights.
-  for(let i=0;i<5;i++) {
-    c.save(); c.translate(0,22+i*7)
-    c.shadowColor='#000b';c.shadowBlur=64
-    area('#02051188',iso(0,0),iso(W,0),iso(W,H),iso(0,H)); c.restore()
-  }
+  foundationShadow(c,W,H)
   box(-.16,-.16,-43,W+.31,H+.31,34,'#364565','#17263c','#111b2c')
   box(-.18,-.18,-17,W+.36,H+.36,6,'#63839b','#3b4f64','#2f425a')
   box(-.15,-.15,-10,W+.3,H+.3,9,'#b6d1d8','#546b82','#40556b')
@@ -120,21 +173,11 @@ export function drawSite(c:Pen) {
       line('#b3c8d690',1.6,iso(x+.27*a,y+.43*b),iso(x+.43*a,y+.43*b),iso(x+.43*a,y+.27*b))
     }
   }
-  // Wall shadows.
-  for(let i=0;i<24;i++){
-    const s=.03+i*.043
-    area('#050e200b',iso(0,0),iso(W,0),iso(W,s),iso(s,s),iso(s,H),iso(0,H))
-  }
+  wallShade(c,W,H,1.08)
   // Both back walls use their own skewed, orthogonal drawing space.
   for(const left of [true,false]) {
     const len=(left?H:W)*56
-    c.save(); c.transform(left?1:1,left?-.5:.5,0,1,left?-len:0,left?len/2:0)
-    const rect=(x:number,y:number,w:number,h:number,color:string|CanvasGradient)=>{
-      c.fillStyle=color;c.fillRect(x,y,w,h)
-    }
-    const light=(x:number,y:number,w:number,h:number,color:string)=>{
-      c.shadowColor=color;c.shadowBlur=20;rect(x,y,w,h,color);c.shadowBlur=0
-    }
+    c.save(); c.transform(1,left?-.5:.5,0,1,left?-len:0,left?len/2:0)
     rect(0,-131,len,131,'#182b40')
     for(let i=0;i<len;i+=56){
       const g=c.createLinearGradient(0,-130,0,0)

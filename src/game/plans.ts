@@ -1,13 +1,15 @@
+import { marketingPlan } from './marketingRoom'
 import { slots, type Point, W, H } from './site'
 
 type PropName = 'desk' | 'executive' | 'plant' | 'palm' | 'bed' | 'lounge' | 'table' | 'coffee'
+  | 'broadcast' | 'editor' | 'camera' | 'ring' | 'stats'
   | 'books' | 'locker' | 'boxes' | 'tools' | 'fan' | 'security' | 'lamp' | 'seat' | 'board' | 'server'
 export type Prop = {
   kind: PropName; x: number; y: number; w: number; h: number; flip: boolean; raised: number
 }
 export type Barrier = [number,number,number,number]
 export type Plan = {
-  level: number; hq: boolean; industrial: boolean
+  level: number; hq: boolean; industrial: boolean; marketing?:boolean
   w: number; h: number; slots: Point[]; props: Prop[]; barriers: Barrier[]
   start: Point; meeting: [Point,Point]; stations: Point[]
 }
@@ -16,7 +18,8 @@ function row(x:number, y:number, count:number):Point[] {
   return Array.from({length:count}, (_,i)=> [x + i*1.02,y])
 }
 
-export function planFor(level: number, hq: boolean):Plan {
+export function planFor(level: number, hq: boolean, marketing=false):Plan {
+  if(marketing)return marketingPlan(level)
   const props:Prop[] = [], barriers:Barrier[] = [], stations:Point[] = []
   function place(kind:PropName,x:number,y:number,w:number,h:number,flip=false,raised=0) {
     props.push({kind,x,y,w,h,flip,raised})

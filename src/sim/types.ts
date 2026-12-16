@@ -1,3 +1,5 @@
+import type { MarketingState } from '../marketing'
+import type { OperationsState } from '../operations'
 import type { Founder } from '../expansion'
 import type { BusinessState } from '../business'
 import type { SocialState } from '../social'
@@ -113,6 +115,8 @@ export interface Contract {
   skill: number
 }
 export interface GameState {
+  marketing?: MarketingState
+  operations?: OperationsState
   founder: Founder
   social: SocialState
   business: BusinessState

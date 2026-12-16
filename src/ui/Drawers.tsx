@@ -25,6 +25,9 @@ interface Props {
   open: (panel: Panel, id?: number) => void
   place: (kind: HardwareKind) => void
   playground: ()=>void
+  marketing: ()=>void
+  operations: ()=>void
+  metrics: Stats
 }
 const Lab = createContext<(Props & { metrics: Stats }) | null>(null)
 const useLab = () => useContext(Lab)!
@@ -311,7 +314,7 @@ function ScheduleLaunch({model,done}:{model:Model;done:()=>void}){
 }
 
 function LaunchStatus(){
-  const {state}=useLab()
+  const {state,marketing}=useLab()
   const next=state.launch, last=state.lastLaunch
   const model=state.models.find(m=>m.id===(next??last)?.id)
   if(next)return <section className="cf-card cf-focus">
@@ -341,8 +344,9 @@ function ReleaseAction({model}:{model:Model}){
 }
 
 function PlaygroundLink(){
-  const {playground}=useLab()
-  return <button onClick={playground}><FlaskConical size={16}/>Open playground</button>
+  const {playground,marketing}=useLab()
+  return <><button onClick={playground}><FlaskConical size={16}/>Open playground</button>
+    <button onClick={marketing}><Megaphone size={16}/>Marketing campaigns</button></>
 }
 
 const bySpecialty:Record<Specialization,string>={
@@ -357,7 +361,7 @@ const bySpecialty:Record<Specialization,string>={
 }
 function NewRun(){
   const {state,metrics,open}=useLab()
-  const latest=state.models.at(-1)
+  const latest=state.models[state.models.length-1]
   const families=[...new Set(state.models.map(m=>m.family||m.name))]
   const [config, setConfig] = useState<ModelConfig>(()=>({
     name:'', architecture:'Dense', size:'7B', specialty:'Language', family:'', version:'1.0',
@@ -474,7 +478,7 @@ function Training(){
       </div>
       <Row label="Training progress">{Math.floor(job.progress)}%</Row>
       <Meter value={job.progress} tone="purple"/>
-      <Row label="Training loss">{job.loss.at(-1)?.toFixed(3) ?? '—'}</Row>
+      <Row label="Training loss">{job.loss[job.loss.length-1]?.toFixed(3) ?? '—'}</Row>
       <LossChart data={job.loss}/>
       {job.spikes>0 && <p className="cf-alert">Loss spikes during this run · {job.spikes}</p>}
       <LearningRate value={job.lr} change={value=>dispatch({type:'lr',value})}/>
@@ -635,7 +639,7 @@ function Offer(){
   </section>
 }
 function Recruit(){
-  const { state }=useLab()
+  const { state,marketing }=useLab()
   const [role,setRole]=useState<Role|''>('')
   const market=state.candidates.filter(p=>!role || p.role===role)
   return <>
@@ -645,16 +649,19 @@ function Recruit(){
         {(Object.keys(roleNames) as Role[]).map(key=><option key={key} value={key}>{roleNames[key]}</option>)}
       </select>
     </label>
+    <button className="cf-list" onClick={marketing}><span className="cf-row"><Mark icon={Megaphone} tone="gold"/><span>Hire marketing team<small>Social manager &amp; five more roles</small></span></span><ChevronRight size={16}/></button>
     {market.map(person=><Person key={person.id} person={person} candidate/>)}
     {!market.length && <p>No candidates available for this selection. Refresh the market to see new résumés.</p>}
     <Command variant="" action={{type:'refresh'}}><RefreshCw size={15}/>Refresh market · $8K</Command>
   </>
 }
 function Roster(){
-  const { state,metrics,open }=useLab()
+  const { state,metrics,open,marketing,operations }=useLab()
   const morale=state.staff.reduce((n,p)=>n+p.morale,0)/state.staff.length
   return <>
-    <Metrics items={[['People',state.staff.length],['Avg. morale',state.staff.length?pct(morale):'—'],['Payroll / mo',money(metrics.payroll)]]}/>
+    <Metrics items={[['People',state.staff.length+(state.marketing?.staff.length??0)],['Avg. morale',state.staff.length?pct(morale):'—'],['Payroll / mo',money(metrics.payroll)]]}/>
+    <button onClick={operations}><BriefcaseBusiness size={16}/>Departments &amp; promotions</button>
+    <button onClick={marketing}><Megaphone size={16}/>Marketing team · {state.marketing?.staff.length??0}</button>
     <p>Select a specialist to manage pay. Higher morale boosts effective skill.</p>
     {state.staff.map(person=>{
       const [icon,tone]=roles[person.role]
@@ -824,7 +831,7 @@ const pages = {build:Build, models:Models, team:Team, finance:Finance, news:Feed
 export function Drawers(props:Props){
   const Section = pages[props.panel]
   const solo = props.panel==='asset' || props.panel==='staff' || props.panel==='news'
-  return <Lab.Provider value={{...props, metrics:stats(props.state)}}>
+  return <Lab.Provider value={props}>
     <div className="cf-drawers">
       <div className={solo?'cf-panes':''}><Section key={props.panel+props.selectedId}/></div>
     </div>

@@ -49,6 +49,19 @@
   width:40px;height:40px;border-radius:11px;
   color:#d8e5f6;position:relative;background:#1c2a40;border:1px solid var(--edge)
 }
+.sn-tools button.sn-market {color:var(--sn);background:var(--soft);gap:6px}
+.sn-tools .sn-market span {display:none}
+@media(min-width:838px){
+  .sn-tools button.sn-market {width:auto;padding:0 11px;font-size:13px;font-weight:640}
+  .sn-tools .sn-market span {display:inline}
+}
+@media(max-width:740px){
+  .sn .sn-overview small {display:none}
+  .sn .sn-tools {gap:4px}
+}
+@media(max-width:375px) {
+  .sn .sn-title .sn-icon {display:none}
+}
 .sn-tools button.sn-close {margin-left:9px;background:#293a54}
 .sn-tools button svg,.sn-bar button svg {width:19px;height:19px}
 .sn i {width:7px;height:7px;position:absolute;display:block;border-radius:50%;background:#ff8494;right:7px;top:6px}

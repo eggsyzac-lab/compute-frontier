@@ -1,11 +1,13 @@
 import type { GameState, Scores, Staff, Stats, Training } from './types'
 import { catalog, sizes, workloads, rivals, challengers } from './data'
 import { dailySocial } from '../social'
+import { dailyMarketing } from '../marketing'
+import { dailyOperations } from '../operations'
 import { dailyBusiness, businessEffects } from '../business'
 import { clamp, dailyProgress, round, stats, planPrices, rescueOffer } from './metrics'
 import {
   checkVictory,
-  copy,
+  forkSimulation,
   launchDay,
   leave,
   lossAt,
@@ -434,12 +436,15 @@ function advanceDay(s: GameState) {
   launchDay(s)
   dailyBusiness(s)
   dailySocial(s)
+  // Resolve yesterday's engagement before today's campaigns and reports.
+  dailyMarketing(s)
+  dailyOperations(s)
   protectSandbox(s)
 }
 
 export function tick(current: GameState, days = 1): GameState {
   if (!Number.isSafeInteger(days) || days <= 0) return current
-  const s = copy(current)
+  const s = forkSimulation(current)
   for (let i = 0; i < days; i++) advanceDay(s)
   return s
 }

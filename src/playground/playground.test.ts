@@ -11,6 +11,7 @@ describe('local playground',()=>{
     expect(calculate('alert(2)')).toBeNull()
     expect(calculate('3 + (1+4')).toBeNull()
     expect(calculate('2'.repeat(170))).toBeNull()
+    expect(calculate('7'+' '.repeat(1750)+'+ 2?')).toBe('9')
   })
   it('answers from the tested model and local save',()=>{
     const s=createGame(),m=s.models[0]
@@ -30,6 +31,14 @@ describe('local playground',()=>{
     expect(ask('Who handles image licenses?')).toContain('Jo')
     expect(ask('What are the key points?')).toContain('Preview access')
     expect(ask('Total cost?')).toContain('can’t locate')
+  })
+  it('finds matching text at the end of a large local CSV',()=>{
+    const s=createGame()
+    const doc={name:'Report.csv',text:'x\n'.repeat(32700)+'project A complete\nproject B postponed'}
+    const prompt=Array.from({length:250},(_,i)=>'item'+i).join(' ')+' project postponed'
+    const r=respond(s,s.models[0],prompt,'Chat',doc)
+    expect(r.text).toContain('project B postponed')
+    expect(r.text).not.toContain('• x')
   })
   it('reproduces a scene per model and leaves the simulation untouched',()=>{
     const s=createGame(),m=s.models[0]

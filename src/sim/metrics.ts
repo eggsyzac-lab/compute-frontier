@@ -34,8 +34,8 @@ export const liveModel = (s: GameState) => s.models.find((m) => m.id === s.liveI
 export function bayLimit(s: GameState) {
   return [2, 4, 7, 11, 24, 24, 24][siteLevel(s)] ?? 24
 }
-export function planPrices(s: GameState) {
-  const pro = liveModel(s).release?.price ?? prices.pro
+export function planPrices(s: GameState, model = liveModel(s)) {
+  const pro = model.release?.price ?? prices.pro
   return { free: prices.free, pro, ultra: pro * 10 }
 }
 export function rescueOffer(s: GameState) {
@@ -104,9 +104,9 @@ export function leaderboard(s: GameState): Rival[] {
   return rows.sort((a, b) => b.scores.elo - a.scores.elo)
 }
 
-export function memoryNeed(s: GameState, config: ModelConfig) {
+export function memoryNeed(s: GameState, config: ModelConfig, cuda = skills(s).cuda) {
   const precision = s.research.includes('int4') ? 0.5 : s.research.includes('fp8') ? 1 : 2
-  return Math.ceil(parameters[config.size] * precision * (1 + 0.35 / (1 + skills(s).cuda / 80)))
+  return Math.ceil(parameters[config.size] * precision * (1 + 0.35 / (1 + cuda / 80)))
 }
 
 function daysFor(s: GameState, config: ModelConfig, compute: number, progress = 0) {
@@ -132,7 +132,7 @@ export function stats(s: GameState): Stats {
   const live = liveModel(s)
   const skill = skills(s)
   const economy = businessEffects(s)
-  const pricing = planPrices(s)
+  const pricing = planPrices(s, live)
   const clients = contracts.filter((c) => live.id && s.contracts.includes(c.id))
   const demand = Math.ceil(
     clients.reduce((sum, c) => sum + c.demand, 0) +
@@ -195,7 +195,7 @@ export function stats(s: GameState): Stats {
   const compute = (gpu * efficiency * (1 + Math.min(network, 3) * 0.08) + economy.compute) * (1 - grants)
   const trainingCompute = ((compute * s.allocation) / 100) * (1 + Math.min(skill.research / 400, 1.5))
   if (economy.compute) memory += Math.round(economy.compute * 4)
-  const requiredMemory = live.id ? memoryNeed(s, live) : 0
+  const requiredMemory = live.id ? memoryNeed(s, live, skill.cuda) : 0
   const precisionGain = (s.research.includes('fp8') ? 1.4 : 1) * (s.research.includes('int4') ? 1.5 : 1)
   const decoder = s.research.includes('speculative') ? 1.8 : 1
   const scale =
@@ -222,7 +222,8 @@ export function stats(s: GameState): Stats {
     pro: pricing.pro * s.users.pro,
     ultra: pricing.ultra * s.users.ultra,
   }
-  const payroll = s.staff.reduce((sum, p) => sum + p.salary, s.business.salary)
+  const marketingPayroll = s.marketing?.staff.reduce((sum, member) => sum + member.salary, 0) ?? 0
+  const payroll = s.staff.reduce((sum, p) => sum + p.salary, s.business.salary + marketingPayroll)
   const mrr = revenue.free + revenue.pro + revenue.ultra + enterprise
   const profit = mrr - payroll - utility - penalties - round(upkeep)
   const tax = round((Math.max(0, profit) * economy.tax) / 100)
@@ -251,7 +252,9 @@ export function stats(s: GameState): Stats {
     penalties,
     live,
     users,
-    rank: leaderboard(s).findIndex((row) => row.scores === live.scores) + 1,
+    // The public table puts rivals first on ties. Avoid sorting a new
+    // leaderboard on every stats call, including every drag of a slider.
+    rank: live.id ? s.rivals.reduce((rank, r) => rank + Number(r.scores.elo >= live.scores.elo), 1) : 0,
     daysLeft: s.training ? Math.ceil(daysFor(s, s.training, trainingCompute, s.training.progress)) : 0,
     revenue,
     enterprise,

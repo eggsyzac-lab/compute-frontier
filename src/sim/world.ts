@@ -23,7 +23,7 @@ import {
   workloads,
 } from './data'
 import { businessEffects, createBusiness } from '../business'
-import { createSocial } from '../social'
+import { createSocial, networks } from '../social'
 import { difficulties, legacyFounder, siteLevel, siteNames } from '../expansion'
 import { clamp, round, stats } from './metrics'
 
@@ -31,6 +31,33 @@ export function copy<T>(value: T): T {
   return typeof structuredClone === 'function'
     ? structuredClone(value)
     : (JSON.parse(JSON.stringify(value)) as T)
+}
+
+// A day updates counters, messages and current launches. Keep historical
+// headlines, comment text, scores and dataset settings read-only. Copy the
+// mutable containers without asking structuredClone to walk the entire archive.
+export function forkSimulation(current: GameState): GameState {
+  const { models, social, news, ...changing } = current
+  const channels = { ...social.channels }
+  for (const app of networks) {
+    const c = channels[app]
+    channels[app] = {
+      ...c,
+      posts: c.posts.map((post) => ({ ...post, comments: post.comments.slice() })),
+      alerts: c.alerts.map((alert) => ({ ...alert })),
+      messages: c.messages.map((message) => ({ ...message })),
+    }
+  }
+  return {
+    ...copy(changing),
+    social: { ...social, channels },
+    news: news.slice(),
+    models: models.map((model) => ({
+      ...model,
+      ...(model.release && { release: { ...model.release } }),
+      ...(model.feedback && { feedback: { ...model.feedback } }),
+    })),
+  }
 }
 
 // Persist the generator in the save so reloading a day preserves its outcomes.
@@ -55,10 +82,19 @@ export function candidate(s: GameState, role: Role): Staff {
     businessEffects(s).salary * salaries[role] * (skill / 76) ** 1.4 * (trait === 'Efficient' ? 0.85 : 1),
     -2,
   )
-  let name: string
-  do {
+  const used = (name: string) =>
+    s.staff.some((p) => p.name === name) || s.candidates.some((p) => p.name === name)
+  let name = pick(s, given) + ' ' + pick(s, family)
+  // A full team must never block the day on an unbounded name reroll.
+  for (let attempt = 1; attempt < 8 && used(name); attempt++) {
     name = pick(s, given) + ' ' + pick(s, family)
-  } while (s.staff.some((p) => p.name === name) || s.candidates.some((p) => p.name === name))
+  }
+  if (used(name)) {
+    const pool = given.length * family.length
+    for (let i = 0; i < pool && used(name); i++) {
+      name = given[Math.floor(i / family.length)] + ' ' + family[i % family.length]
+    }
+  }
   return { id, name, role, skill, trait, salary, resume: pick(s, profiles[role]), morale: 90 }
 }
 

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { App as NativeApp } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
 import {
@@ -9,7 +9,7 @@ import {
 } from 'lucide-react'
 import { bayLimit, buildCost, tick, act, reason, stats, catalog, type GameState, type Action, type HardwareKind } from './sim'
 import { mountFacility, type Overlay, type Pick } from './game/Facility'
-import { saveGame, type Save, type Slot } from './saves'
+import { saveGame, checkpoint, weeklyBackup, type Save, type Slot } from './saves'
 import { sound } from './audio'
 import { Drawers, type Panel } from './ui/Drawers'
 import { SaveTransfer } from './ui/SaveTransfer'
@@ -17,13 +17,29 @@ import { money, dateLabel, LossChart } from './ui/shared'
 import { Logo } from './ui/Identity'
 import { siteLevel, siteNames } from './expansion'
 import { Company, type AppName } from './ui/Company'
-import { copy, protectSandbox, upgradeSite } from './sim/world'
+import { forkSimulation, protectSandbox, upgradeSite } from './sim/world'
 import { unreadCount } from './social'
 import { Phone } from './social/Phone'
 import { Office } from './business/Office'
 import { Playground } from './playground/Playground'
 import { LaunchShow } from './playground/LaunchShow'
+import { Performance } from './ui/Performance'
+import { readGraphics } from './graphics'
+import { running } from './recovery'
 import './ui/game.css'
+
+const Marketing = lazy(()=>import('./marketing/Marketing').then(m=>({default:m.Marketing})))
+const Operations = lazy(()=>import('./operations/Operations').then(m=>({default:m.Operations})))
+
+function FrameRate({read}:{read:()=>number}){
+  const [rate,setRate]=useState(0)
+  useEffect(()=>{
+    const timer=setInterval(()=>setRate(Math.round(read())),1000)
+    return ()=>clearInterval(timer)
+  },[read])
+  return <output className="cf-fps">{rate} FPS</output>
+}
+
 
 const speeds = [0,1,2,5] as const
 const nav = [
@@ -117,7 +133,8 @@ export default function Game({initial,slot,exit}:{initial:Save;slot:Slot;exit:(p
   const [layer,setLayer]=useState<Overlay>('normal')
   const [message,setMessage]=useState('')
   const [screen,visit]=useState<AppName|null>(null)
-  const [floor,setFloor]=useState<'facility'|'hq'>('facility')
+  const [floor,setFloor]=useState<'facility'|'hq'|'marketing'>('facility')
+  const [graphics,updateGraphics]=useState(readGraphics)
   const level=siteLevel(state)
   const founder=state.founder
   const frozen=view==='settings'||!!screen
@@ -130,10 +147,15 @@ export default function Game({initial,slot,exit}:{initial:Save;slot:Slot;exit:(p
   const metrics=useMemo(()=>stats(state),[state])
   const snapshot=useRef(initial)
   snapshot.current=save
-  const frame={state,metrics,layer,speed:frozen?0:speed,placing,floor}
+  const frame={state,metrics,layer,speed:frozen?0:speed,placing,floor,...graphics,covered:!!screen}
+  const readFPS=useMemo(()=>()=>game.current?.scene.getFPS()??0,[])
+  const lastWeek=useRef(Math.floor((initial.state.day-1)/7))
+  function showMarketingOffice(){
+    open(null);setLayer('normal');setFloor('marketing');visit(null)
+  }
   function change(edit:(s:GameState)=>void){
     setSave(previous=>{
-      const next=copy(previous.state)
+      const next=forkSimulation(previous.state)
       edit(next)
       protectSandbox(next)
       upgradeSite(next)
@@ -171,13 +193,22 @@ export default function Game({initial,slot,exit}:{initial:Save;slot:Slot;exit:(p
     if(action.type==='train'&&!speed)notice('Training queued · Choose a speed to start the clock')
     if(action.type==='sell'||action.type==='fire')open(action.type==='sell'?'build':'team')
   }
-  function restore(next:Save) {
+  async function restore(next:Save) {
+    const before=snapshot.current
+    if(!await checkpoint(before,slot,'replaced')){
+      notice('Storage full. Your current game has been kept.');return
+    }
+    if(before!==snapshot.current)return
+    next={...next,speed:0}
+    if(!await saveGame(next,slot)){notice('Import failed. Check free storage.');return}
+    void checkpoint(next,slot,'start')
+    lastWeek.current=Math.floor((next.state.day-1)/7)
     old.current=next.state;setFloor('facility');setSave(next);open(null);game.current?.scene.resetView();setLayer('normal');notice('Game loaded')
   }
   const selectRef=useRef((_:Pick,_id:number)=>{})
   selectRef.current=(kind,id)=>{
     sound.click()
-    if(kind==='ceo'||kind==='meetings'){visit(kind);return}
+    if(kind==='ceo'||kind==='meetings'||kind==='marketing'){visit(kind);return}
     if(kind==='slot'&&placing){
       dispatch({type:'build',kind:placing,slot:id})
       setPlacing(null)
@@ -193,11 +224,18 @@ export default function Game({initial,slot,exit}:{initial:Save;slot:Slot;exit:(p
   useEffect(()=>{
     const mounted=mountFacility(el.current!,area.current!,frame,(type,id)=>selectRef.current(type,id))
     game.current=mounted
+    return ()=>{game.current=null;mounted.destroy()}
+  },[graphics.quality,graphics.fps,graphics.battery,graphics.forceCanvas])
+  useEffect(()=>{
     const key=(e:KeyboardEvent)=>{if(e.key==='Escape')back.current()}
-    const persist=()=>{ void saveGame(snapshot.current,slot) }
+    const persist=()=>{
+      running(null)
+      void saveGame(snapshot.current,slot)
+    }
     const visibility=()=>{
       sound.setHidden(document.hidden)
       if(document.hidden)persist()
+      else running(slot)
     }
     const handle=Capacitor.isNativePlatform()?NativeApp.addListener('backButton',()=>back.current()):null
     window.addEventListener('keydown',key)
@@ -205,7 +243,6 @@ export default function Game({initial,slot,exit}:{initial:Save;slot:Slot;exit:(p
     document.addEventListener('visibilitychange',visibility)
     return ()=>{
       window.clearTimeout(timer.current)
-      mounted.destroy()
       void handle?.then(h=>h.remove())
       document.removeEventListener('visibilitychange',visibility)
       window.removeEventListener('keydown',key)
@@ -218,7 +255,19 @@ export default function Game({initial,slot,exit}:{initial:Save;slot:Slot;exit:(p
     try{localStorage.setItem('cf.sound',String(audio))}catch{}
   },[audio])
   useEffect(()=>{
-    const id=window.setTimeout(()=>{void saveGame(save,slot).then(ok=>setSaveError(!ok))},100)
+    const id=window.setTimeout(()=>{
+      void saveGame(save,slot).then(ok=>{
+        if(snapshot.current===save){
+          setSaveError(!ok)
+          if(!ok&&save.speed)setSave(p=>({...p,speed:0}))
+        }
+      })
+      const week=Math.floor((save.state.day-1)/7)
+      if(week!==lastWeek.current){
+        lastWeek.current=week
+        void weeklyBackup(save,slot).then(ok=>{if(!ok)notice('Weekly backup unavailable. Check free storage.')})
+      }
+    },100)
     return ()=>window.clearTimeout(id)
   },[save])
   useEffect(()=>{
@@ -273,10 +322,10 @@ export default function Game({initial,slot,exit}:{initial:Save;slot:Slot;exit:(p
       </div>
     </header>
     <div className="tools flex items-center">
-      <button className="site-name surface flex items-center" onClick={()=>toggle('site')}>
-        <Warehouse/>{floor==='hq'?'Headquarters':siteNames[level]}<i className={risk?'warn':''}/>
+      <button className="site-name surface flex items-center" onClick={()=>floor==='marketing'?visit('marketing'):toggle('site')}>
+        <Warehouse/>{floor==='marketing'?'Marketing':floor==='hq'?'Headquarters':siteNames[level]}<i className={risk?'warn':''}/>
       </button>
-      {level>=4&&!placing&&<button className="switch-floor surface" onClick={()=>{setLayer('normal');setFloor(v=>v==='hq'?'facility':'hq')}}><Layers/>{floor==='hq'?'Lab':'HQ'}</button>}
+      {(level>=4||floor==='marketing')&&!placing&&<button className="switch-floor surface" onClick={()=>{setLayer('normal');setFloor(v=>v!=='facility'?'facility':'hq')}}><Layers/>{floor!=='facility'?'Lab':'HQ'}</button>}
       <div className="layers surface flex items-center">
         {layers.map(([type,label,Icon])=><button key={type} aria-pressed={layer===type}
           aria-label={label+' overlay'} onClick={()=>{if(type!=='normal')setFloor('facility');setLayer(layer===type?'normal':type)}}><Icon/><span>{label}</span></button>)}
@@ -295,6 +344,7 @@ export default function Game({initial,slot,exit}:{initial:Save;slot:Slot;exit:(p
       </div>
       <button className="square surface" aria-label="Center view" onClick={()=>game.current?.scene.resetView()}><Crosshair/></button>
     </div>
+    {graphics.monitor&&!isPanel&&!placing&&layer==='normal'&&<FrameRate read={readFPS}/>}
     {layer!=='normal'&&!isPanel&&!placing&&<div className={'legend surface '+layer}>
       {layer==='thermal'?<><i/>Cold aisle<i/>Exhaust <b>{metrics.temp}°C</b></>:<><i/>Supply<i/>Load <b>{Math.round(100*metrics.power/metrics.powerCap)}%</b></>}
     </div>}
@@ -311,7 +361,7 @@ export default function Game({initial,slot,exit}:{initial:Save;slot:Slot;exit:(p
     <nav className="dock surface flex items-center" aria-label="Management">
       {nav.map(([key,title,Icon,color])=><button key={key} aria-pressed={key==='social'?screen==='social':view===key} style={{'--tone':color} as CSSProperties} onClick={()=>key==='social'?visit('social'):toggle(key)}>
         <Icon/>{title}
-        {(key==='social'&&unreadCount(state.social)>0||key==='team'&&state.poach||key==='news'&&state.news[0]?.kind==='bad'||key==='models'&&!state.training&&state.models.length>0&&state.models.at(-1)?.id!==state.liveId)&&<i/>}
+        {(key==='social'&&unreadCount(state.social)>0||key==='company'&&!!state.marketing?.drafts.length||key==='team'&&state.poach||key==='news'&&state.news[0]?.kind==='bad'||key==='models'&&!state.training&&state.models.length>0&&state.models[state.models.length-1]?.id!==state.liveId)&&<i/>}
       </button>)}
     </nav>
     <Ticker state={state} show={()=>open('news')}/>
@@ -321,11 +371,12 @@ export default function Game({initial,slot,exit}:{initial:Save;slot:Slot;exit:(p
         <button className="square" aria-label="Close drawer" onClick={()=>open(null)}><X/></button>
       </div>
       <div className="panel-scroll">
-        {view==='company'?<Company state={state} visit={visit} settings={()=>open('settings')} menu={()=>leave('home')}/>:view==='settings'?<div className="settings-content">
+        {view==='company'?<Company state={state} visit={visit} office={showMarketingOffice} design={style=>{change(s=>Object.assign(s.founder,style));open(null);if(floor==='facility'&&level>=4)setFloor('hq')}} settings={()=>open('settings')} menu={()=>leave('home')}/>:view==='settings'?<div className="settings-content">
           <button className="setting-button mint flex items-center justify-between" onClick={()=>leave('home')} disabled={leaving}>Save & return to menu <SaveIcon size={18}/></button>
           <button className="setting-button flex items-center justify-between" onClick={()=>setSave(p=>({...p,audio:!p.audio}))}>
             Room audio & effects <b className="mint">{audio?'On':'Off'}</b>
           </button>
+          <Performance value={graphics} onChange={updateGraphics}/>
           <article>
             <h3><CircleHelp/>Playing Compute Frontier</h3>
             <p>Buy a rig in Build. Name your model in Models, train it, test it in the Playground, then plan a launch. Hire scientists and expand GPU capacity to train larger models. Reach #1 in Arena Elo to win a subscriber surge.</p>
@@ -334,7 +385,7 @@ export default function Game({initial,slot,exit}:{initial:Save;slot:Slot;exit:(p
           </article>
           <article>
             <h3>Saved on this device · Slot {slot+1}</h3>
-            <p>Autosaves after each action and game day. Time stops in Settings, in full-screen apps and in the background.</p>
+            <p>Autosaves after each action and game day. Find weekly backups under Load game on the title screen. Time stops in Settings, in full-screen apps and in the background.</p>
             <SaveTransfer save={save} restore={restore}/>
           </article>
           <button className="setting-button" onClick={()=>leave('profile')}>New game in another slot</button>
@@ -355,16 +406,20 @@ export default function Game({initial,slot,exit}:{initial:Save;slot:Slot;exit:(p
             <p>{state.liveId?metrics.live.name+' serves '+metrics.users.toLocaleString('en-US')+' users. ':'Launch a public model to compete. '}{state.won?'Your lab has reached the top spot. Keep defending your lead.':'Take first place to earn a wave of new users.'}</p>
             <button className="setting-button mint" onClick={()=>open('models')}>View models</button>
           </article>
-        </div>:<Drawers playground={()=>visit('playground')} panel={view as Panel} state={state} dispatch={dispatch} selectedId={selected} open={open}
+        </div>:<Drawers marketing={()=>visit('marketing')} operations={()=>visit('operations')} metrics={metrics} playground={()=>visit('playground')} panel={view as Panel} state={state} dispatch={dispatch} selectedId={selected} open={open}
           place={kind=>{open(null);setPlacing(kind);setLayer('normal')}}/>}
       </div>
     </section>}
     </div>
     {screen&&<div className="full-app" key={screen}>
-      {screen==='social'?<Phone state={state} change={change} close={closeScreen}/>:
+      <Suspense fallback={<div className="loading">OPENING DEPARTMENT</div>}>
+      {screen==='marketing'?<Marketing state={state} change={change} close={closeScreen} office={showMarketingOffice} social={()=>visit('social')}/>:
+       screen==='operations'?<Operations state={state} change={change} close={closeScreen} marketing={()=>visit('marketing')}/>:
+       screen==='social'?<Phone marketing={()=>visit('marketing')} state={state} change={change} close={closeScreen}/>:
        screen==='playground'?<Playground state={state} change={change} close={closeScreen}/>:
        screen==='launch'?<LaunchShow state={state} close={closeScreen}/>:
        <Office state={state} change={change} page={screen} close={closeScreen}/>}
+      </Suspense>
     </div>}
   </main>
 }

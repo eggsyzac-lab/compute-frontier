@@ -1,7 +1,7 @@
 // Draw into pre-scaled Phaser texture canvases. Coordinates are in world pixels.
 type Context = CanvasRenderingContext2D
 type Fill = string | CanvasGradient
-type Role = 'research' | 'tech' | 'cuda' | 'sales' | 'safety'
+type Role = 'research' | 'tech' | 'cuda' | 'sales' | 'safety' | 'marketing'
 type Point = [number, number]
 
 function gradient(c: Context, x: number, y: number, dx: number, dy: number, ...colors: string[]) {
@@ -108,6 +108,7 @@ const clothes: Record<Role, string[]> = {
   tech: ['#123564', '#096eaa', '#1eb5df', '#86eaff', '#ffbc26'],
   cuda: ['#392972', '#6a53bc', '#b494ff', '#e5cfff', '#53ffe8'],
   safety: ['#115572', '#1198ac', '#4cd8d3', '#c6fff4', '#ffffff'],
+  marketing: ['#774076', '#cd507c', '#ff8975', '#ffdcac', '#5aeade'],
   sales: ['#273054', '#395287', '#6987b9', '#abcdfe', '#fa846f']
 }
 const portraits = [
@@ -161,7 +162,7 @@ function head(c: Context, role: Role, index: number) {
     oval(c, '#241a29', x, 5.2, .88, 1.3)
     oval(c, '#fff8e8', x + .2, 4.8, .34)
   }
-  if (role === 'research' || role === 'safety') {
+  if (role === 'research' || role === 'safety' || (role === 'marketing' && index === 3)) {
     stroke(c, '#1c2d50', 1, [-5, 3.3], [-.5, 4.5], [8.9, 4.4])
     for (const x of [1.15, 7.2]) {
       oval(c, '#6fd1ea55', x, 5.3, 2.5, 2.1)
@@ -193,7 +194,13 @@ function head(c: Context, role: Role, index: number) {
   }
   oval(c, skin, -4.7, 5.2, 2.1, 2.5, -.42)
   oval(c, deep, -4.8, 5.3, 1, 1.3, -.42)
-  if (role === 'cuda' || role === 'tech') {
+  if (role === 'marketing' && (index === 0 || index === 2)) {
+    stroke(c, '#181b35', 2, [-5.6, 3], [-6.1, -2.9], [-4.3, -7], [-1.1, -9.2], [1.8, -9.6])
+    oval(c, '#1e223b', -5.8, 5.7, 3.4, 4.1, -.18)
+    oval(c, '#ffe8ac', -5.9, 5.4, 2.5, 3, -.2)
+    stroke(c, '#201e46', 1.1, [-6, 7.9], [-4.7, 9.6], [.3, 10.2])
+    oval(c, '#1f2245', .45, 10.25, 1.8, .95)
+  } else if (role === 'cuda' || role === 'tech') {
     if (role === 'cuda') stroke(c, '#181b35', 2, [-5.6, 3], [-6.1, -2.9], [-4.3, -7], [-1.1, -9.2], [1.8, -9.6])
     oval(c, '#1d273e', -5.7, 5.7, 3.3, 3.9, -.18)
     oval(c, '#536886', -6, 5.5, 2.4, 3, -.2)
@@ -213,7 +220,7 @@ export function drawPerson(c: Context, role: Role, variant: number, phase: numbe
   const [deep, skin, light] = portraits[index]
   const [shade, middle, bright, glint, accent] = founderColor
     ? ['#0a1329','#14294b','#3e5676','#99b5d6',founderColor]
-    : clothes[role]
+    : role === 'marketing' && index === 5 ? ['#392968','#69327c','#985ca1','#ffd0bc','#ffd175'] : clothes[role]
   const t = phase * 2 * Math.PI, gait = Math.sin(t)
   const bob = -Math.abs(gait) * 1.05
   const tech = role === 'tech', coat = role === 'research'
@@ -266,7 +273,7 @@ export function drawPerson(c: Context, role: Role, variant: number, phase: numbe
     path(c, coat ? accent : '#eaffff', [[-2, -32], [6.5, -32], [3.6, -23]])
     path(c, glint, [[-2, -33], [-3, -29], [3.6, -23], [1.4, -32]])
     stroke(c, shade, .7, [3.6, -23], [3.6, coat ? -13 : -16])
-    if (role === 'sales') stroke(c, accent, 1.9, [3.4, -31], [3.6, -24])
+    if (role === 'sales' || (role === 'marketing' && index === 5)) stroke(c, accent, 1.9, [3.4, -31], [3.6, -24])
     else {
       stroke(c, '#2a617e', .8, [-3, -32], [-.3, -24], [3.2, -31])
       path(c, '#fff', [[-2, -24], [1.8, -23], [1.8, -19], [-2, -20]], shade)
@@ -281,6 +288,17 @@ export function drawPerson(c: Context, role: Role, variant: number, phase: numbe
   oval(c, deep, 1, -34.8, 3.2, 3.05)
   c.translate(0, -bob)
   arm(-1)
+  if (role === 'marketing' && index !== 5) {
+    // The phone follows the hand through the walk cycle.
+    c.save()
+    c.translate(-6.1 + 5.7 * gait, -13.2 + 2.7 * gait + bob)
+    c.rotate(.23)
+    path(c, '#151b36', [[-2.8, -5], [2.6, -6], [2.6, 2], [-2.8, 3]], '#efdeaf')
+    path(c, '#65e9ff', [[-2.1, -4], [2, -5], [2, .6], [-2.1, 1.4]])
+    stroke(c, '#fff', .85, [-1.5, -2], [1.3, -2.6])
+    oval(c, skin, -2.35, .9, 1, 1.4)
+    c.restore()
+  }
   c.translate(cart ? 1.5 : .5, -46.5 + bob)
   head(c, role, index)
   c.restore()

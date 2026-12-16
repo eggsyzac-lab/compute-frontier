@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { marketingBreaks } from './marketingRoom'
 import { WalkGrid } from './pathing'
 import { planFor } from './plans'
 import type { Point } from './site'
@@ -31,6 +32,20 @@ describe('Floor navigation',()=>{
     for(const point of [...plan.meeting,...plan.stations]) {
       const seat=grid.route(plan.start,point).at(-1)
       expect(seat).toEqual(grid.walkable(point))
+    }
+  })
+
+  it('keeps all six marketing stations reachable from the entrance and conference table',()=>{
+    const plan=planFor(0,false,true)
+    expect(plan.marketing).toBe(true)
+    expect(plan.stations).toHaveLength(6)
+    expect(plan.slots).toHaveLength(0)
+    const grid=new WalkGrid(plan,[0,1])
+    for(const [index,point] of plan.stations.entries()) {
+      for(const from of [plan.start,...plan.meeting,marketingBreaks[index]]){
+        const dest=grid.route(from,point).at(-1)??grid.walkable(from)
+        expect(dest).toEqual(grid.walkable(point))
+      }
     }
   })
 

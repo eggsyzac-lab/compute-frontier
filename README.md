@@ -1,25 +1,59 @@
 # Compute Frontier: AI Lab Tycoon
 
-**v2.0 · The Founder Update** is a free, offline single-player simulation for Android 14 in fullscreen landscape. Start a company, train and launch models, see what people make with them, and compete against seven AI labs. All money, customers, rivals and social accounts are simulated. There are no purchases or account requirements for play.
+**v2.1 · Stability and Marketing Update** is a free single-player tycoon game in fullscreen landscape. Grow an AI company, launch models and manage a marketing team across six fictional social platforms. All money, customers, rival labs and social accounts are simulated. The game runs offline with no purchases or account required. Optional online text chat is described below.
 
-## Install on an Android phone
+## Install on your phone and keep your v2.0 company
 
-1. Sign in to GitHub with access to this private repository. Open the [v2.0.0 release](https://github.com/eggsyzac-lab/compute-frontier/releases/tag/v2.0.0) in your phone browser.
-2. Expand **Assets** and download **app-debug.apk**. This is the ready-to-install file. The source archives contain project files.
-3. Tap the APK in Downloads. Android may ask you to allow installation from your browser or file manager. Enable this only for a source you trust. You can turn it off after installation.
-4. Open **Compute Frontier 2**. Choose **New game** to begin on day one or **Load game** to import a company. After installation you can play in airplane mode.
+**Keep Compute Frontier 2 installed and keep its app data.** The v2.0 GitHub release used a temporary debug signing key. Android cannot update that installation with a differently signed APK. Compute Frontier 2.1 has a new app ID and runs alongside v2.0. Each app has private storage. V2.1 cannot read the older app's data directly.
 
-### Keep your original company
+1. Sign in to GitHub with access to this private repository. Open the [v2.1.0 release](https://github.com/eggsyzac-lab/compute-frontier/releases/tag/v2.1.0) in your phone browser.
+2. Expand **Assets**, download **app-debug.apk** and open it in Downloads. If Android asks for permission to install from your browser or file manager, allow it only for a build you trust. You can turn this permission off again after installation.
+3. Open **Compute Frontier 2** (your old app). Load your company, immediately pause, then tap **Settings → Copy save**. If you see a text box instead, long-press, select the whole code and copy it. Keep a private copy in a note. A save code contains your game data.
+4. Open **Compute Frontier 2.1**. Tap **Bring my v2.0 company** or **Load game → Import save**. Paste the entire code. Check the name, day, model count and cash, then tap **Import company**. The imported company opens paused. You can also import v1 save codes.
+5. Check the lab and model library. Choose **Company → Save & return to menu**, then **Continue** to verify the company reopens. Repeat for each slot you want to transfer. Each copy progresses separately.
 
-V2 installs alongside v1 as a separate app with its own storage. Keep both installed while transferring a save.
+New players can skip the transfer and choose **New game**. If your old company cannot open long enough to copy, leave its app and data intact. V2.1 can import an existing code or JSON backup, but cannot recover a deleted v2.0 app's private storage.
 
-1. In v1, open **Settings → Copy save**. Keep a private copy of the entire code.
-2. Open v2 and choose **Load game → Import save**. Paste the code, check the company and day, and tap **Import company**.
-3. Confirm that your lab, models and balance appear in v2. Imported companies retain their original progress and get a default founder profile. New careers begin with a custom profile.
+## Backups and recovery
 
-Each of the four slots autosaves after actions, on day changes and when you leave the game. **Continue** opens the most recently saved company. Use **Company → Save & return to menu** to change games. A fifth company requires you to select and confirm a slot to replace.
+- Four independent slots autosave after actions and simulated days, with a second copy in Android Preferences. New and imported companies get an initial backup. Each slot alternates between two weekly backups. A replacement also retains the previous company before writing over the slot.
+- **Load game → Backups** opens a paused copy in a free slot. When all four slots are full, review and confirm the slot to replace or back out. The latest valid backup is used automatically if both active copies are unreadable.
+- **Settings → Export backup file** opens the Android share sheet. Save the JSON somewhere private outside the app. Use **Import save → Choose file** to restore it. **Copy save** also works. Keep a backup of each company before changing installations. Uninstalling or clearing storage deletes local backups too.
+- If the game stopped without a clean exit, **Continue** opens the affected slot paused with safe graphics. If the same game day still causes trouble, open an earlier weekly copy. Keep the original slot. Note the day, what you tapped and whether you were in the lab or a social app to help diagnose it.
 
-**Back up each slot before updating.** The requested GitHub Actions builds are debug-signed. A fresh runner can use a different key. If Android refuses a later v2 update, first copy each save using in-game **Settings → Copy save**. Uninstalling erases the app's local data. Reinstall and import each backup from the title screen. For store distribution, configure a persistent private signing key and the store's required target API.
+## Performance on different Android phones
+
+The APK targets Android 14 (API 34), minimum Android 8 (API 26). Use an up-to-date Android System WebView. Performance depends on memory, GPU, WebView support and temperature. Graphics settings apply to the device and leave company data unchanged.
+
+| Phone or situation | Suggested settings |
+| --- | --- |
+| Budget phone or limited memory | Low, 30 FPS, Battery saver |
+| Midrange | Medium, 30 FPS |
+| Flagship | High, 60 FPS, try Ultra if stable |
+| Blank lab or repeated graphics problems | Compatibility mode, Low and 30 FPS |
+
+Open **Settings → Performance** on the title screen or in the game. Select a preset and tap **Apply settings**. **Recommended** uses available processor and memory information. Battery saver and Canvas compatibility mode use the Low rendering budget at up to 30 FPS. The optional FPS monitor can show zero when the floor is paused. On Low or battery saver, tap to play feed videos.
+
+## Hire a marketing team
+
+1. Open **Staff → Recruit → Hire marketing team** or **Company → Marketing**. Hire the Social Media Manager to start. Salaries depend on your location and count toward payroll.
+2. Use **Manage socials → Create six accounts** to fill any missing profiles. Existing handles are preserved. Enable the networks you want to manage and set a goal. You can still open Social to post or edit profiles yourself.
+3. Leave control on **Manual**, choose **Approval** to review drafts, or choose **Automatic** to let staff post and reply as the clock advances. Ads are off by default. Set a 30-day limit and grant permission separately to allow automated ad spending. Payroll and the launch event budget are separate.
+4. In **Models**, schedule a future commercial or open-weights release. Use **Marketing → Campaigns** for teasers, early access and a countdown in the last three days. After release you can buy ads, creator sponsorships, live demos and global campaigns. Check **Insights** for spend, reach, signups and attributed recurring revenue. Rival ads can reduce reach.
+5. Add a Content Creator, Community Manager, Marketing Specialist, PR Manager and Chief Marketing Officer. Promote them as they gain experience. **Marketing → Office** visits the studio. Tap a staff member to open the team, or **Lab** to go back. **Company → Office design** changes flooring, signs and brand colors.
+
+## Delegate and review
+
+Open **Company → Departments**. Assign an eligible specialist as manager. Each person can lead one department. Use **Manual**, **Review** or **Auto**, set limits and protect a cash reserve. Automation starts disabled. Time stops in full-screen management views. Return to your lab and resume the clock for daily work.
+
+| Department | Duties |
+| --- | --- |
+| HR | Hire to a chosen target and respond to rival offers |
+| Finance | Balance compute for uptime and optionally accept contracts |
+| Research | Stabilize learning rate and purchase efficiency upgrades |
+| Infrastructure | Repair faults and service worn equipment |
+
+**Promotions** raises staff rank and pay. **CEO reports** retains the last eight weekly summaries and shows revenue, staffing, uptime and concerns.
 
 ## Build and download from GitHub Actions by phone
 
@@ -82,7 +116,7 @@ chmod +x gradlew
 ./gradlew assembleDebug
 ```
 
-If upgrading a local v1 checkout, move any existing generated Android project out of the checkout before creating the v2 wrapper. The package ID changed to `com.computefrontier.tycoon.founder`. Run the configuration script after each sync to apply the checked-in landscape manifest, immersive activity, icons, splash theme, Gradle distribution checksum and SDK versions. The result is `android/app/build/outputs/apk/debug/app-debug.apk`. The workflow verifies the APK signature, target API and every bundled web asset before uploading it.
+If upgrading a local v1 or v2.0 checkout, move any existing generated Android project out of the checkout before creating the v2 wrapper. The package ID changed to `com.computefrontier.tycoon.studio`. Run the configuration script after each sync to apply the checked-in landscape manifest, immersive activity, icons, splash theme, Gradle distribution checksum and SDK versions. The result is `android/app/build/outputs/apk/debug/app-debug.apk`. The workflow verifies the APK signature, target API and every bundled web asset before uploading it.
 
 For browser development, use `npm run dev`. Vitest covers save transfer, career progression, model training, hardware failures, staff, rivals, social networks, media, the Playground, pathfinding and business decisions. The app stores a versioned snapshot in localStorage and Capacitor Preferences and restores the newest valid copy.
 

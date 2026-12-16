@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { mediaBudget, mediaSize } from './budget'
+import { safeGraphics } from '../graphics'
 import { hash, names, random, sceneIndex } from './studio'
 import { makeSample, musicStyle } from './music'
 
@@ -34,4 +36,23 @@ describe('Offline creative media', () => {
     expect(bars).toEqual(makeSample('Dance', 11).bars)
     expect(bars).not.toEqual(makeSample('Dance', 13).bars)
   }, 20000)
+})
+
+describe('Preview resource limits', () => {
+  it('keeps low-end and battery-powered feeds still until tapped', () => {
+    for (const g of [{ ...safeGraphics, battery: false }, { ...safeGraphics, quality: 'ultra' as const }]) {
+      const thumb = mediaBudget(g, true)
+      const player = mediaBudget(g, false)
+      expect(thumb.fps).toBe(0)
+      expect(player.fps).toBeGreaterThan(0)
+      expect(mediaSize(900, 600, 4, thumb)).toEqual([408, 272])
+    }
+  })
+  it('bounds high-DPI canvases and keeps dimensions encoder-safe', () => {
+    const full = mediaBudget({ ...safeGraphics, battery: false, quality: 'ultra' }, false)
+    const [w, h] = mediaSize(2533, 1089, 3, full)
+    expect(w).toBe(1250)
+    expect(h % 2).toBe(0)
+    expect(mediaSize(65, 33, 3, full)).toEqual([130, 66])
+  })
 })

@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { Eye, Heart, Radio, UsersRound, X, type LucideIcon } from 'lucide-react'
 import { stats, type GameState } from '../sim'
+import { readGraphics } from '../graphics'
 import { Logo } from '../ui/Identity'
 import { dateLabel } from '../ui/shared'
 import './launch.css'
 
+const displayCount=new Intl.NumberFormat('en-US').format
+
 function Measure({icon:Icon,label,value,suffix=''}:{icon:LucideIcon;label:string;value:number;suffix?:string}) {
-  return <div><span><Icon size={15}/>{label}</span><strong>{Math.round(value).toLocaleString('en-US')}{suffix}</strong></div>
+  return <div><span><Icon size={15}/>{label}</span><strong>{displayCount(value)}{suffix}</strong></div>
 }
 
 export function audienceNotes(s:GameState) {
@@ -39,10 +42,15 @@ export function LaunchShow({state,close}:{state:GameState;close:()=>void}) {
   const [progress,setProgress]=useState(0)
   useEffect(()=>{
     const start=performance.now()
-    let frame=0
+    const {quality,fps,battery}=readGraphics()
+    const interval=1000/(battery||quality==='low'?15:Math.min(30,fps))
+    let frame=0, previous=0
     function next(t:number) {
       const elapsed=Math.min(1,Math.max(0,(t-start)/3800))
-      setProgress(1-Math.pow(1-elapsed,2))
+      if(t-previous>=interval-1||elapsed>=1) {
+        previous=t
+        setProgress(1-Math.pow(1-elapsed,2))
+      }
       if(elapsed<1)frame=requestAnimationFrame(next)
     }
     if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)setProgress(1)

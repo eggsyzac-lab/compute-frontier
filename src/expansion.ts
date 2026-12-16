@@ -18,6 +18,7 @@ export type Founder = {
   mission:string
   country:string
   legacy?:boolean
+  interior?:'original'|'graphite'|'birch'|'lagoon'
 }
 export const legacyFounder:Founder = {
   name:'Frontier',ceo:'Alex Reed',avatar:0,color:'#49edc2',logo:0,
