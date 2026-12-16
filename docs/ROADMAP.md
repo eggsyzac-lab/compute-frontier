@@ -26,3 +26,6 @@ The integrated simulation data model is one change because orders, facility hard
 
 ## Phase 4 • Dispatch and hardware
 96 hardware SKUs, hourly dispatch for 12 workload families, priority and deadlines, battery and generation accounting, dry-run quotes and service credits. 15 subsystem tests passed, including 10,800 simulated days. The dispatch room has its own power meter. Site services and dedicated training are separate.
+
+## Phase 5 • Economy
+The offline exchange, regional markets, lending, logistics, share issues and twelve competing labs share the same balance sheet and tender history. Nine market tests passed, including an acquired rival save round-trip and a 30-year market run. Price and regional data are fictional.
