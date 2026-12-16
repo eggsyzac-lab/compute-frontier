@@ -44,3 +44,6 @@ Career, Endless, customizable Sandbox and six scenarios run through the same dai
 
 ## Phase 10 • Mobile and offline
 Updated spending controls, graphics budgets and low-resolution controls. The GitHub emulator check disables cellular and Wi-Fi and records memory, file size and startup. The signed installer uses a stable owner-held certificate. Debug APKs have their own suffix. Actionlint, tsc and the first local release build passed. Airplane mode on a physical phone is still unverified.
+
+## Phase 11 • Validation and balancing
+The combined suite passed 205 tests in 27 files. The accelerated run exposed prices outside a validator's previous range and the old per-plan ceiling let aggregate reach exceed the modeled global population. Corrected the validator, consumer acquisition limit and distribution costs. Verified 360 main and 12 comparison checkpoints. The first emulator run installed and opened the transfer page. Its device-wide log check also counted a different PID. The updated check records both system and app logs, gates on the game and renderer, checks the PID, and exercises a named company, district and cold restart.

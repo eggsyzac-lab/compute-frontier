@@ -796,6 +796,7 @@ function Overview(){
     <section className="cf-card">
       <h4>Operating expenses</h4>
       <Row label="Salaries incl. CEO">{money(m.payroll)}</Row>
+      {!!m.distribution&&<Row label="Distribution & service">{money(m.distribution)}</Row>}
       <Row label="Tax">{money(m.tax)}</Row>
       <Row label="Grid power & fuel">{money(m.utility)}</Row>
       <Row label="Equipment upkeep">{money(m.upkeep)}</Row>

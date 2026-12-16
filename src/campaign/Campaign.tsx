@@ -30,7 +30,7 @@ export default function Campaign({s,update,initial,go}:Props){
   ['Subscriptions and ads',m.revenue.pro+m.revenue.free+m.revenue.ultra],['Enterprise',m.enterprise],
   ['Other recurring revenue',m.otherRevenue],['Recurring revenue',m.mrr],['Lab salaries',-m.payroll],
   ['Lab utilities',-m.utility],['Lab & branch upkeep',-m.upkeep],['SLA penalties',-m.penalties],
-  ['Expansion and departments',-m.expansionExpenses],['Tax',-m.tax],['Monthly operating result',m.net],
+  ['Expansion and departments',-m.expansionExpenses],['Distribution and service',-m.distribution],['Tax',-m.tax],['Monthly operating result',m.net],
  ]
  const awards=[
   ['First light','Launch a public model',s.liveId>0],['Pipeline','Train 10 models',s.models.length>=10],

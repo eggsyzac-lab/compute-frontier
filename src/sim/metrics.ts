@@ -282,10 +282,13 @@ export function stats(s: GameState): Stats {
   const marketingPayroll = s.marketing?.staff.reduce((sum, member) => sum + member.salary, 0) ?? 0
   const payroll = s.staff.reduce((sum, p) => sum + p.salary, s.business.salary + marketingPayroll)
   const otherRevenue = market.income + research.income + infra.income + district.income + fleet.income + products.income + silicon.income + empire.income
+  // Consumer distribution and account servicing above the small-lab allowance.
+  const distribution=s.campaign&&s.day>=s.campaign.importedUntil&&users>1e6?
+    round((1-1e6/users)*(.045*users+.12*(revenue.pro+revenue.ultra))):0
   const expansionExpenses =
     market.expenses + research.expenses + infra.expenses + district.expenses + fleet.expenses + products.expenses + silicon.expenses + empire.expenses + deals.expenses
   const mrr = revenue.free + revenue.pro + revenue.ultra + enterprise + otherRevenue
-  const profit = mrr - payroll - utility - penalties - round(upkeep) - expansionExpenses
+  const profit = mrr - distribution - payroll - utility - penalties - round(upkeep) - expansionExpenses
   const tax = round((Math.max(0, profit) * economy.tax) / 100)
   const net = round(profit - tax)
   return {
@@ -313,7 +316,7 @@ export function stats(s: GameState): Stats {
     fleetRacks: fleet.racks+district.racks,
     appUsers: products.users,
     otherRevenue,
-    expansionExpenses,
+    expansionExpenses,distribution,
     trainingCompute: round(trainingCompute, 2),
     tokens,
     demand,

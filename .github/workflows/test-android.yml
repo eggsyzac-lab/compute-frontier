@@ -87,6 +87,9 @@ jobs:
           adb shell du -k "$(dirname "$apkpath")" >> checks/install.txt
           adb logcat -c
           adb shell am start -W -n "$app/com.computefrontier.tycoon.advanced.MainActivity" | tee checks/startup.txt
+          original_pid=$(adb shell pidof "$app" | tr -d '\r')
+          echo "Game PID $original_pid"
+          cat checks/install.txt
           # The activity starts before a new Android WebView has painted its first page.
           for _ in {1..24}; do
             sleep 3
@@ -108,7 +111,9 @@ jobs:
           done
           adb exec-out screencap -p > checks/transfer.png
           grep -oE '(text|content-desc|class)="[^"]+"' checks/transfer.xml | cut -c1-100 || true
-          adb logcat -d -b crash > checks/crash.log
+          adb logcat -d -b crash > checks/system-crashes.log
+          adb logcat -d --pid="$original_pid" > checks/launch-game.log
+          grep -E 'FATAL EXCEPTION|Process: |Fatal signal| >>> ' checks/system-crashes.log || true
           adb logcat -d -s AndroidRuntime:E chromium:E ActivityManager:E > checks/errors.log
           adb shell pidof "$app"
           adb shell dumpsys meminfo "$app" > checks/memory-import.txt
@@ -123,10 +128,65 @@ jobs:
             grep -q 'android.webkit.WebView' checks/transfer.xml
             test "$(wc -c <checks/transfer.png)" -lt "$(( $(wc -c <checks/title.png) / 2 ))"
           fi
-          if grep -Eq 'FATAL EXCEPTION|Renderer process .* crash detected|Fatal signal' checks/*.log; then
-            echo 'Android reported a crash during startup'
-            exit 1
-          fi
+          test "$(adb shell pidof "$app" | tr -d '\r')" = "$original_pid"
+          check_crashes() {
+            local gamepid="$1" log="$2"
+            adb logcat -d --pid="$gamepid" > "$log"
+            adb logcat -d -b crash > checks/system-crashes.log
+            if grep -E 'FATAL EXCEPTION|Renderer process .* crash detected|Fatal signal|ANR in ' "$log" ||
+              grep -F -e "Process: $app" -e ">>> $app" -e "ANR in $app" checks/system-crashes.log; then
+              echo 'Android reported an application or renderer crash'
+              exit 1
+            fi
+          }
+          check_crashes "$original_pid" checks/launch-game.log
+          # Coordinates use the 844x392 mdpi landscape AVD created above.
+          inspect() {
+            local label="$1"
+            sleep 2
+            adb exec-out screencap -p > "checks/$label.png"
+            adb shell uiautomator dump /sdcard/screen.xml
+            adb pull /sdcard/screen.xml "checks/$label.xml"
+            grep -oE '(text|content-desc)="[^"]+"' "checks/$label.xml" | cut -c1-100 || true
+          }
+          adb shell input tap 65 36
+          sleep 1
+          adb shell input tap 166 217
+          sleep 1
+          adb shell input tap 740 350
+          inspect profile
+          adb shell input tap 140 133
+          sleep 1
+          adb shell input text AstraCampus
+          if adb shell dumpsys input_method | grep 'mInputShown=true'; then adb shell input keyevent BACK; fi
+          sleep 1
+          adb shell input tap 140 204
+          sleep 1
+          adb shell input text Det
+          if adb shell dumpsys input_method | grep 'mInputShown=true'; then adb shell input keyevent BACK; fi
+          inspect names
+          adb shell input tap 738 351
+          inspect budget
+          adb shell input tap 695 348
+          sleep 7
+          inspect lab
+          grep -i 'AstraCampus' checks/lab.xml
+          grep -E 'Construction|Build a rig|Start clock' checks/lab.xml
+          adb shell input tap 225 74
+          sleep 3
+          inspect district
+          grep -E 'Rotate view right|Hall 01|Campus or hall|Fit site' checks/district.xml
+          adb shell dumpsys meminfo "$app" > checks/memory-district.txt
+          grep 'TOTAL PSS' checks/memory-*.txt || true
+          test "$(adb shell pidof "$app" | tr -d '\r')" = "$original_pid"
+          check_crashes "$original_pid" checks/gameplay.log
+          adb shell am force-stop "$app"
+          adb shell am start -W -n "$app/com.computefrontier.tycoon.advanced.MainActivity"
+          sleep 6
+          inspect restored
+          if ! grep -qiE 'Continue|AstraCampus' checks/restored.xml; then inspect restored; fi
+          grep -qiE 'Continue|AstraCampus' checks/restored.xml
+          check_crashes "$(adb shell pidof "$app" | tr -d '\r')" checks/restart.log
 
       - uses: actions/upload-artifact@v6
         if: always()

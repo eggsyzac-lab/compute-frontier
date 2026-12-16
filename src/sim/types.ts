@@ -190,6 +190,7 @@ export interface Stats {
   fleetRacks: number
   appUsers: number
   otherRevenue: number
+  distribution:number
   expansionExpenses: number
   tokens: number
   demand: number

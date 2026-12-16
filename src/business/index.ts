@@ -560,7 +560,7 @@ export function businessEffects(s: GameState) {
   const centers = b.centers.map(countryById)
   const branches = [...offices, ...centers]
   const rates = (metric: 'regulation' | 'tax') => {
-    const base = metric === 'tax' && s.founder.legacy ? 0 : main[metric]
+    const base = metric === 'tax' && s.founder.legacy && (!s.campaign || s.campaign.importedUntil>s.day) ? 0 : main[metric]
     return cents((base * 3 + sum(branches.map((c) => c[metric]))) / (3 + branches.length))
   }
   return {

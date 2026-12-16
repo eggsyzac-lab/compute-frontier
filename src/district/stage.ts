@@ -3,421 +3,542 @@ import { sound } from '../audio'
 import { readGraphics } from '../graphics'
 import { renderBudget, pixelRatio } from '../game/renderBudget'
 import { bar, buffer, diamond, glow, linear, oval, polygon, segment, type Ctx } from './brush'
-import { U,V,buildPaths,clamp,extendPath,locate,openKinds,plotAt,plots,project,unproject,type Plot,type Point,type View } from './plan'
-import { animation,geometry,heatmap,height,hitModel,Kit,light,metric,tag,tileFocus } from './models'
-import { crane,horizon } from './scenery'
+import {
+  U,
+  V,
+  buildPaths,
+  clamp,
+  extendPath,
+  locate,
+  openKinds,
+  plotAt,
+  plots,
+  project,
+  unproject,
+  type Plot,
+  type Point,
+  type View,
+} from './plan'
+import { animation, geometry, heatmap, height, hitModel, Kit, light, metric, tag, tileFocus } from './models'
+import { crane, horizon } from './scenery'
 import { terrain } from './terrain'
 import type { DistrictProps } from './types'
 
-type Touch = Point & {start:Point}
-type DragInfo={clientX:number;clientY:number;phase:'move'|'drop'|'cancel';preview?:string}
-const distance=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.y-b.y)
-const middle=(a:Point,b:Point)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2})
-const camera=(v:View)=>({x:v.cx,y:v.cy})
+type Touch = Point & { start: Point }
+type DragInfo = { clientX: number; clientY: number; phase: 'move' | 'drop' | 'cancel'; preview?: string }
+const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
+const middle = (a: Point, b: Point) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 })
+const camera = (v: View) => ({ x: v.cx, y: v.cy })
 
 export class Stage {
-  private g=readGraphics()
-  private budget=renderBudget(this.g)
-  private low=this.budget.quality==='low'
-  private art=new Kit(this.low,()=>{this.dirty=true})
-  private scene?:ReturnType<typeof terrain>
-  private area:Plot[]=[]
-  private camera:View
-  private sky=buffer(1,1)
-  private width=1
-  private height=1
-  private density=1
-  private base=1
-  private inspector=true
-  private target?:View
-  private dirty=true
-  private groundKey=''
-  private horizonKey=''
-  private touches=new Map<number,Touch>()
-  private path:number[]=[]
-  private ghost=-1
-  private moving=false
-  private suppress=false
-  private crew=new Crew()
-  private c:Ctx
-  private resize:ResizeObserver
-  private raf=0
-  private last=-1
-  private t=0
-  private destroyed=false
-  private transition?:{sheet:HTMLCanvasElement;at:number;dir:number}
-  private build?:{at:number;id:number}
-  daylight=false
+  private g = readGraphics()
+  private budget = renderBudget(this.g)
+  private low = this.budget.quality === 'low'
+  private art = new Kit(this.low, () => {
+    this.dirty = true
+  })
+  private scene?: ReturnType<typeof terrain>
+  private area: Plot[] = []
+  private camera: View
+  private sky = buffer(1, 1)
+  private width = 1
+  private height = 1
+  private density = 1
+  private base = 1
+  private inspector = true
+  private target?: View
+  private dirty = true
+  private groundKey = ''
+  private horizonKey = ''
+  private touches = new Map<number, Touch>()
+  private path: number[] = []
+  private ghost = -1
+  private moving = false
+  private suppress = false
+  private crew = new Crew()
+  private c: Ctx
+  private resize: ResizeObserver
+  private raf = 0
+  private last = -1
+  private t = 0
+  private destroyed = false
+  private transition?: { sheet: HTMLCanvasElement; at: number; dir: number }
+  private build?: { at: number; id: number }
+  daylight = false
 
-  constructor(private canvas:HTMLCanvasElement,private props:DistrictProps){
-    this.c=canvas.getContext('2d',{alpha:false})!
-    this.camera={w:props.width,h:props.height,turn:0,scale:1,cx:0,cy:0}
-    this.resize=new ResizeObserver(this.measure)
+  constructor(
+    private canvas: HTMLCanvasElement,
+    private props: DistrictProps,
+  ) {
+    this.c = canvas.getContext('2d', { alpha: false })!
+    this.camera = { w: props.width, h: props.height, turn: 0, scale: 1, cx: 0, cy: 0 }
+    this.resize = new ResizeObserver(this.measure)
     this.measure()
     this.refresh(props)
     this.resize.observe(this.canvas)
-    canvas.addEventListener('pointerdown',this.down)
-    canvas.addEventListener('pointermove',this.move)
-    canvas.addEventListener('pointerup',this.up)
-    canvas.addEventListener('pointercancel',this.cancel)
-    canvas.addEventListener('lostpointercapture',this.cancel)
-    canvas.addEventListener('wheel',this.wheel,{passive:false})
-    window.addEventListener('district-drag',this.drag as EventListener)
-    this.raf=requestAnimationFrame(this.frame)
+    canvas.addEventListener('pointerdown', this.down)
+    canvas.addEventListener('pointermove', this.move)
+    canvas.addEventListener('pointerup', this.up)
+    canvas.addEventListener('pointercancel', this.cancel)
+    canvas.addEventListener('lostpointercapture', this.cancel)
+    canvas.addEventListener('wheel', this.wheel, { passive: false })
+    window.addEventListener('district-drag', this.drag as EventListener)
+    this.raf = requestAnimationFrame(this.frame)
   }
-  destroy(){
-    this.destroyed=true
+  destroy() {
+    this.destroyed = true
     this.resize.disconnect()
     cancelAnimationFrame(this.raf)
-    const canvas=this.canvas
-    canvas.removeEventListener('pointerdown',this.down)
-    canvas.removeEventListener('pointermove',this.move)
-    canvas.removeEventListener('pointerup',this.up)
-    canvas.removeEventListener('pointercancel',this.cancel)
-    canvas.removeEventListener('lostpointercapture',this.cancel)
-    canvas.removeEventListener('wheel',this.wheel)
-    window.removeEventListener('district-drag',this.drag as EventListener)
+    const canvas = this.canvas
+    canvas.removeEventListener('pointerdown', this.down)
+    canvas.removeEventListener('pointermove', this.move)
+    canvas.removeEventListener('pointerup', this.up)
+    canvas.removeEventListener('pointercancel', this.cancel)
+    canvas.removeEventListener('lostpointercapture', this.cancel)
+    canvas.removeEventListener('wheel', this.wheel)
+    window.removeEventListener('district-drag', this.drag as EventListener)
     this.art.release()
-    this.sky.width=1
-    if(this.scene)this.scene.canvas.width=1
-    this.c.canvas.width=1
+    this.sky.width = 1
+    if (this.scene) this.scene.canvas.width = 1
+    this.c.canvas.width = 1
   }
-  refresh(p:DistrictProps){
-    const old=this.props
-    if(old.preview!==p.preview){this.path=[];this.ghost=-1}
-    this.props=p
-    this.inspector=!p.preview
-    if(this.camera.w!==p.width||this.camera.h!==p.height){
-      this.camera.w=p.width
-      this.camera.h=p.height
+  refresh(p: DistrictProps) {
+    const old = this.props
+    if (old.preview !== p.preview) {
+      this.path = []
+      this.ghost = -1
+    }
+    this.props = p
+    this.inspector = !p.preview
+    if (this.camera.w !== p.width || this.camera.h !== p.height) {
+      this.camera.w = p.width
+      this.camera.h = p.height
       this.measure()
     }
-    if(['clear','rain','storm','fog'].includes(p.weather||''))sound.weather(p.weather as 'clear'|'rain'|'storm'|'fog')
-    const turn=this.camera.turn
-    const key=[p.width,p.height,turn,p.city,p.style,p.level,p.campus].join(':')
-    const terrainKey=key+p.cells.map(a=>a.kind+Number(!!a.fiber)+Number(!!a.pipe)+Number(!!a.cable)+Number(!!a.reserved)).join(',')
-    if(this.horizonKey!==key){
-      this.horizonKey=key
-      horizon(this.sky.getContext('2d')!,p,turn)
+    if (['clear', 'rain', 'storm', 'fog'].includes(p.weather || ''))
+      sound.weather(p.weather as 'clear' | 'rain' | 'storm' | 'fog')
+    const turn = this.camera.turn
+    const key = [p.width, p.height, turn, p.country, p.city, p.style, p.level, p.campus].join(':')
+    const terrainKey =
+      key +
+      p.cells
+        .map((a) => a.kind + Number(!!a.fiber) + Number(!!a.pipe) + Number(!!a.cable) + Number(!!a.reserved))
+        .join(',')
+    if (this.horizonKey !== key) {
+      this.horizonKey = key
+      horizon(this.sky.getContext('2d')!, p, turn)
     }
-    if(terrainKey!==this.groundKey){
-      this.area=plots(p.cells,p.width,p.height,turn)
-      this.crew.prepare(p,turn,this.low)
-      this.groundKey=terrainKey
-      const r=this.low?.56:Math.min(1.32,this.budget.ratio*.68)
-      if(this.scene)this.scene.canvas.width=1
-      this.scene=terrain(p,turn,this.area,r,!this.g.noShadows)
-      const changed=p.cells.findIndex((c,id)=>old.cells[id]&&c.kind!==old.cells[id].kind&&!openKinds.has(c.kind))
-      if(changed>=0)this.build={at:this.t,id:changed}
+    if (terrainKey !== this.groundKey) {
+      this.area = plots(p.cells, p.width, p.height, turn)
+      this.crew.prepare(p, turn, this.low)
+      this.groundKey = terrainKey
+      const r = this.low ? 0.56 : Math.min(1.32, this.budget.ratio * 0.68)
+      if (this.scene) this.scene.canvas.width = 1
+      this.scene = terrain(p, turn, this.area, r, !this.g.noShadows)
+      const changed = p.cells.findIndex(
+        (c, id) => old.cells[id] && c.kind !== old.cells[id].kind && !openKinds.has(c.kind),
+      )
+      if (changed >= 0) this.build = { at: this.t, id: changed }
     } else {
-      for(const tile of this.area)tile.cell=p.cells[tile.id]
+      for (const tile of this.area) tile.cell = p.cells[tile.id]
     }
-    this.dirty=true
+    this.dirty = true
   }
-  private measure=()=>{
-    const a=this.canvas.getBoundingClientRect()
-    const w=Math.max(1,a.width),h=Math.max(1,a.height)
-    const d=pixelRatio(this.budget,w,h,devicePixelRatio)*(this.g.scale||1)
-    const before={width:this.width,height:this.height}
-    this.width=w;this.height=h;this.density=d
-    this.canvas.width=Math.round(w*d)
-    this.canvas.height=Math.round(h*d)
-    this.sky.width=this.canvas.width
-    this.sky.height=this.canvas.height
-    this.horizonKey=''
-    const q=this.props.width+this.props.height
-    const padding=this.props.campus?128:252
-    const margin=Math.min(18,w*.024)
-    const scale=Math.min((w-margin*2)/(q*U+62),(h-margin)/(q*V+padding))
-    const factor=this.base>0?this.camera.scale/this.base:1
-    const ox=(this.camera.cx-(before.width/2))/this.base
-    const oy=(this.camera.cy-(before.height/2))/this.base
-    this.base=Math.max(.001,scale)
-    this.target=undefined
-    this.camera=factor>1.03?this.bound({...this.camera,scale:scale*factor,cx:w/2+ox*scale,cy:h/2+oy*scale}):this.home()
-    this.transition=undefined
+  private measure = () => {
+    const a = this.canvas.getBoundingClientRect()
+    const w = Math.max(1, a.width),
+      h = Math.max(1, a.height)
+    const d = pixelRatio(this.budget, w, h, devicePixelRatio) * (this.g.scale || 1)
+    const before = { width: this.width, height: this.height }
+    this.width = w
+    this.height = h
+    this.density = d
+    this.canvas.width = Math.round(w * d)
+    this.canvas.height = Math.round(h * d)
+    this.sky.width = this.canvas.width
+    this.sky.height = this.canvas.height
+    this.horizonKey = ''
+    const q = this.props.width + this.props.height
+    const padding = this.props.campus ? 128 : 252
+    const margin = Math.min(18, w * 0.024)
+    const scale = Math.min((w - margin * 2) / (q * U + 62), (h - margin) / (q * V + padding))
+    const factor = this.base > 0 ? this.camera.scale / this.base : 1
+    const ox = (this.camera.cx - before.width / 2) / this.base
+    const oy = (this.camera.cy - before.height / 2) / this.base
+    this.base = Math.max(0.001, scale)
+    this.target = undefined
+    this.camera =
+      factor > 1.03
+        ? this.bound({
+            ...this.camera,
+            scale: scale * factor,
+            cx: w / 2 + ox * scale,
+            cy: h / 2 + oy * scale,
+          })
+        : this.home()
+    this.transition = undefined
     this.refresh(this.props)
   }
-  private home():View{
-    return {...this.camera,scale:this.base,cx:this.width/2,cy:this.height/2+(this.props.campus?27:36)*this.base}
-  }
-  fit(){
-    this.target=this.home()
-    this.dirty=true
-  }
-  rotate(dir:number){
-    if(this.touches.size)return
-    const v=this.camera
-    const turn=(v.turn+dir)&3
-    const q=unproject((this.width/2-v.cx)/v.scale,(this.height/2-v.cy)/v.scale,v.turn)
-    const b=project(q.x,q.y,turn)
-    if(!this.low&&!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      const sheet=buffer(this.canvas.width,this.canvas.height)
-      sheet.getContext('2d')!.drawImage(this.canvas,0,0)
-      this.transition={sheet,at:this.t,dir}
+  private home(): View {
+    return {
+      ...this.camera,
+      scale: this.base,
+      cx: this.width / 2,
+      cy: this.height / 2 + (this.props.campus ? 27 : 36) * this.base,
     }
-    this.target=undefined
-    this.camera=v.scale>this.base*1.05?this.bound({...v,turn,cx:this.width/2-b.x*v.scale,cy:this.height/2-b.y*v.scale}):{...this.home(),turn}
+  }
+  fit() {
+    this.target = this.home()
+    this.dirty = true
+  }
+  rotate(dir: number) {
+    if (this.touches.size) return
+    const v = this.camera
+    const turn = (v.turn + dir) & 3
+    const q = unproject((this.width / 2 - v.cx) / v.scale, (this.height / 2 - v.cy) / v.scale, v.turn)
+    const b = project(q.x, q.y, turn)
+    if (!this.low && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const sheet = buffer(this.canvas.width, this.canvas.height)
+      sheet.getContext('2d')!.drawImage(this.canvas, 0, 0)
+      this.transition = { sheet, at: this.t, dir }
+    }
+    this.target = undefined
+    this.camera =
+      v.scale > this.base * 1.05
+        ? this.bound({ ...v, turn, cx: this.width / 2 - b.x * v.scale, cy: this.height / 2 - b.y * v.scale })
+        : { ...this.home(), turn }
     this.refresh(this.props)
   }
-  zoom(factor:number){
-    const anchor=this.props.selected
-    const v=this.target||this.camera
-    let point={x:this.width/2,y:this.height/2}
-    if(anchor!==null&&factor>1){
-      const a=locate(anchor,v.w,v.h,v.turn)
-      const target=this.bound({...v,scale:clamp(v.scale*factor,this.base*.81,this.base*5)})
-      target.cx=point.x-a.x*target.scale
-      target.cy=point.y-a.y*target.scale
-      this.target=this.bound(target)
-    }else this.target=this.zoomAt(v,factor,point,point)
-    this.dirty=true
+  zoom(factor: number) {
+    const anchor = this.props.selected
+    const v = this.target || this.camera
+    let point = { x: this.width / 2, y: this.height / 2 }
+    if (anchor !== null && factor > 1) {
+      const a = locate(anchor, v.w, v.h, v.turn)
+      const target = this.bound({ ...v, scale: clamp(v.scale * factor, this.base * 0.81, this.base * 5) })
+      target.cx = point.x - a.x * target.scale
+      target.cy = point.y - a.y * target.scale
+      this.target = this.bound(target)
+    } else this.target = this.zoomAt(v, factor, point, point)
+    this.dirty = true
   }
-  private zoomAt(v:View,factor:number,from:Point,to:Point){
-    const scale=clamp(v.scale*factor,this.base*.81,this.base*5)
-    return this.bound({...v,scale,cx:to.x-(from.x-v.cx)*scale/v.scale,cy:to.y-(from.y-v.cy)*scale/v.scale})
+  private zoomAt(v: View, factor: number, from: Point, to: Point) {
+    const scale = clamp(v.scale * factor, this.base * 0.81, this.base * 5)
+    return this.bound({
+      ...v,
+      scale,
+      cx: to.x - ((from.x - v.cx) * scale) / v.scale,
+      cy: to.y - ((from.y - v.cy) * scale) / v.scale,
+    })
   }
-  private bound(v:View):View{
-    const W=(v.w+v.h)*U*v.scale*.5,H=(v.w+v.h)*V*v.scale*.5
-    const cx=clamp(v.cx,this.width*.34-W,this.width*.66+W)
-    const cy=clamp(v.cy,this.height*.34-H,this.height*.66+H)
-    return {...v,cx,cy}
+  private bound(v: View): View {
+    const W = (v.w + v.h) * U * v.scale * 0.5,
+      H = (v.w + v.h) * V * v.scale * 0.5
+    const cx = clamp(v.cx, this.width * 0.34 - W, this.width * 0.66 + W)
+    const cy = clamp(v.cy, this.height * 0.34 - H, this.height * 0.66 + H)
+    return { ...v, cx, cy }
   }
-  private position(e:{clientX:number;clientY:number}){
-    const box=this.canvas.getBoundingClientRect()
-    return {x:e.clientX-box.left,y:e.clientY-box.top}
+  private position(e: { clientX: number; clientY: number }) {
+    const box = this.canvas.getBoundingClientRect()
+    return { x: e.clientX - box.left, y: e.clientY - box.top }
   }
-  private wheel=(e:WheelEvent)=>{
+  private wheel = (e: WheelEvent) => {
     e.preventDefault()
-    const p=this.position(e)
-    this.target=this.zoomAt(this.target||this.camera,Math.exp(-clamp(e.deltaY*.0025,-.6,.6)),p,p)
-    this.dirty=true
+    const p = this.position(e)
+    this.target = this.zoomAt(
+      this.target || this.camera,
+      Math.exp(-clamp(e.deltaY * 0.0025, -0.6, 0.6)),
+      p,
+      p,
+    )
+    this.dirty = true
   }
-  private down=(e:PointerEvent)=>{
-    if(e.button!==0||this.touches.size>=2)return
+  private down = (e: PointerEvent) => {
+    if (e.button !== 0 || this.touches.size >= 2) return
     this.canvas.setPointerCapture(e.pointerId)
-    const p=this.position(e)
-    this.touches.set(e.pointerId,{...p,start:p})
-    this.target=undefined
-    this.dirty=true
-    if(this.touches.size>1){
-      this.ghost=-1;this.path=[];this.suppress=true
+    const p = this.position(e)
+    this.touches.set(e.pointerId, { ...p, start: p })
+    this.target = undefined
+    this.dirty = true
+    if (this.touches.size > 1) {
+      this.ghost = -1
+      this.path = []
+      this.suppress = true
       return
     }
-    this.moving=false
-    this.suppress=false
-    this.path=[]
-    if(!this.inspector)this.hover(p)
+    this.moving = false
+    this.suppress = false
+    this.path = []
+    if (!this.inspector) this.hover(p)
   }
-  private hover(p:Point){
-    const id=plotAt(p,this.camera)
-    this.ghost=id
-    if(id!==-1&&buildPaths.has(this.props.preview||''))extendPath(this.path,id,this.props.width)
-    this.dirty=true
+  private hover(p: Point) {
+    const id = plotAt(p, this.camera)
+    this.ghost = id
+    if (id !== -1 && buildPaths.has(this.props.preview || '')) extendPath(this.path, id, this.props.width)
+    this.dirty = true
   }
-  private move=(e:PointerEvent)=>{
-    const last=this.touches.get(e.pointerId)
-    if(!last)return
-    const p=this.position(e)
-    if(distance(p,last.start)>6)this.moving=true
-    this.touches.set(e.pointerId,{...p,start:last.start})
-    if(this.touches.size===2){
-      const other=[...this.touches].find(([id])=>id!==e.pointerId)![1]
-      const f=distance(p,other)/Math.max(8,distance(last,other))
-      this.camera=this.zoomAt(this.camera,f,middle(last,other),middle(p,other))
-    }else if(this.inspector||this.suppress){
-      if(this.moving)this.camera=this.bound({...this.camera,cx:this.camera.cx+p.x-last.x,cy:this.camera.cy+p.y-last.y})
-    }else this.hover(p)
-    this.dirty=true
+  private move = (e: PointerEvent) => {
+    const last = this.touches.get(e.pointerId)
+    if (!last) return
+    const p = this.position(e)
+    if (distance(p, last.start) > 6) this.moving = true
+    this.touches.set(e.pointerId, { ...p, start: last.start })
+    if (this.touches.size === 2) {
+      const other = [...this.touches].find(([id]) => id !== e.pointerId)![1]
+      const f = distance(p, other) / Math.max(8, distance(last, other))
+      this.camera = this.zoomAt(this.camera, f, middle(last, other), middle(p, other))
+    } else if (this.inspector || this.suppress) {
+      if (this.moving)
+        this.camera = this.bound({
+          ...this.camera,
+          cx: this.camera.cx + p.x - last.x,
+          cy: this.camera.cy + p.y - last.y,
+        })
+    } else this.hover(p)
+    this.dirty = true
   }
-  private cancel=(e:PointerEvent)=>{
-    if(!this.touches.delete(e.pointerId))return
-    this.ghost=-1;this.path=[];this.suppress=true;this.dirty=true
+  private cancel = (e: PointerEvent) => {
+    if (!this.touches.delete(e.pointerId)) return
+    this.ghost = -1
+    this.path = []
+    this.suppress = true
+    this.dirty = true
   }
-  private up=(e:PointerEvent)=>{
-    if(!this.touches.delete(e.pointerId)||this.touches.size)return
-    const p=this.position(e)
-    if(!this.suppress&&!(this.inspector&&this.moving))this.pick(p)
-    this.ghost=-1;this.path=[];this.dirty=true
+  private up = (e: PointerEvent) => {
+    if (!this.touches.delete(e.pointerId) || this.touches.size) return
+    const p = this.position(e)
+    if (!this.suppress && !(this.inspector && this.moving)) this.pick(p)
+    this.ghost = -1
+    this.path = []
+    this.dirty = true
   }
-  private drag=(e:CustomEvent<DragInfo>)=>{
-    const {phase}=e.detail
-    const p=this.position(e.detail)
-    if(phase==='cancel'||p.x<0||p.x>this.width||p.y<0||p.y>this.height){
-      this.ghost=-1;this.path=[]
-    }else if(phase==='drop'){
-      this.path=[];this.pick(p);this.ghost=-1
-    }else this.hover(p)
-    this.dirty=true
+  private drag = (e: CustomEvent<DragInfo>) => {
+    const { phase } = e.detail
+    const p = this.position(e.detail)
+    if (phase === 'cancel' || p.x < 0 || p.x > this.width || p.y < 0 || p.y > this.height) {
+      this.ghost = -1
+      this.path = []
+    } else if (phase === 'drop') {
+      this.path = []
+      this.pick(p)
+      this.ghost = -1
+    } else this.hover(p)
+    this.dirty = true
   }
-  private pick(p:Point){
-    const v=this.camera
-    let id=-1
+  private pick(p: Point) {
+    const v = this.camera
+    let id = -1
     let actor
-    if(this.inspector){
-      const q={x:(p.x-v.cx)/v.scale,y:(p.y-v.cy)/v.scale}
-      actor=this.crew.hit(q)
-      id=actor?.id??hitModel(q,this.area)
+    if (this.inspector) {
+      const q = { x: (p.x - v.cx) / v.scale, y: (p.y - v.cy) / v.scale }
+      actor = this.crew.hit(q)
+      id = actor?.id ?? hitModel(q, this.area)
     }
-    if(id===-1)id=plotAt(p,v)
-    const trace=buildPaths.has(this.props.preview||'')
-    if(id===-1&&trace&&this.path.length)id=this.path[this.path.length-1]
-    if(id===-1)return
-    const k=this.props.cells[id].kind
-    const pan=clamp(2*p.x/this.width-1,-1,1)
-    sound.focus(!this.inspector?'tool':actor?actor.category:k==='road'?'vehicle':k==='rack'?'rack':k==='gate'||k==='checkpoint'?'crew':'plant',pan)
-    if(trace&&this.props.onPath){
-      extendPath(this.path,id,v.w)
+    if (id === -1) id = plotAt(p, v)
+    const trace = buildPaths.has(this.props.preview || '')
+    if (id === -1 && trace && this.path.length) id = this.path[this.path.length - 1]
+    if (id === -1) return
+    const k = this.props.cells[id].kind
+    const pan = clamp((2 * p.x) / this.width - 1, -1, 1)
+    sound.focus(
+      !this.inspector
+        ? 'tool'
+        : actor
+          ? actor.category
+          : k === 'road'
+            ? 'vehicle'
+            : k === 'rack'
+              ? 'rack'
+              : k === 'gate' || k === 'checkpoint'
+                ? 'crew'
+                : 'plant',
+      pan,
+    )
+    if (trace && this.props.onPath) {
+      extendPath(this.path, id, v.w)
       this.props.onPath(Array.from(new Set(this.path)))
-    }else this.props.onPick(id)
+    } else this.props.onPick(id)
   }
-  private frame=(now:number)=>{
-    if(this.destroyed)return
-    this.raf=requestAnimationFrame(this.frame)
-    const delta=this.last<0?0:Math.min(90,now-this.last)
-    if(!this.dirty&&this.last>=0&&delta+1<1000/this.budget.fps)return
-    this.dirty=false
-    this.last=now
-    this.t+=delta/1000
-    if(this.target) {
-      const a=this.camera,b=this.target,f=1-Math.exp(-delta/54)
-      if(distance(camera(a),camera(b))<.24&&Math.abs(a.scale-b.scale)<.0008){
-        this.camera=this.target
-        this.target=undefined
-      }else this.camera={...a,scale:a.scale+(b.scale-a.scale)*f,cx:a.cx+(b.cx-a.cx)*f,cy:a.cy+(b.cy-a.cy)*f}
+  private frame = (now: number) => {
+    if (this.destroyed) return
+    this.raf = requestAnimationFrame(this.frame)
+    const delta = this.last < 0 ? 0 : Math.min(90, now - this.last)
+    if (!this.dirty && this.last >= 0 && delta + 1 < 1000 / this.budget.fps) return
+    this.dirty = false
+    this.last = now
+    this.t += delta / 1000
+    if (this.target) {
+      const a = this.camera,
+        b = this.target,
+        f = 1 - Math.exp(-delta / 54)
+      if (distance(camera(a), camera(b)) < 0.24 && Math.abs(a.scale - b.scale) < 0.0008) {
+        this.camera = this.target
+        this.target = undefined
+      } else
+        this.camera = {
+          ...a,
+          scale: a.scale + (b.scale - a.scale) * f,
+          cx: a.cx + (b.cx - a.cx) * f,
+          cy: a.cy + (b.cy - a.cy) * f,
+        }
     }
     this.paint()
   }
-  private paint(){
-    const c=this.c,p=this.props,v=this.camera,t=this.t
-    const scene=this.scene
-    if(!scene)return
-    const overlay=p.overlay&&p.overlay!=='none'
-    const W=this.width,H=this.height,D=this.density
-    const night=this.daylight?0:clamp((-.3-Math.cos(t*.082))/.68,0,1)
-    const x0=-v.cx/v.scale,x1=(W-v.cx)/v.scale,y0=-v.cy/v.scale,y1=(H-v.cy)/v.scale
-    const particles=!this.low&&!this.g.noParticles
-    c.setTransform(1,0,0,1,0,0)
-    c.drawImage(this.sky,0,0)
-    c.setTransform(v.scale*D,0,0,v.scale*D,v.cx*D,v.cy*D)
-    c.drawImage(scene.canvas,-scene.W/2,-scene.H/2,scene.W,scene.H)
-    if(overlay)heatmap(c,this.area,p.overlay,t,!this.low)
-    if(p.campus) {
-      const n=v.turn&1?p.height:p.width,m=v.turn&1?p.width:p.height
-      const a=project(n/2+.05,m/2-.94)
-      crane(c,a.x,a.y+14,t,.74)
+  private paint() {
+    const c = this.c,
+      p = this.props,
+      v = this.camera,
+      t = this.t
+    const scene = this.scene
+    if (!scene) return
+    const overlay = p.overlay && p.overlay !== 'none'
+    const W = this.width,
+      H = this.height,
+      D = this.density
+    const night = this.daylight ? 0 : clamp((-0.3 - Math.cos(t * 0.082)) / 0.68, 0, 1)
+    const x0 = -v.cx / v.scale,
+      x1 = (W - v.cx) / v.scale,
+      y0 = -v.cy / v.scale,
+      y1 = (H - v.cy) / v.scale
+    const particles = !this.low && !this.g.noParticles
+    c.setTransform(1, 0, 0, 1, 0, 0)
+    c.drawImage(this.sky, 0, 0)
+    c.setTransform(v.scale * D, 0, 0, v.scale * D, v.cx * D, v.cy * D)
+    c.drawImage(scene.canvas, -scene.W / 2, -scene.H / 2, scene.W, scene.H)
+    if (overlay) heatmap(c, this.area, p.overlay, t, !this.low)
+    if (p.campus) {
+      const n = v.turn & 1 ? p.height : p.width,
+        m = v.turn & 1 ? p.width : p.height
+      const a = project(n / 2 + 0.05, m / 2 - 0.94)
+      crane(c, a.x, a.y + 14, t, 0.74)
     }
-    const show=this.ghost>=0?this.ghost:p.selected
-    const route=this.path.length?this.path:p.path
-    if(route&&route.length>1)for(const id of route) {
-      const point=locate(id,v.w,v.h,v.turn)
-      tileFocus(c,point.x,point.y,!!p.blocked&&!this.path.length,true)
-    }
+    const show = this.ghost >= 0 ? this.ghost : p.selected
+    const route = this.path.length ? this.path : p.path
+    if (route && route.length > 1)
+      for (const id of route) {
+        const point = locate(id, v.w, v.h, v.turn)
+        tileFocus(c, point.x, point.y, !!p.blocked && !this.path.length, true)
+      }
     this.crew.move(t)
-    for(const item of this.area) {
-      const {x,y,id,cell}=item
-      if(!overlay)this.crew.drawBefore(c,this.art,y)
-      if(x<x0-U||x>x1+U||y<y0-62||y>y1+163)continue
-      const active=id===show
-      const open=openKinds.has(cell.kind)
-      if(active)tileFocus(c,x,y,!!p.blocked&&this.ghost<0)
-      if(open){
-        if(cell.reserved&&cell.kind==='floor')tag(c,'↔','#ffd895',x,y-1,12)
+    for (const item of this.area) {
+      const { x, y, id, cell } = item
+      if (!overlay) this.crew.drawBefore(c, this.art, y)
+      if (x < x0 - U || x > x1 + U || y < y0 - 62 || y > y1 + 163) continue
+      const active = id === show
+      const open = openKinds.has(cell.kind)
+      if (active) tileFocus(c, x, y, !!p.blocked && this.ghost < 0)
+      if (open) {
+        if (cell.kind === 'corridor' && cell.fiber && !overlay) {
+          const across =
+            (id % v.w > 0 && p.cells[id - 1]?.fiber) || (id % v.w < v.w - 1 && p.cells[id + 1]?.fiber)
+          c.save()
+          c.translate(x, y)
+          this.art.draw(c, 'room', v.turn + (across ? 0 : 1), 11)
+          c.restore()
+        }
+        if (cell.reserved && cell.kind === 'floor') tag(c, '↔', '#ffd895', x, y - 1, 12)
         continue
       }
       c.save()
-      c.translate(x,y)
-      if(!overlay && !this.low)glow(c,light(cell)+(night>.5?'82':'43'),0,5,78,.52)
-      if(overlay)c.globalAlpha=.53
-      if(this.build?.id===id){
-        const elapsed=t-this.build.at
-        if(elapsed>2)this.build=undefined
+      c.translate(x, y)
+      if (!overlay && !this.low) glow(c, light(cell, p.active) + (night > 0.5 ? '82' : '43'), 0, 5, 78, 0.52)
+      if (overlay) c.globalAlpha = 0.53
+      if (this.build?.id === id) {
+        const elapsed = t - this.build.at
+        if (elapsed > 2) this.build = undefined
         else {
-          if(p.campus)crane(c,21,-8,t*2,.94)
-          c.scale(1,Math.min(1,.35+elapsed*.8))
+          if (p.campus) crane(c, 21, -8, t * 2, 0.94)
+          c.scale(1, Math.min(1, 0.35 + elapsed * 0.8))
         }
       }
-      this.art.model(c,cell,v.turn)
-      if(!overlay)animation(c,item,v.turn,t,p.weather==='storm',this.low,particles)
+      this.art.model(c, cell, v.turn)
+      if (!overlay) animation(c, item, v.turn, t, p.weather === 'storm', this.low, particles, p.active)
       c.restore()
     }
-    if(!overlay)this.crew.drawBefore(c,this.art,Infinity)
-    if(p.campus&&night>0)bar(c,'rgba(5,19,49,'+(night*.51)+')',x0,y0,W/v.scale,H/v.scale)
-    if(!p.campus&&night>0)bar(c,'rgba(10,26,54,'+(night*.255)+')',x0,y0,W/v.scale,H/v.scale)
-    if(!overlay&&night>.02)for(const {cell,x,y} of this.area){
-      if(openKinds.has(cell.kind))continue
-      c.save()
-      c.globalAlpha=night
-      glow(c,p.campus?'#ffbc7460':light(cell)+'88',x,y,71,.55)
-      if(p.campus) {
-        for(let i=0;i<3;i++){
-          const u=x-20+i*10,d=y-14+i*5
-          bar(c,'#ffdd91',u,d,6,2)
-          if(!this.low)glow(c,'#ffdb8253',u,d,13)
-        }
-      }
-      c.restore()
-    }
-    for(const {cell,x,y,id} of this.area) {
-      if(x<x0-U||x>x1+U||y<y0-54||y>y1+166)continue
-      const hue=light(cell)
-      if(overlay) {
-        const m=metric(cell,p.overlay)
-        if(m&&cell.kind!=='locked'&&(!openKinds.has(cell.kind)||v.scale>1||id===show)){
-          tag(c,m.label,m.color,x,y,clamp(11/v.scale,13,22))
-        }
-      }else if(!openKinds.has(cell.kind)){
-        const h=height(cell)
-        if(cell.disabled||(cell.health??100)<30)tag(c,'!','#ff8a7a',x,y-h-9,clamp(12/v.scale,16,25))
-        else if((cell.temperature||0)>=49)tag(c,Math.round(cell.temperature!)+'°',hue,x,y-h-8,16)
-        else if((cell.quantity||0)>1)tag(c,'×'+cell.quantity,'#b7f6ed',x,y-h-4,16)
-        else if((cell.grade||0)>1&&v.scale>.41)tag(c,cell.grade===2?'II':'III','#ffe1a7',x,y-h-6,14)
-      }
-    }
-    if(show!==null&&show>=0&&p.cells[show]){
-      const cell=p.cells[show]
-      const {x,y}=locate(show,v.w,v.h,v.turn)
-      const bad=!!p.blocked&&this.ghost<0
-      const h=height(cell)
-      if(p.preview&&geometry[p.preview]&&openKinds.has(cell.kind)){
+    if (!overlay) this.crew.drawBefore(c, this.art, Infinity)
+    if (p.campus && night > 0) bar(c, 'rgba(5,19,49,' + night * 0.51 + ')', x0, y0, W / v.scale, H / v.scale)
+    if (!p.campus && night > 0)
+      bar(c, 'rgba(10,26,54,' + night * 0.255 + ')', x0, y0, W / v.scale, H / v.scale)
+    if (!overlay && night > 0.02)
+      for (const { cell, x, y } of this.area) {
+        if (openKinds.has(cell.kind)) continue
         c.save()
-        c.translate(x,y)
-        c.globalAlpha=bad?.46:.77
-        this.art.model(c,{kind:p.preview,orientation:p.orientation},v.turn)
+        c.globalAlpha = night
+        glow(c, p.campus ? '#ffbc7460' : light(cell, p.active) + '88', x, y, 71, 0.55)
+        if (p.campus) {
+          for (let i = 0; i < 3; i++) {
+            const u = x - 20 + i * 10,
+              d = y - 14 + i * 5
+            bar(c, '#ffdd91', u, d, 6, 2)
+            if (!this.low) glow(c, '#ffdb8253', u, d, 13)
+          }
+        }
         c.restore()
       }
-      const top=y-Math.max(h,p.preview?height({kind:p.preview}):0)-29+Math.sin(t*4)*3
-      const color=bad?'#ff7357':'#83ffcf'
-      polygon(c,'#153643',x-16,top-7,x+16,top-7,x,top+11)
-      polygon(c,color,x-12,top-5,x+12,top-5,x,top+8)
-      segment(c,color,3,x-74,y+2,x,y+39,x+74,y+2)
+    for (const { cell, x, y, id } of this.area) {
+      if (x < x0 - U || x > x1 + U || y < y0 - 54 || y > y1 + 166) continue
+      const hue = light(cell, p.active)
+      if (overlay) {
+        const m = metric(cell, p.overlay)
+        if (m && cell.kind !== 'locked' && (!openKinds.has(cell.kind) || v.scale > 1 || id === show)) {
+          tag(c, m.label, m.color, x, y, clamp(11 / v.scale, 13, 22))
+        }
+      } else if (!openKinds.has(cell.kind)) {
+        const h = height(cell)
+        if (cell.disabled || (cell.health ?? 100) < 30)
+          tag(c, '!', '#ff8a7a', x, y - h - 9, clamp(12 / v.scale, 16, 25))
+        else if ((cell.temperature || 0) >= 49)
+          tag(c, Math.round(cell.temperature!) + '°', hue, x, y - h - 8, 16)
+        else if ((cell.quantity || 0) > 1) tag(c, '×' + cell.quantity, '#b7f6ed', x, y - h - 4, 16)
+        else if ((cell.grade || 0) > 1 && v.scale > 0.41)
+          tag(c, cell.grade === 2 ? 'II' : 'III', '#ffe1a7', x, y - h - 6, 14)
+      }
     }
-    c.setTransform(D,0,0,D,0,0)
-    if(p.campus&&p.weather!=='clear'){
-      if(p.weather==='fog')bar(c,linear(c,0,0,0,H,'#d1e3e692','#d6e3e517','#c2d2d53e'),0,0,W,H)
-      if(p.weather==='rain'||p.weather==='storm'){
-        const storm=p.weather==='storm'
-        bar(c,storm?'#172b4950':'#253c5929',0,0,W,H)
-        if(storm&&t%13>12.78&&Math.sin(t*60)>.68)bar(c,'#f3f9fe36',0,0,W,H)
-        if(particles){
-          for(let i=0;i<this.budget.weather*8;i++) {
-            const y=(t*(storm?530:373)+i*97.18)%(H+34)-17
-            const x=(i*254.7-y*.26+W)%(W+100)-40
-            segment(c,'#e3f8ff55',.85,x,y,x-4,y+17)
+    if (show !== null && show >= 0 && p.cells[show]) {
+      const cell = p.cells[show]
+      const { x, y } = locate(show, v.w, v.h, v.turn)
+      const bad = !!p.blocked && this.ghost < 0
+      const h = height(cell)
+      if (p.preview && geometry[p.preview] && openKinds.has(cell.kind)) {
+        c.save()
+        c.translate(x, y)
+        c.globalAlpha = bad ? 0.46 : 0.77
+        this.art.model(c, { kind: p.preview, orientation: p.orientation }, v.turn)
+        c.restore()
+      }
+      const top = y - Math.max(h, p.preview ? height({ kind: p.preview }) : 0) - 29 + Math.sin(t * 4) * 3
+      const color = bad ? '#ff7357' : '#83ffcf'
+      polygon(c, '#153643', x - 16, top - 7, x + 16, top - 7, x, top + 11)
+      polygon(c, color, x - 12, top - 5, x + 12, top - 5, x, top + 8)
+      segment(c, color, 3, x - 74, y + 2, x, y + 39, x + 74, y + 2)
+    }
+    c.setTransform(D, 0, 0, D, 0, 0)
+    if (p.campus && p.weather !== 'clear') {
+      if (p.weather === 'fog')
+        bar(c, linear(c, 0, 0, 0, H, '#d1e3e692', '#d6e3e517', '#c2d2d53e'), 0, 0, W, H)
+      if (p.weather === 'rain' || p.weather === 'storm') {
+        const storm = p.weather === 'storm'
+        bar(c, storm ? '#172b4950' : '#253c5929', 0, 0, W, H)
+        if (storm && t % 13 > 12.78 && Math.sin(t * 60) > 0.68) bar(c, '#f3f9fe36', 0, 0, W, H)
+        if (particles) {
+          for (let i = 0; i < this.budget.weather * 8; i++) {
+            const y = ((t * (storm ? 530 : 373) + i * 97.18) % (H + 34)) - 17
+            const x = ((i * 254.7 - y * 0.26 + W) % (W + 100)) - 40
+            segment(c, '#e3f8ff55', 0.85, x, y, x - 4, y + 17)
           }
         }
       }
     }
-    if(this.transition){
-      const elapsed=(t-this.transition.at)/.25
-      if(elapsed>=1)this.transition=undefined
-      else{
+    if (this.transition) {
+      const elapsed = (t - this.transition.at) / 0.25
+      if (elapsed >= 1) this.transition = undefined
+      else {
         c.save()
-        c.globalAlpha=1-elapsed
-        c.translate(W*.5,H*.5)
-        c.scale(1-elapsed*.07,1-elapsed*.07)
-        c.rotate(this.transition.dir*elapsed*.12)
-        c.drawImage(this.transition.sheet,-W*.5,-H*.5,W,H)
+        c.globalAlpha = 1 - elapsed
+        c.translate(W * 0.5, H * 0.5)
+        c.scale(1 - elapsed * 0.07, 1 - elapsed * 0.07)
+        c.rotate(this.transition.dir * elapsed * 0.12)
+        c.drawImage(this.transition.sheet, -W * 0.5, -H * 0.5, W, H)
         c.restore()
       }
     }

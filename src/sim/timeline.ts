@@ -204,7 +204,8 @@ function subscriptions(s: GameState, m: Stats) {
   const served = m.tokens ? m.uptime / 100 : 0
   const viral = s.effects.viral ? 2.3 : 1
   const openness = m.live.release?.access === 'open'
-  const adoption = workloads[m.live.specialty ?? 'Language'].reach * (openness ? 1.3 : 1)
+  const headroom=s.campaign?clamp(1-m.users/8e9,0,1):1
+  const adoption = headroom * workloads[m.live.specialty ?? 'Language'].reach * (openness ? 1.3 : 1)
   const trust = 0.7 + s.social.reputation * 0.006
   const competition = s.rivals.reduce((n, r) => n + (r.price ?? 20), 0) / s.rivals.length
   const affordability = clamp((competition / planPrices(s).pro) ** 0.85, 0.15, 2) * (openness ? 0.6 : 1)
@@ -222,7 +223,7 @@ function subscriptions(s: GameState, m: Stats) {
   users.free = update(
     s.tiers.free,
     users.free,
-    market * served + users.free * ((0.004 + 0.003 * quality) * served - 0.0035 * retention - churn) - toPro,
+    market * served + users.free * ((0.004 + 0.003 * quality) * served * headroom - 0.0035 * retention - churn) - toPro,
   )
   users.pro = update(
     s.tiers.pro,
@@ -467,12 +468,23 @@ function advanceDay(s: GameState) {
     dailyDiscovery(s,m)
     dailyCampaign(s,m)
   }
-  // Saturate reach smoothly at world scale. Legacy companies above this
-  // threshold retain their existing audience, with room for churn.
-  for (const tier of ['free','pro','ultra'] as const) {
-    if(before){s.users[tier]=Math.max(before[tier],s.users[tier]);continue}
-    const excess = s.users[tier] - 8_000_000_000
-    if (excess > 0) s.users[tier] -= Math.ceil(excess * .25)
+  // Limit net acquisition across all three plans, including instant launch
+  // and social spikes. Imported audiences above the limit may still migrate
+  // between tiers. Never reduce a protected tier to enforce this cap.
+  const tiers=['free','pro','ultra'] as const
+  if(before)for(const k of tiers)s.users[k]=Math.max(before[k],s.users[k])
+  const total=tiers.reduce((n,k)=>n+s.users[k],0)
+  const ceiling=Math.max(8e9,m.users)
+  if(s.campaign&&total>ceiling){
+    const protectedCount=before?m.users:0
+    const factor=(ceiling-protectedCount)/(total-protectedCount)
+    for(const k of tiers){
+      const floor=before?.[k]??0
+      s.users[k]=floor+Math.floor((s.users[k]-floor)*factor)
+    }
+  }else if(!s.campaign)for(const k of tiers){
+    const excess=s.users[k]-8e9
+    if(excess>0)s.users[k]-=Math.ceil(excess*.25)
   }
   protectSandbox(s)
 }
