@@ -11,3 +11,9 @@ android/
 coverage/
 playwright-report/
 test-results/
+*.p12
+*.aab
+.env*
+signing.env
+__pycache__/
+*.pyc

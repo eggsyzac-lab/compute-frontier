@@ -1,53 +1,57 @@
-// One shared, lazily unlocked context for both the facility and the HUD.
-function serverRoom(ctx: AudioContext, output: AudioNode) {
-  const room = ctx.createGain()
-  room.gain.value = 0.85
-  room.connect(output)
-
-  // Overlapping mains harmonics with a slow beat from the second fan motor.
-  for (const [hz, level] of [[60, 0.024], [120, 0.014], [121.3, 0.006], [180, 0.004]]) {
-    const motor = ctx.createOscillator()
-    const volume = ctx.createGain()
-    motor.frequency.value = hz
-    volume.gain.value = level
-    motor.connect(volume).connect(room)
-    motor.start()
-  }
-
-  // A filtered, looping noise source avoids generating samples on the UI thread.
-  const noise = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate)
-  const samples = noise.getChannelData(0)
-  for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1
-  const fan = ctx.createBufferSource()
-  fan.buffer = noise
-  fan.loop = true
-  const vent = ctx.createBiquadFilter()
-  vent.type = 'bandpass'
-  vent.frequency.value = 570
-  vent.Q.value = 0.85
-  const airflow = ctx.createGain()
-  airflow.gain.value = 0.069
-  fan.connect(vent).connect(airflow).connect(room)
-  fan.start()
-
-  const drift = ctx.createOscillator()
-  drift.frequency.value = 0.092
-  const sweep = ctx.createGain()
-  sweep.gain.value = 75
-  drift.connect(sweep).connect(vent.frequency)
-  drift.start()
-}
+import type { GameState, Stats } from './sim/types'
+import { Engine } from './sound/engine'
+import { Player } from './sound/player'
+import { loadMix, mixerKey, parseMix, type Mix, type Mood, type Status } from './sound/score'
+import { moodFor, scene, type Weather, type Focus, type Scene } from './sound/scene'
 
 class Sound {
-  private ctx?: AudioContext
-  private master?: GainNode
-  private enabled = false
+  private engine?: Engine
+  private player?: Player
   private hidden = false
-  private voices = new Map<OscillatorNode, GainNode>()
+  private state: Status = { enabled: false, mix: loadMix(), title: '', mood: 'calm', issue: '' }
+  private sky: Weather = 'clear'
+  private listeners = new Set<() => void>()
+  private last?: Scene
   private suspendTimer?: number
+  private holdTimer?: number
+  private hold?: Mood
+  private alertAt = -60
+  private workAt = -60
+
+  subscribe = (listener: () => void) => {
+    this.listeners.add(listener)
+    return () => {
+      this.listeners.delete(listener)
+    }
+  }
+  status = () => this.state
+
+  private report = (title: string, mood: Mood, issue: string) => {
+    this.update({ title, mood, issue })
+  }
+
+  private update(value: Partial<Status>) {
+    this.state = { ...this.state, ...value }
+    this.listeners.forEach((l) => l())
+  }
+
+  configure(change: Partial<Mix>) {
+    const mix = parseMix({ ...this.state.mix, ...change })
+    try {
+      localStorage.setItem(mixerKey, JSON.stringify(mix))
+    } catch {
+      /* Private browsing. */
+    }
+    this.update({ mix })
+    this.engine?.volume(mix)
+    this.arrange(change.preset !== undefined)
+    this.player?.setActive(this.audible && mix.music > 0)
+  }
+
+  next = () => this.player?.next()
 
   enable(value: boolean) {
-    this.enabled = value
+    this.update({ enabled: value })
     this.sync()
   }
 
@@ -57,107 +61,153 @@ class Sound {
     this.sync()
   }
 
-  // A saved audio preference may be restored before the first user gesture.
+  private get audible() {
+    return this.state.enabled && !this.hidden
+  }
+  private get fx() {
+    return this.audible ? this.engine : undefined
+  }
+
+  // Some WebViews restore the preference before audio is allowed to play.
   private unlock = () => {
-    if (this.enabled && !this.hidden && this.ctx?.state !== 'running') this.sync()
+    if (!this.audible) return
+    if (this.engine?.ctx.state !== 'running') this.sync()
+    this.player?.gesture()
   }
 
   private sync() {
     if (typeof window === 'undefined' || !window.AudioContext) return
     window.clearTimeout(this.suspendTimer)
-    if (!this.enabled || this.hidden) {
-      window.removeEventListener('pointerdown', this.unlock, true)
-      window.removeEventListener('pointerup', this.unlock, true)
-      window.removeEventListener('keydown', this.unlock, true)
-      const ctx = this.ctx
-      if (!ctx || !this.master) return
-      const gain = this.master.gain
-      gain.cancelScheduledValues(ctx.currentTime)
-      gain.setTargetAtTime(0, ctx.currentTime, 0.006)
-      this.clearVoices()
-      const suspend = () => { void ctx.suspend().catch(() => {}) }
+    for (const event of ['pointerdown', 'pointerup', 'keydown']) {
+      if (this.audible) window.addEventListener(event, this.unlock, true)
+      else window.removeEventListener(event, this.unlock, true)
+    }
+    if (!this.audible) {
+      this.player?.setActive(false)
+      this.engine?.mute(true)
+      const ctx = this.engine?.ctx
+      if (!ctx) return
+      const suspend = () => {
+        void ctx.suspend().catch(() => {})
+      }
       if (this.hidden) suspend()
       else this.suspendTimer = window.setTimeout(suspend, 45)
       return
     }
-    window.addEventListener('pointerdown', this.unlock, true)
-    window.addEventListener('pointerup', this.unlock, true)
-    window.addEventListener('keydown', this.unlock, true)
     try {
-      if (!this.ctx || this.ctx.state === 'closed') {
-        this.clearVoices()
+      if (!this.engine || this.engine.ctx.state === 'closed') {
+        this.player?.setActive(false)
         const ctx = new AudioContext({ latencyHint: 'interactive' })
-        const master = ctx.createGain()
-        master.gain.value = 0
-        master.connect(ctx.destination)
-        try { serverRoom(ctx, master) }
-        catch {
+        try {
+          this.engine = new Engine(ctx)
+        } catch {
           void ctx.close().catch(() => {})
           return
         }
-        this.master = master
-        this.ctx = ctx
+        this.player = new Player(ctx, this.engine.music, this.report)
+        this.alertAt = this.workAt = -60
       }
-      const ctx = this.ctx
-      this.master!.gain.cancelScheduledValues(ctx.currentTime)
-      this.master!.gain.setTargetAtTime(1, ctx.currentTime, 0.035)
-      // A later gesture can retry if the browser's autoplay policy blocks this.
-      void ctx.resume().catch(() => {})
+      void this.engine.ctx.resume().catch(() => {})
+      this.engine.volume(this.state.mix)
+      this.engine.mute(false)
+      this.ambience()
+      this.arrange()
+      this.player?.setActive(this.state.mix.music > 0)
     } catch {
-      // Device audio can be unavailable. Gameplay and saves remain usable.
+      /* Audio hardware unavailable. Gameplay and saves remain usable. */
     }
   }
 
-  private clearVoices() {
-    // Suspending a context can delay onended indefinitely on Android.
-    for (const [voice, envelope] of this.voices) {
-      voice.onended = null
-      try { voice.stop() } catch { /* Already stopped or interrupted. */ }
-      voice.disconnect()
-      envelope.disconnect()
-    }
-    this.voices.clear()
+  private ambience() {
+    this.fx?.apply(this.last, this.last?.exterior ? this.sky : (this.last?.weather ?? 'clear'))
   }
 
-  private tone(hz: number, delay: number, duration: number, peak: number,
-               wave: OscillatorType = 'sine', endHz = hz) {
-    const ctx = this.ctx
-    if (!this.enabled || this.hidden || ctx?.state !== 'running' || !this.master) return
-    if (this.voices.size >= 24) return
-    const start = ctx.currentTime + delay
-    const voice = ctx.createOscillator()
-    const envelope = ctx.createGain()
-    voice.type = wave
-    voice.frequency.setValueAtTime(hz, start)
-    voice.frequency.exponentialRampToValueAtTime(endHz, start + duration)
-    envelope.gain.setValueAtTime(0, start)
-    envelope.gain.linearRampToValueAtTime(peak, start + 0.004)
-    envelope.gain.exponentialRampToValueAtTime(0.0001, start + duration)
-    voice.connect(envelope).connect(this.master)
-    this.voices.set(voice, envelope)
-    voice.onended = () => {
-      voice.disconnect()
-      envelope.disconnect()
-      this.voices.delete(voice)
+  private arrange(immediate = false) {
+    const choice = this.state.mix.preset
+    this.player?.mood(choice === 'auto' ? moodFor(this.last, this.hold) : choice, immediate)
+  }
+
+  // Real time prevents acceleration at 5× and keeps the score stable across rapid gestures.
+  private accent(mood: Mood) {
+    this.hold = mood
+    window.clearTimeout(this.holdTimer)
+    this.holdTimer = window.setTimeout(() => {
+      this.hold = undefined
+      this.arrange()
+    }, 52000)
+  }
+
+  observe(s: GameState, m: Stats, context: string) {
+    const before = this.last
+    const current = (this.last = scene(s, m, context))
+    const engine = this.fx
+    if (!engine) return
+    const t = engine.ctx.currentTime
+    this.ambience()
+    if (
+      before &&
+      current.label === before.label &&
+      current.day >= before.day &&
+      current.day <= before.day + 1
+    ) {
+      if (current.discoveries > before.discoveries) {
+        this.accent('lab')
+        engine.signal('breakthrough')
+      } else if (!before.alarm && current.alarm && this.canAlert()) {
+        engine.signal('alarm')
+      } else if (current.contracts > before.contracts) {
+        engine.signal('contract')
+      } else if (current.construction > before.construction && t > this.workAt + 1.9) {
+        this.workAt = t
+        this.accent('build')
+        engine.focus('tool', 0.32)
+      } else if (current.staff > before.staff) {
+        engine.focus('crew', -0.36)
+      }
     }
-    voice.start(start)
-    voice.stop(start + duration)
+    this.arrange()
+  }
+
+  // Use when returning to the title screen so the last company's storm or alarm clears.
+  home() {
+    this.last = undefined
+    this.sky = 'clear'
+    this.hold = undefined
+    if (typeof window !== 'undefined') window.clearTimeout(this.holdTimer)
+    this.ambience()
+    this.arrange()
+  }
+
+  weather(value: Weather) {
+    if (this.sky === value) return
+    this.sky = value
+    this.ambience()
+  }
+
+  focus(kind: Focus, pan = 0) {
+    this.fx?.focus(kind, pan)
   }
 
   click() {
-    this.tone(920, 0, 0.065, 0.045, 'triangle', 360)
+    this.fx?.click()
+  }
+
+  private canAlert() {
+    const t = this.fx?.ctx.currentTime
+    if (t === undefined || t < this.alertAt + 3) return false
+    this.alertAt = t
+    return true
   }
 
   alert() {
-    this.tone(880, 0, 0.24, 0.075, 'triangle')
-    this.tone(659.25, 0.14, 0.36, 0.08, 'triangle')
+    if (this.canAlert()) this.fx?.signal('event')
   }
 
   milestone() {
-    for (const [i, hz] of [392, 493.88, 587.33, 783.99, 987.77].entries()) {
-      this.tone(hz, i * 0.105, 0.72, 0.066, 'triangle')
-      this.tone(hz * 2, i * 0.105, 0.36, 0.018)
-    }
+    if (!this.fx) return
+    this.accent('lab')
+    this.arrange()
+    this.fx.signal('milestone')
   }
 }
 

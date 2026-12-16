@@ -35,3 +35,6 @@ The offline exchange, regional markets, lending, logistics, share issues and twe
 
 ## Phase 7 • Corporate progression
 Nine stages add capabilities, from idle capacity routing to preventive maintenance. The career book tracks weekly cash, milestones and challenge goals. Game-wide storage and scenario tests passed, including a synthetic 18M-user migration. The default Classic construction policy is review until the player opts in.
+
+## Phase 8 • District and soundtrack
+Four directional orthographic sprite atlases, low and high detail, regional backdrops, day and night, animated machinery, people and infrastructure. Nine geometry tests and four-view touch checks passed. All 13 original music cues decoded in Chromium. Web Audio uses a capped effects pool, with independent music, environmental, effects and UI controls. The renderer uses baked shading and composited effects. It does not run a real-time PBR engine.

@@ -1,0 +1,437 @@
+.wk {
+  --wk-edge: #294455;
+  --wk-panel: #0d1e2b;
+  --wk-dark: #07141f;
+  --wk-ice: #80d9f6;
+  --wk-note: #a4b9ca;
+  --wk-bright: #67ecc2;
+  --wk-touch: clamp(37px, 6.3vh, 47px);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(215px, 29vw, 343px);
+  font-size: clamp(12px, 1.34vw, 15px);
+  line-height: 1.35;
+  color: #edf6fb;
+  background: #0b161e;
+  font-variant-numeric: tabular-nums;
+}
+.wk[data-closed='true'] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.wk-stage,
+.wk-tools {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+.wk-scene {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  isolation: isolate;
+}
+.wk-tools {
+  background: linear-gradient(150deg, #11283a, var(--wk-panel) 55%);
+  border-left: 1px solid var(--wk-edge);
+}
+.wk-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-width: thin;
+  padding: clamp(10px, 1.32vw, 18px);
+  padding-bottom: 26px;
+}
+.wk-body button,
+.wk-bar button,
+.wk-tools nav button,
+.wk-pin {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.45em;
+  background: #1c3446;
+  color: #e4f4ff;
+  border: 1px solid #2a485d;
+  border-radius: 8px;
+  min-width: 0;
+  min-height: var(--wk-touch);
+  padding: 0.38em 0.54em;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+.wk select,
+.wk-body input:not([type='checkbox']) {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--wk-touch);
+  padding: 0.5em;
+  border-radius: 7px;
+  border: 1px solid #325064;
+  color: #f1f7f9;
+  background: #091927;
+  font-size: 1em;
+  font-weight: 600;
+}
+.wk select[data-on='true'] {
+  border-color: var(--wk-bright);
+  color: var(--wk-bright);
+}
+.wk-tools nav {
+  display: flex;
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--wk-edge);
+  background: #0b1825;
+}
+.wk-tools nav button {
+  flex: 1;
+  position: relative;
+  flex-direction: column;
+  min-height: clamp(44px, 8vh, 65px);
+  gap: 0.3em;
+  padding: 4px 0;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  color: #99afc3;
+  font-size: 0.9em;
+  font-weight: 600;
+}
+.wk-tools nav button[data-on='true'] {
+  background: linear-gradient(transparent, #174038);
+  box-shadow: inset 0 -2px var(--wk-bright);
+  color: var(--wk-bright);
+}
+.wk-tools nav i {
+  position: absolute;
+  top: 5px;
+  right: 8px;
+  width: 7px;
+  height: 7px;
+  border-radius: 8px;
+  background: #fbaf63;
+}
+.wk-bar {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(80px, 1.45fr) minmax(72px, 1fr) minmax(72px, 1fr) auto auto;
+  gap: 5px;
+  padding: 5px 7px;
+  background: #0d1e2b;
+  border-bottom: 1px solid var(--wk-edge);
+}
+.wk-bar select {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.wk-bar button,
+.wk-body .wk-icon {
+  width: var(--wk-touch);
+  flex-shrink: 0;
+  padding: 0;
+}
+.wk svg:not(.wk-scene svg),
+.wk-read svg,
+.wk-pin svg {
+  width: 1.42em;
+  height: 1.42em;
+  stroke-width: 1.9;
+  flex-shrink: 0;
+}
+.wk-tools nav svg {
+  width: 1.6em;
+  height: 1.6em;
+}
+.wk-bar button:disabled,
+.wk-body button:disabled {
+  opacity: 0.43;
+  filter: saturate(0.4);
+}
+.wk-read {
+  position: absolute;
+  z-index: 3;
+  top: 11px;
+  right: 11px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+  pointer-events: none;
+  max-width: 40%;
+}
+.wk-read div,
+.wk-read small,
+.wk-pin {
+  display: flex;
+  align-items: center;
+  gap: 0.48em;
+  background: #081521e8;
+  box-shadow: 0 3px 8px #02121b2d;
+  font-size: 0.98em;
+  white-space: nowrap;
+  font-weight: 650;
+  padding: 0.53em 0.8em;
+  border-radius: 8px;
+  border: 1px solid #8bb4da56;
+}
+.wk-read span {
+  width: 1px;
+  height: 1.1em;
+  background: #ffffff44;
+  margin: 0 0.2em;
+}
+.wk-read svg:first-child {
+  color: #ffb678;
+}
+.wk-read svg:last-child {
+  color: #91deff;
+}
+.wk-read small {
+  white-space: normal;
+  line-height: 1.3;
+  font-weight: 510;
+  font-size: 0.93em;
+}
+.wk-pin {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 3;
+  color: #ffc798;
+  border-color: #f6b27599;
+}
+.wk-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.66em;
+}
+.wk-stack > * {
+  flex-shrink: 0;
+}
+.wk-title,
+.wk-line,
+.wk-event {
+  display: flex;
+  gap: 0.55em;
+  align-items: center;
+  justify-content: space-between;
+}
+.wk-title h3 {
+  font:
+    700 1.2em/1.14 Space,
+    Inter,
+    sans-serif;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.wk-title > b {
+  font-weight: 600;
+  color: var(--wk-bright);
+  white-space: nowrap;
+  font-size: 0.96em;
+}
+.wk-tools h4 {
+  font-weight: 720;
+  font-size: 0.86em;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--wk-ice);
+  margin: 0.5em 0 0.14em;
+}
+.wk-body p,
+.wk-line span,
+.wk-body label {
+  color: var(--wk-note);
+  font-size: 0.97em;
+  line-height: 1.4;
+}
+.wk-line b {
+  font-weight: 640;
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+.wk-line {
+  border-bottom: 1px solid #2844568c;
+  padding-bottom: 0.5em;
+}
+.wk-title > svg,
+.wk-option > svg,
+.wk-plan button > svg:first-child {
+  color: var(--wk-ice);
+}
+.wk-body .wk-go {
+  color: #042e27;
+  border-color: #79efd3;
+  background: var(--wk-bright);
+  font-size: 1.02em;
+  min-height: calc(var(--wk-touch) + 3px);
+  font-weight: 760;
+}
+.wk-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.wk-pair button {
+  font-size: 0.95em;
+  padding: 0.35em;
+  gap: 0.35em;
+}
+.wk-pair .wk-option {
+  justify-content: flex-start;
+  text-align: left;
+  min-height: calc(var(--wk-touch) + 7px);
+  line-height: 1.15;
+  padding: 0.58em 0.42em;
+}
+.wk-option small,
+.wk-plan small {
+  display: block;
+  font-size: 0.92em;
+  font-weight: 520;
+  color: #a0bfd3;
+  margin-top: 0.2em;
+}
+.wk-plan {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 5px;
+}
+.wk-plan button:first-child {
+  justify-content: flex-start;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.wk-plan button:last-child {
+  min-width: var(--wk-touch);
+}
+.wk-grip {
+  touch-action: none;
+  cursor: grab;
+}
+.wk-grip:active {
+  cursor: grabbing;
+}
+.wk-body .wk-alert {
+  display: flex;
+  flex-direction: column;
+  gap: 0.52em;
+  background: #53331c5e;
+  border: 1px solid #b37948;
+  border-radius: 9px;
+  padding: 0.72em;
+}
+.wk-alert strong,
+.wk-warn,
+.wk-check,
+.wk-segments {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+}
+.wk-alert strong,
+.wk-body p.wk-warn {
+  color: #ffc793;
+}
+.wk-event {
+  align-items: flex-start;
+  font-size: 0.93em;
+}
+.wk-event b {
+  font-weight: 600;
+  color: var(--wk-ice);
+}
+.wk-event p {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.wk-body .wk-success {
+  color: var(--wk-bright);
+  font-weight: 600;
+}
+.wk-body progress {
+  width: 100%;
+  height: 6px;
+  accent-color: var(--wk-bright);
+}
+.wk-segments {
+  gap: 3px;
+}
+.wk-segments button {
+  flex: 1;
+  font-size: 0.94em;
+  padding: 0.3em;
+}
+.wk-segments button[data-on='true'] {
+  color: var(--wk-bright);
+  border-color: #3c907d;
+  background: #153938;
+}
+.wk-body .wk-check {
+  min-height: var(--wk-touch);
+  color: #e9f8ff;
+}
+.wk-check input {
+  accent-color: var(--wk-bright);
+  width: 18px;
+  height: 18px;
+}
+.wk-body label input:not([type='checkbox']) {
+  margin-top: 0.35em;
+}
+@media (max-width: 740px) {
+  .wk {
+    grid-template-columns: minmax(0, 1fr) 202px;
+    font-size: 11.7px;
+    --wk-touch: 36px;
+  }
+  .wk-bar {
+    gap: 3px;
+    padding: 4px;
+  }
+  .wk-bar select {
+    padding: 0.34em;
+    font-size: 0.98em;
+  }
+  .wk-body {
+    padding: 8px;
+    padding-bottom: 20px;
+  }
+  .wk-read {
+    right: 6px;
+    top: 8px;
+  }
+  .wk-read div {
+    gap: 0.25em;
+    padding: 0.55em;
+  }
+  .wk-pair .wk-option {
+    font-size: 0.93em;
+  }
+  .wk-stack {
+    gap: 0.55em;
+  }
+}
+@media (max-width: 560px) {
+  .wk {
+    grid-template-columns: minmax(0, 1fr) 185px;
+  }
+  .wk-bar {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) auto auto;
+  }
+  .wk-read {
+    top: auto;
+    bottom: 7px;
+  }
+  .wk-pin {
+    top: 8px;
+    bottom: auto;
+  }
+}

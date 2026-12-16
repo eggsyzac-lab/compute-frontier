@@ -3,6 +3,8 @@ export type RenderSettings = {
   fps?: 30|60
   battery?: boolean
   forceCanvas?: boolean
+  scale?:number
+  noParticles?:boolean
 }
 
 // Cap the actual backing buffer, including on 3-4× density Android screens and tablets.
@@ -17,9 +19,9 @@ const profiles = {
 export function renderBudget(settings:RenderSettings){
   const quality=settings.battery||settings.forceCanvas?'low':settings.quality??'medium'
   const fps=settings.battery||settings.forceCanvas?30:settings.fps??60
-  return {...profiles[quality],quality,fps}
+  return {...profiles[quality],quality,fps,particles:settings.noParticles?0:profiles[quality].particles,scale:settings.scale??1}
 }
 
 export function pixelRatio(budget:ReturnType<typeof renderBudget>,w:number,h:number,density:number) {
-  return Math.min(budget.ratio,density||1,Math.sqrt(budget.pixels/Math.max(w*h,1)),4096/Math.max(1,w,h))
+  return budget.scale*Math.min(budget.ratio,density||1,Math.sqrt(budget.pixels/Math.max(w*h,1)),4096/Math.max(1,w,h))
 }
