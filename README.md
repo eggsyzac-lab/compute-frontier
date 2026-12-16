@@ -1,16 +1,53 @@
 # Compute Frontier: AI Lab Tycoon
 
-**v2.1 · Stability and Marketing Update** is a free single-player tycoon game in fullscreen landscape. Grow an AI company, launch models and manage a marketing team across six fictional social platforms. All money, customers, rival labs and social accounts are simulated. The game runs offline with no purchases or account required. Optional online text chat is described below.
+**Made by DETECH × Codex GPT 6.3 Astra**
 
-## Install on your phone and keep your v2.0 company
+[![Compute Frontier at sunset. Your first AI lab starts with $2,500 and a bedroom.](docs/screenshots/cover.png)](https://compute-frontier.eggsyzac85545.chatgpt.site/)
+
+**[Play in your browser](https://compute-frontier.eggsyzac85545.chatgpt.site/play/)** · **[Download for Android · 6.59 MB](https://compute-frontier.eggsyzac85545.chatgpt.site/Compute-Frontier-v2.1.0.apk)** · [Get the story poster](https://compute-frontier.eggsyzac85545.chatgpt.site/story.png)
+
+You have $2,500. Your first GPU rig costs $1,200. How much can you spend training your first model before you need a paying customer?
+
+Pick **Founder challenge** to start in a bedroom, name your company and see how far you can take it. Hire your first researcher. Decide how much compute to spend on tomorrow’s model while people are still using today’s. Win subscribers, keep your servers cool and take on rival labs for the top spot on the leaderboard.
+
+**Free single-player game.** The Android edition runs offline, with no purchases or sign-in. The browser game needs a connection to load. Play in landscape on a phone. Training, social networks and financial results are simulated. Optional online text chat uses your own provider.
+
+## Inside the game
+
+![An AI lab training a 1.8T model while serving customers](docs/screenshots/training.png)
+
+*An established company training Aurora. Every new company starts paused on day one.*
+
+<details>
+<summary><strong>See the marketing studio and a creator’s post</strong></summary>
+
+![Marketing staff at work in their studio](docs/screenshots/office.png)
+
+Launch a campaign with the marketing team, then see what users make with your model in the social feed.
+
+![A creator posts an animated sunset on the simulated Loop network](docs/screenshots/loop.png)
+
+</details>
+
+## Challenge a friend
+
+Choose **Founder challenge**, start your clocks and compare the game day when you land your first paying customer. [Share the game](https://compute-frontier.eggsyzac85545.chatgpt.site/) or [download the poster with its QR code](https://compute-frontier.eggsyzac85545.chatgpt.site/story.png). Share a screenshot of your lab and keep your save code private.
+
+## Install on Android
+
+Download the [v2.1.0 APK](https://compute-frontier.eggsyzac85545.chatgpt.site/Compute-Frontier-v2.1.0.apk) on Android 8 or later and open it in Downloads. This APK is a debug-signed build distributed outside Google Play. Only allow installation from a source you trust. You can switch off that permission after installing.
+
+The browser and app use separate storage. To move a v2.1 company, pause and use **Settings → Export backup file**, then **Load game → Import save → Choose file** on the other device. Check the company name and day before confirming.
+
+
+## Bring your v2.0 company along
 
 **Keep Compute Frontier 2 installed and keep its app data.** The v2.0 GitHub release used a temporary debug signing key. Android cannot update that installation with a differently signed APK. Compute Frontier 2.1 has a new app ID and runs alongside v2.0. Each app has private storage. V2.1 cannot read the older app's data directly.
 
-1. Sign in to GitHub with access to this private repository. Open the [v2.1.0 release](https://github.com/eggsyzac-lab/compute-frontier/releases/tag/v2.1.0) in your phone browser.
-2. Expand **Assets**, download **app-debug.apk** and open it in Downloads. If Android asks for permission to install from your browser or file manager, allow it only for a build you trust. You can turn this permission off again after installation.
-3. Open **Compute Frontier 2** (your old app). Load your company, immediately pause, then tap **Settings → Copy save**. If you see a text box instead, long-press, select the whole code and copy it. Keep a private copy in a note. A save code contains your game data.
-4. Open **Compute Frontier 2.1**. Tap **Bring my v2.0 company** or **Load game → Import save**. Paste the entire code. Check the name, day, model count and cash, then tap **Import company**. The imported company opens paused. You can also import v1 save codes.
-5. Check the lab and model library. Choose **Company → Save & return to menu**, then **Continue** to verify the company reopens. Repeat for each slot you want to transfer. Each copy progresses separately.
+1. Install [v2.1.0](https://compute-frontier.eggsyzac85545.chatgpt.site/Compute-Frontier-v2.1.0.apk) alongside v2.0. Keep the old app installed.
+2. Open **Compute Frontier 2** (your old app). Load your company, immediately pause, then tap **Settings → Copy save**. If you see a text box instead, long-press, select the whole code and copy it. Keep a private copy in a note. A save code contains your game data.
+3. Open **Compute Frontier 2.1**. Tap **Bring my v2.0 company** or **Load game → Import save**. Long-press the empty box and choose Android’s **Paste**. A keyboard clipboard suggestion can cut the text short. Check the name, day, model count and cash, then tap **Import company**. The imported company opens paused. You can also import v1 save codes.
+4. Check the lab and model library. Choose **Company → Save & return to menu**, then **Continue** to verify the company reopens. Repeat for each slot you want to transfer. Each copy progresses separately.
 
 New players can skip the transfer and choose **New game**. If your old company cannot open long enough to copy, leave its app and data intact. V2.1 can import an existing code or JSON backup, but cannot recover a deleted v2.0 app's private storage.
 
@@ -53,7 +90,7 @@ Open **Company → Departments**. Assign an eligible specialist as manager. Each
 | Research | Stabilize learning rate and purchase efficiency upgrades |
 | Infrastructure | Repair faults and service worn equipment |
 
-**Promotions** raises staff rank and pay. **CEO reports** retains the last eight weekly summaries and shows revenue, staffing, uptime and concerns.
+Promotions raise staff rank and pay. CEO reports show the last eight weekly summaries, including revenue, staffing, uptime and concerns.
 
 ## Build and download from GitHub Actions by phone
 
