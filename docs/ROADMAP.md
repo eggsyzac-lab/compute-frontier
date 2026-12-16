@@ -29,3 +29,6 @@ The integrated simulation data model is one change because orders, facility hard
 
 ## Phase 5 • Economy
 The offline exchange, regional markets, lending, logistics, share issues and twelve competing labs share the same balance sheet and tender history. Nine market tests passed, including an acquired rival save round-trip and a 30-year market run. Price and regional data are fictional.
+
+## Phase 6 • Discovery
+108 projects, 108 decision variants, ten departments, patents, licensing and research budgets. Ten tests passed covering branches, choices, sandbox and saves. Benchmarks, launches and simulated social posts support scientific and robotics specializations. Employee cohorts supplement individual hires.
