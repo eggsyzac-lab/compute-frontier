@@ -41,13 +41,19 @@ jobs:
           sudo chgrp "$(id -gn)" /dev/kvm
           sudo chmod g+rw /dev/kvm
           emulator -accel-check
-          echo no | avdmanager create avd -n frontier -k 'system-images;android-34;default;x86_64'
-          emulator -avd frontier -no-window -no-audio -no-snapshot -no-boot-anim \
-            -accel on -memory 2048 -cores 2 -gpu swiftshader_indirect -skin 392x844 \
-            -camera-back none -camera-front none > checks/boot.log 2>&1 &
-          trap 'adb emu kill || true' EXIT
-          timeout 180 adb wait-for-device
-          timeout 180 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
+          echo no | avdmanager create avd -n frontier -k 'system-images;android-34;default;x86_64' -d pixel_4
+          adb start-server
+          emulator -avd frontier -port 5554 -no-window -noaudio -no-snapshot -no-boot-anim \
+            -accel on -memory 2048 -cores 2 -gpu swiftshader -feature -Vulkan \
+            -camera-back none -camera-front none -no-metrics > checks/boot.log 2>&1 &
+          emulator_pid=$!
+          trap 'tail -40 checks/boot.log; timeout 5 adb emu kill || true' EXIT
+          for _ in {1..90}; do
+            kill -0 "$emulator_pid"
+            if timeout 4 adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; then break; fi
+            sleep 2
+          done
+          adb shell getprop sys.boot_completed | grep -q 1
           adb shell wm size 392x844
           adb shell wm density 160
           adb shell settings put secure immersive_mode_confirmations confirmed
@@ -70,9 +76,15 @@ jobs:
           adb logcat -d -b crash > checks/crash.log
           adb logcat -d -s AndroidRuntime:E chromium:E ActivityManager:E > checks/errors.log
           adb shell pidof "$app"
+          wc -c checks/*.png
+          tail -10 checks/errors.log
           test "$(wc -c <checks/title.png)" -gt 100000
           test "$(wc -c <checks/transfer.png)" -gt 25000
-          ! cmp -s checks/title.png checks/transfer.png
+          if cmp -s checks/title.png checks/transfer.png; then exit 1; fi
+          if test -s checks/transfer.xml; then
+            grep -oE 'text="[^"]+"' checks/transfer.xml | cut -c1-100 || true
+            grep -q 'Import a save\|Import company\|Save code' checks/transfer.xml
+          fi
           if grep -Eq 'FATAL EXCEPTION|Renderer process .* crash detected|Fatal signal' checks/*.log; then
             echo 'Android reported a crash during startup'
             exit 1
