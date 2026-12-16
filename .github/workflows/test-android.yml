@@ -84,7 +84,16 @@ jobs:
           adb shell settings get global airplane_mode_on | grep -q 1
           adb shell pm path "$app" | tee checks/install.txt
           apkpath=$(sed -n '1s/^package://p' checks/install.txt | tr -d '\r')
-          adb shell du -k "$(dirname "$apkpath")" >> checks/install.txt
+          # A release installation can contain an ART directory unreadable by
+          # the shell. Measure the installed APK itself on every build.
+          adb shell du -k "$apkpath" >> checks/install.txt
+          if adb shell du -sk "$(dirname "$apkpath")" > checks/package-dir.txt; then
+            cat checks/package-dir.txt >> checks/install.txt
+          else
+            echo "Full package directory unavailable to Android shell" >> checks/install.txt
+          fi
+          adb shell sha256sum "$apkpath" | tee checks/on-device.sha256
+          grep -F "$(sha256sum app-debug.apk | cut -d' ' -f1)" checks/on-device.sha256
           adb logcat -c
           adb shell am start -W -n "$app/com.computefrontier.tycoon.advanced.MainActivity" | tee checks/startup.txt
           original_pid=$(adb shell pidof "$app" | tr -d '\r')
