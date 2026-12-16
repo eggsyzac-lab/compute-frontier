@@ -121,3 +121,7 @@ If upgrading a local v1 or v2.0 checkout, move any existing generated Android pr
 For browser development, use `npm run dev`. Vitest covers save transfer, career progression, model training, hardware failures, staff, rivals, social networks, media, the Playground, pathfinding and business decisions. The app stores a versioned snapshot in localStorage and Capacitor Preferences and restores the newest valid copy.
 
 The offline world map uses simplified [Natural Earth](https://www.naturalearthdata.com/) public-domain land outlines. Inter and Space Grotesk are bundled through Fontsource under the SIL Open Font License. License texts are included in `public/licenses`.
+
+### Verify startup on an Android 14 emulator
+
+In **Actions → Test Android installation → Run workflow**, enter the numeric run ID from a successful **Build Android APK** run. It is the number after `/actions/runs/` in the run URL. The check installs that run's APK on a fresh Android 14 emulator, opens the company transfer screen and saves both screenshots and device logs in **android-install-checks** for seven days. The emulator has no access to your phone's data.

@@ -5,7 +5,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.WebView;
 import android.webkit.RenderProcessGoneDetail;
-import android.os.SystemClock;
+import android.view.MotionEvent;
 import com.getcapacitor.WebViewListener;
 
 import androidx.core.splashscreen.SplashScreen;
@@ -16,7 +16,16 @@ import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
-    private static long lastRestart = -30000;
+    // Recreate at most once before the next user interaction, even if a
+    // low-memory phone takes a long time to start the WebView.
+    private static boolean recovering;
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent event) {
+        if (event.getActionMasked() == MotionEvent.ACTION_DOWN) recovering = false;
+        return super.dispatchTouchEvent(event);
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         SplashScreen.installSplashScreen(this);
@@ -30,9 +39,8 @@ public class MainActivity extends BridgeActivity {
                     ((ViewGroup) view.getParent()).removeView(view);
                 }
                 if (!isFinishing() && !isDestroyed()) {
-                    long now = SystemClock.elapsedRealtime();
-                    if (now - lastRestart > 15000) {
-                        lastRestart = now;
+                    if (!recovering) {
+                        recovering = true;
                         recreate();
                     } else {
                         finish();

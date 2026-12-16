@@ -1,0 +1,86 @@
+name: Test Android installation
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_run:
+        description: 'Run ID of a completed Build Android APK workflow from this repository'
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  phone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: compute-frontier-android
+          run-id: ${{ inputs.build_run }}
+          github-token: ${{ github.token }}
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools emulator system-images;android-34;default;x86_64'
+
+      - name: Install, launch and open company transfer on Android 14
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p checks
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          sudo chgrp "$(id -gn)" /dev/kvm
+          sudo chmod g+rw /dev/kvm
+          emulator -accel-check
+          echo no | avdmanager create avd -n frontier -k 'system-images;android-34;default;x86_64'
+          emulator -avd frontier -no-window -no-audio -no-snapshot -no-boot-anim \
+            -accel on -memory 2048 -cores 2 -gpu swiftshader_indirect -skin 392x844 \
+            -camera-back none -camera-front none > checks/boot.log 2>&1 &
+          trap 'adb emu kill || true' EXIT
+          timeout 180 adb wait-for-device
+          timeout 180 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
+          adb shell wm size 392x844
+          adb shell wm density 160
+          adb shell settings put secure immersive_mode_confirmations confirmed
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
+          adb install app-debug.apk
+          app=com.computefrontier.tycoon.studio
+          adb logcat -c
+          adb shell am start -W -n "$app/.MainActivity"
+          sleep 12
+          adb exec-out screencap -p > checks/title.png
+          adb shell input tap 708 348
+          sleep 4
+          adb exec-out screencap -p > checks/transfer.png
+          adb shell uiautomator dump /sdcard/transfer.xml || true
+          adb pull /sdcard/transfer.xml checks/transfer.xml || true
+          adb logcat -d -b crash > checks/crash.log
+          adb logcat -d -s AndroidRuntime:E chromium:E ActivityManager:E > checks/errors.log
+          adb shell pidof "$app"
+          test "$(wc -c <checks/title.png)" -gt 100000
+          test "$(wc -c <checks/transfer.png)" -gt 25000
+          ! cmp -s checks/title.png checks/transfer.png
+          if grep -Eq 'FATAL EXCEPTION|Renderer process .* crash detected|Fatal signal' checks/*.log; then
+            echo 'Android reported a crash during startup'
+            exit 1
+          fi
+
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: android-install-checks
+          path: checks/
+          retention-days: 7
