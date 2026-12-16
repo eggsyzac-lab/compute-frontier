@@ -1,145 +1,31 @@
-name: Build Android APK
-
+name: Publish verified signed Android 4.0
 on:
   push:
-  workflow_dispatch:
-
+    branches:
+      - distribution/v4.0.0
 permissions:
-  contents: read
-
+  contents: write
 jobs:
-  build:
-    name: Android 14 debug APK
+  signed:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-
-      - uses: actions/setup-node@v6
-        with:
-          node-version: '22'
-          cache: npm
-
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - uses: android-actions/setup-android@v4
-        with:
-          cmdline-tools-version: '11076708'
-          packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
-
-      - name: Build offline game
+      - name: Verify pre-signed packages against the owner's hashes
         run: |
-          npm ci
-          npm test
-          npm run build
-
-      - name: Generate and sync Android
-        run: |
-          if [ ! -d android ]; then
-            npx cap add android
-          fi
-          npx cap sync android
-          node scripts/configure-android.mjs
-
-      - name: Assemble and verify APK
-        working-directory: android
-        shell: bash
-        run: |
-          chmod +x gradlew
-          ./gradlew assembleDebug
-          apk=app/build/outputs/apk/debug/app-debug.apk
-          tools="$ANDROID_HOME/build-tools/34.0.0"
-          "$tools/apksigner" verify "$apk"
-          "$tools/aapt" dump badging "$apk" | grep -Fx "targetSdkVersion:'34'"
-          "$tools/aapt" dump badging "$apk" | grep -E "^package: name='com[.]computefrontier[.]tycoon[.]advanced[.]debug' "
-          unzip -q "$apk" 'assets/public/*' -d "$RUNNER_TEMP/unpack"
-          test -s "$RUNNER_TEMP/unpack/assets/public/index.html"
-          while IFS= read -r -d '' asset; do
-            cmp "$asset" "$RUNNER_TEMP/unpack/assets/public/${asset#../dist/}"
-          done < <(find ../dist -type f -print0)
-
-      - name: Sign owner builds on trusted tags
-        id: signed
-        if: startsWith(github.ref, 'refs/tags/')
-        working-directory: android
-        env:
-          CF_KEYSTORE_B64: ${{ secrets.CF_KEYSTORE_B64 }}
-          CF_PASSWORD: ${{ secrets.CF_PASSWORD }}
-        shell: bash
-        run: |
-          if [[ -z "$CF_KEYSTORE_B64" || -z "$CF_PASSWORD" ]]; then
-            echo 'Signing secrets unavailable. Publishing the debug artifact only.'
-            exit 0
-          fi
-          umask 077
-          export CF_KEYSTORE="$RUNNER_TEMP/owner.p12"
-          trap 'rm -f "$CF_KEYSTORE"' EXIT
-          printf '%s' "$CF_KEYSTORE_B64" | base64 -d > "$CF_KEYSTORE"
-          unset CF_KEYSTORE_B64
-          ./gradlew --no-daemon assembleRelease bundleRelease
-          apk=app/build/outputs/apk/release/app-release.apk
-          tools="$ANDROID_HOME/build-tools/34.0.0"
-          "$tools/apksigner" verify --verbose --print-certs "$apk"
-          "$tools/aapt" dump badging "$apk" | grep -E "^package: name='com[.]computefrontier[.]tycoon[.]advanced' "
-          jarsigner -verify app/build/outputs/bundle/release/app-release.aab
-          cp "$apk" ../Compute-Frontier.apk
-          cp app/build/outputs/bundle/release/app-release.aab ../Compute-Frontier.aab
-          echo "ok=true" >> "$GITHUB_OUTPUT"
-
-      - name: Upload signed packages
-        if: steps.signed.outputs.ok == 'true'
-        uses: actions/upload-artifact@v6
-        with:
-          name: owner-packages
-          path: |
-            Compute-Frontier.apk
-            Compute-Frontier.aab
-          if-no-files-found: error
-          compression-level: 0
-
-      - name: Upload installable APK
-        uses: actions/upload-artifact@v6
-        with:
-          name: compute-frontier-android
-          path: android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-          compression-level: 0
-
-  release:
-    name: Attach APK to release
-    needs: build
-    if: startsWith(github.ref, 'refs/tags/')
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v7
-        with:
-          pattern: '*'
-          merge-multiple: true
-      - name: Create or update tagged release
+          python3 delivery/assemble.py
+          sha256sum -c delivery/SHA256SUMS
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs Compute-Frontier-v4.0.0.apk
+          jarsigner -verify Compute-Frontier-v4.0.0.aab > result.txt
+          grep -F 'jar verified.' result.txt
+      - name: Attach signed files and publish the release
         env:
           GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          TAG: ${{ github.ref_name }}
         run: |
-          files=(app-debug.apk)
-          if test -f Compute-Frontier.apk; then
-            files=(Compute-Frontier.apk Compute-Frontier.aab)
-          fi
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            if [[ ! -f Compute-Frontier.apk ]] && gh release view "$TAG" --json assets --jq '.assets[].name' | grep -E '^Compute-Frontier.*[.]apk$'; then
-              echo 'An owner-signed release is already attached. The debug APK remains in Actions.'
-              exit 0
-            fi
-            gh release upload "$TAG" "${files[@]}" --clobber
+          if gh release view v4.0.0 >/dev/null 2>&1; then
+            gh release upload v4.0.0 Compute-Frontier-v4.0.0.* delivery/SHA256SUMS --clobber
+            gh release edit v4.0.0 --title 'Compute Frontier 4.0 · Advanced Edition' --notes-file release-4.md
           else
-            gh release create "$TAG" "${files[@]}" --verify-tag \
-              --title "Compute Frontier Advanced $TAG" \
-              --notes "Advanced Edition. Choose the signed Compute-Frontier APK when available. Debug artifacts have a separate app ID and temporary certificate. Keep Classic installed, export a company file in Settings and use Import company in Advanced. Both games work offline."
+            gh release create v4.0.0 Compute-Frontier-v4.0.0.* delivery/SHA256SUMS --verify-tag --title 'Compute Frontier 4.0 · Advanced Edition' --notes-file release-4.md
           fi
