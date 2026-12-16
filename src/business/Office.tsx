@@ -413,7 +413,9 @@ function World() {
                 <p>
                   {kind === 'office'
                     ? '+8% organic growth. Affects future salary offers.'
-                    : '+140 compute units and 560 GB of remote VRAM. Power and cooling included.'}
+                    : s.empire?.team.includes('CTO')
+                      ? '+245 compute units and 980 GB of remote VRAM with a CTO. Power and cooling included.'
+                      : '+140 compute units and 560 GB of remote VRAM. Power and cooling included.'}
                 </p>
                 <div className="bo-row">
                   <span>Operating costs</span>

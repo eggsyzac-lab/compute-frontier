@@ -1,3 +1,9 @@
+import { validFleet } from './fleet'
+import { validProducts } from './products'
+import { validSilicon } from './silicon'
+import { validEnterprise } from './enterprise'
+import { validEmpire } from './empire'
+import { validFrontier } from './sim/frontier'
 import { validMarketing } from './marketing'
 import { validOperations } from './operations'
 import { Preferences } from '@capacitor/preferences'
@@ -5,7 +11,7 @@ import { validCareer } from './sim/world'
 import { createBusiness, validBusiness, countries } from './business'
 import { createSocial, validSocial } from './social'
 import { difficulties, legacyFounder } from './expansion'
-import { catalog, contracts, rivals, roles, sizes, technologies, traitEffect } from './sim/data'
+import { catalog, contracts, parameters, rivals, roles, sizes, technologies, traitEffect } from './sim/data'
 import type { GameState, ModelConfig, Scores, Staff } from './sim/types'
 
 export type Save = {
@@ -18,9 +24,10 @@ type Snapshot = Save & { version: number; savedAt: number }
 
 export const slotIds = [0,1,2,3] as const
 export type Slot = (typeof slotIds)[number]
-const keyFor = (id:Slot) => 'compute-frontier.save.v3.' + id
-const previousKey = (id:Slot) => 'compute-frontier.save.v2.' + id
-const version = 3
+const keyFor = (id:Slot) => 'compute-frontier.save.v4.' + id
+const legacyKey = (id:Slot) => 'compute-frontier.save.v2.' + id
+const previousKey = (id:Slot) => 'compute-frontier.save.v3.' + id
+const version = 4
 export const checkpoints = ['start','weekA','weekB','replaced'] as const
 type Checkpoint = typeof checkpoints[number]
 const checkpointKey = (slot:Slot, point:Checkpoint) => keyFor(slot)+'.'+point
@@ -39,7 +46,7 @@ const distinct = (values: unknown[]) => new Set(values).size === values.length
 function validConfig(m: ModelConfig) {
   const parts = [m.mix.web, m.mix.code, m.mix.books, m.mix.synthetic]
   return text(m.name, 32) && sizes.includes(m.size) && range(m.lr, 0.5, 2) &&
-    (m.architecture === 'MoE' || (m.architecture === 'Dense' && m.size !== '1.8T')) &&
+    (m.architecture === 'MoE' || (m.architecture === 'Dense' && parameters[m.size] < 1800)) &&
     typeof m.rlhf === 'boolean' && parts.every(n => range(n)) &&
     Math.abs(parts.reduce((a, b) => a + b) - 100) <= 1e-6
 }
@@ -104,6 +111,12 @@ function valid({ state: s, speed, audio }: Save): boolean {
       (f.legacy!==undefined && typeof f.legacy!=='boolean') || !validCareer(s) ||
       (s.marketing!==undefined && !validMarketing(s.marketing)) ||
       (s.operations!==undefined && !validOperations(s.operations)) ||
+      (s.frontier!==undefined && !validFrontier(s.frontier)) ||
+      (s.fleet!==undefined && !validFleet(s.fleet)) ||
+      (s.products!==undefined && !validProducts(s.products,s)) ||
+      (s.silicon!==undefined && !validSilicon(s.silicon)) ||
+      (s.enterprise!==undefined && !validEnterprise(s.enterprise,s)) ||
+      (s.empire!==undefined && !validEmpire(s.empire,s)) ||
       !validBusiness(s.business) || !validSocial(s.social)) return false
   const tiers = ['free', 'pro', 'ultra'] as const
   return tiers.every(t => typeof s.tiers[t] === 'boolean' && integer(s.users[t])) &&
@@ -129,7 +142,7 @@ function decode(value: string | null): Snapshot | null {
       snapshot.version = version
     }
     // V2 companies keep all original fields. Departments appear on first use.
-    if (snapshot.version === 2) snapshot.version=version
+    if (snapshot.version === 2 || snapshot.version === 3) snapshot.version=version
     if (snapshot.version === version && integer(snapshot.savedAt, 1, 8.64e15) && valid(snapshot)) return snapshot
   } catch {
     // Ignore invalid data from this store and try the other copy.
@@ -163,7 +176,7 @@ async function readKey(key: string): Promise<Snapshot | null> {
 
 export async function readBackups(slot:Slot) {
   const copies=await Promise.all(checkpoints.map(async point=>{
-    const data=await readKey(checkpointKey(slot,point))
+    const data=await readKey(checkpointKey(slot,point)) ?? await readKey(previousKey(slot)+'.'+point)
     return data?{slot,point,data}:null
   }))
   return copies.filter(c=>c!==null).sort((a,b)=>b.data.savedAt-a.data.savedAt)
@@ -174,8 +187,9 @@ async function readSlot(slot:Slot) {
   if(latest)return latest
   // Prefer a recent checkpoint over a pre-upgrade slot. Never modify an old-format key.
   const recovery=(await readBackups(slot))[0]
-  if(recovery)return {...recovery.data,speed:0 as const,recovered:true}
-  const prior=await readKey(previousKey(slot))??(slot===0?await readKey('compute-frontier.save.v1'):null)
+  const previous=await readKey(previousKey(slot))
+  if(recovery && (!previous || recovery.data.savedAt>previous.savedAt))return {...recovery.data,speed:0 as const,recovered:true}
+  const prior=previous??await readKey(legacyKey(slot))??(slot===0?await readKey('compute-frontier.save.v1'):null)
   return prior?{...prior,speed:0 as const}:null
 }
 

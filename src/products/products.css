@@ -1,0 +1,371 @@
+.pd-studio {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  overflow: hidden;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  color: #e9f5ff;
+  background: #0b1626;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.pd-studio :is(button, input, select) {
+  font: inherit;
+  min-width: 0;
+  margin: 0;
+  touch-action: manipulation;
+}
+.pd-studio button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 41px;
+  padding: 7px 13px;
+  font-weight: 650;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.pd-studio button:disabled {
+  opacity: 0.52;
+  cursor: default;
+}
+.pd-studio button:active:not(:disabled) {
+  filter: brightness(1.25);
+}
+.pd-studio button:focus-visible {
+  outline: 2px solid #65e5cd;
+  outline-offset: -2px;
+}
+.pd-studio :is(p, small) {
+  color: #9fb3cd;
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 0;
+}
+.pd-studio strong {
+  display: block;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.pd-nav,
+.pd-line,
+.pd-head,
+.pd-bar,
+.pd-trend,
+.pd-swatches {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pd-nav {
+  padding: 3px 9px;
+  border-bottom: 1px solid #253951;
+  gap: 3px;
+  background: #0f1d30;
+}
+.pd-nav button {
+  color: #9eb2c8;
+  white-space: nowrap;
+}
+.pd-nav button[aria-pressed='true'] {
+  background: #173f43;
+  color: #60f1d1;
+}
+.pd-nav > div {
+  margin-left: auto;
+  color: #a5bcd0;
+  padding-right: 6px;
+  font-size: 12px;
+}
+.pd-nav b,
+.pd-trend b {
+  color: #62eac7;
+}
+.pd-layout {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(178px, 29%) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+.pd-list,
+.pd-page {
+  min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #30506a transparent;
+}
+.pd-list,
+.pd-route {
+  border-right: 1px solid #243650;
+  background: #0e1b2d;
+}
+.pd-list > button {
+  width: 100%;
+  border-bottom: 1px solid #1d2e45;
+  border-radius: 0;
+  min-height: 58px;
+  padding: 9px 11px;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  text-align: left;
+  gap: 9px;
+}
+.pd-list > button[aria-pressed='true'] {
+  background: #1a3545;
+  box-shadow: inset 3px 0 #56efd1;
+}
+.pd-list > button > svg {
+  color: #6e8ba6;
+}
+.pd-list small,
+.pd-list b {
+  display: block;
+  overflow-wrap: anywhere;
+  font-weight: 500;
+}
+.pd-list b {
+  font-weight: 650;
+}
+.pd-list small {
+  font-size: 11px;
+}
+.pd-tile {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: #182943;
+  background: color-mix(in srgb, currentColor 10%, #0c1727);
+  border-radius: 10px;
+}
+.pd-page {
+  display: flex;
+  flex-direction: column;
+  padding: 15px 18px 24px;
+  gap: 13px;
+}
+.pd-page > * {
+  flex-shrink: 0;
+}
+.pd-head > div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pd-head .pd-tile {
+  height: 42px;
+  width: 42px;
+}
+.pd-head p {
+  margin-top: 3px;
+}
+.pd-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+}
+.pd-form :is(label, fieldset) {
+  display: block;
+  color: #b5c8dc;
+  font-size: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+.pd-full {
+  grid-column: 1/-1;
+}
+.pd-studio :is(input, select) {
+  display: block;
+  height: 41px;
+  width: 100%;
+  margin-top: 4px;
+  background: #162840;
+  border: 1px solid #30465f;
+  color: #eef5ff;
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  color-scheme: dark;
+}
+.pd-studio input[type='range'] {
+  accent-color: #55ebc6;
+  padding: 0;
+}
+.pd-studio input {
+  user-select: text;
+}
+.pd-swatches {
+  gap: 0;
+  justify-content: space-between;
+  margin-top: 4px;
+}
+.pd-swatches button {
+  flex: 1;
+  padding: 0;
+}
+.pd-swatches i {
+  width: 23px;
+  height: 23px;
+  border-radius: 50%;
+  background: currentColor;
+  display: grid;
+  place-items: center;
+}
+.pd-swatches button[aria-pressed='true'] i {
+  outline: 1px solid;
+  outline-offset: 3px;
+}
+.pd-swatches svg {
+  color: #081e28;
+  stroke-width: 3;
+}
+.pd-line,
+.pd-trend {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.pd-line span {
+  color: #a9bfd7;
+}
+.pd-primary,
+.pd-main {
+  background: #54ebc6;
+  color: #0d2331;
+}
+.pd-plain,
+.pd-icon {
+  background: #203650;
+  color: #e0f3ff;
+}
+.pd-retire {
+  color: #ff9f9f;
+  background: #462534;
+}
+.pd-studio .pd-warn {
+  color: #ffba81;
+}
+.pd-shop,
+.pd-dev,
+.pd-note {
+  background: #112237;
+  border: 1px solid #243b54;
+  border-radius: 9px;
+  padding: 10px 12px;
+}
+.pd-shop p {
+  margin: 6px 0 9px;
+}
+.pd-shop strong {
+  font-size: 14px;
+}
+.pd-track {
+  height: 6px;
+  border-radius: 4px;
+  margin-top: 8px;
+  background: #264058;
+  overflow: hidden;
+}
+.pd-track > div {
+  height: 100%;
+  background: #68e6cf;
+}
+.pd-bar {
+  flex-wrap: wrap;
+}
+.pd-bar select {
+  width: auto;
+  margin: 0;
+  flex: 1;
+}
+.pd-bar button {
+  flex: auto;
+}
+.pd-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+.pd-metric {
+  min-width: 0;
+  padding: 9px 10px;
+  border-radius: 8px;
+  background: #15263c;
+}
+.pd-metric span {
+  color: #9cb5d0;
+  font-size: 11px;
+}
+.pd-metric b {
+  display: block;
+  overflow-wrap: anywhere;
+  font-weight: 650;
+  font-size: clamp(13px, 1.95vw, 18px);
+  font-variant-numeric: tabular-nums;
+}
+.pd-metric svg {
+  display: inline;
+  color: #ffc97e;
+  margin-right: 4px;
+}
+.pd-trend svg {
+  height: 44px;
+  width: 48%;
+}
+.pd-route > svg,
+.pd-empty > svg {
+  color: #61eacd;
+}
+.pd-empty {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+@media (max-width: 675px), (max-height: 430px) {
+  .pd-studio {
+    font-size: 12px;
+  }
+  .pd-page {
+    padding: 11px 12px 20px;
+    gap: 9px;
+  }
+  .pd-nav button {
+    padding: 6px 8px;
+    min-height: 37px;
+  }
+  .pd-nav > div {
+    font-size: 11px;
+  }
+  .pd-list > button {
+    gap: 6px;
+    min-height: 51px;
+    padding: 7px 8px;
+  }
+  .pd-metric {
+    padding: 7px;
+  }
+  .pd-form {
+    gap: 7px 10px;
+  }
+}
+@media (max-width: 590px) {
+  .pd-nav > div,
+  .pd-list > button > svg {
+    display: none;
+  }
+  .pd-layout {
+    grid-template-columns: 145px minmax(0, 1fr);
+  }
+  .pd-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pd-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

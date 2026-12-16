@@ -4,7 +4,7 @@
 
 [![Compute Frontier at sunset. Your first AI lab starts with $2,500 and a bedroom.](docs/screenshots/cover.png)](https://compute-frontier.eggsyzac85545.chatgpt.site/)
 
-**[Play in your browser](https://compute-frontier.eggsyzac85545.chatgpt.site/play/)** · **[Download for Android · 6.59 MB](https://compute-frontier.eggsyzac85545.chatgpt.site/Compute-Frontier-v2.1.0.apk)** · [Get the story poster](https://compute-frontier.eggsyzac85545.chatgpt.site/story.png)
+**[Play in your browser](https://compute-frontier.eggsyzac85545.chatgpt.site/play/)** · **[Download for Android · v3.0](https://compute-frontier.eggsyzac85545.chatgpt.site/Compute-Frontier-v3.0.0.apk)** · [Get the story poster](https://compute-frontier.eggsyzac85545.chatgpt.site/story.png)
 
 You have $2,500. Your first GPU rig costs $1,200. How much can you spend training your first model before you need a paying customer?
 
@@ -35,21 +35,39 @@ Choose **Founder challenge**, start your clocks and compare the game day when yo
 
 ## Install on Android
 
-Download the [v2.1.0 APK](https://compute-frontier.eggsyzac85545.chatgpt.site/Compute-Frontier-v2.1.0.apk) on Android 8 or later and open it in Downloads. This APK is a debug-signed build distributed outside Google Play. Only allow installation from a source you trust. You can switch off that permission after installing.
+Download the [v3.0.0 APK](https://compute-frontier.eggsyzac85545.chatgpt.site/Compute-Frontier-v3.0.0.apk) on Android 8 or later and open it in Downloads. This APK is a debug-signed build distributed outside Google Play. Only allow installation from a source you trust. You can switch off that permission after installing.
 
 The browser and app use separate storage. To move a v2.1 company, pause and use **Settings → Export backup file**, then **Load game → Import save → Choose file** on the other device. Check the company name and day before confirming.
 
 
-## Bring your v2.0 company along
+## Keep your company when moving to v3.0
 
-**Keep Compute Frontier 2 installed and keep its app data.** The v2.0 GitHub release used a temporary debug signing key. Android cannot update that installation with a differently signed APK. Compute Frontier 2.1 has a new app ID and runs alongside v2.0. Each app has private storage. V2.1 cannot read the older app's data directly.
+**Keep v2.1 installed with its app data.** The v2.1 debug signing key was temporary. Compute Frontier 3 installs separately, so Android keeps the old app and its saves intact. Your new game cannot access another app’s private storage automatically.
 
-1. Install [v2.1.0](https://compute-frontier.eggsyzac85545.chatgpt.site/Compute-Frontier-v2.1.0.apk) alongside v2.0. Keep the old app installed.
-2. Open **Compute Frontier 2** (your old app). Load your company, immediately pause, then tap **Settings → Copy save**. If you see a text box instead, long-press, select the whole code and copy it. Keep a private copy in a note. A save code contains your game data.
-3. Open **Compute Frontier 2.1**. Tap **Bring my v2.0 company** or **Load game → Import save**. Long-press the empty box and choose Android’s **Paste**. A keyboard clipboard suggestion can cut the text short. Check the name, day, model count and cash, then tap **Import company**. The imported company opens paused. You can also import v1 save codes.
-4. Check the lab and model library. Choose **Company → Save & return to menu**, then **Continue** to verify the company reopens. Repeat for each slot you want to transfer. Each copy progresses separately.
+1. In **Compute Frontier 2.1**, pause your company and choose **Settings → Export backup file**. Use Android’s share menu to keep the JSON file in a private folder you can access. This avoids keyboard clipboard limits.
+2. Install **Compute Frontier 3**. On the title screen choose **Import company** or **Load game → Import save**. Tap **Choose file** and select your JSON. A complete v1 or v2 save code also works if that is all you have.
+3. Check the company name, day, model count and cash before tapping **Import company**. Your company opens paused. Review **Global** for network demand before advancing time. Confirm your model library, staff and users. Choose **Company → Save & return to menu**, then **Continue** to verify the copy. Keep your backup.
+4. Repeat for other slots. Browser players who return to the same site with the same browser profile can continue a v2.1 slot directly. The old slot is preserved separately. Browser and Android campaigns progress independently.
 
-New players can skip the transfer and choose **New game**. If your old company cannot open long enough to copy, leave its app and data intact. V2.1 can import an existing code or JSON backup, but cannot recover a deleted v2.0 app's private storage.
+V3 can export standard JSON or a smaller GZ file on compatible WebViews. V3 saves include the expansion and cannot be reopened in earlier editions.
+
+## Global Expansion
+
+Open **Global** on the bottom bar. Time pauses while the menu is open. Close it with **×** and choose a speed to advance bids, factory orders, events and research.
+
+| Destination | What to try |
+| --- | --- |
+| Data centers | Open multiple campuses in any of 28 countries, from 50 racks to a 20,000-rack city. Choose inference, training, shared compute or leasing. Bulk orders can include extra cooling, crews and substations. Solar, wind and fusion provide local power. |
+| GPU orders and Cloud | Install B300 Ultra, GB300 NVL72, Rubin, Rubin Ultra, Feynman or chips you designed. Rent capacity for spikes or cap automatic purchases and set a protected reserve. Each campus stores rack counts by type. |
+| Enterprise | Select from 52 fictional buyers in eight sectors, including 16 phone makers. Pick a model, price, service level and cloud, hybrid or on-device delivery. Compete for pilots, counteroffers, regional contracts and full rollouts. Watch SLA penalties and renewals. Existing API contracts remain in Finance. |
+| Products | Name and run multiple products across 15 categories, including business plans, search, music, coding, agents, operating systems and robotics. Route a share of free traffic to a lighter model and weigh savings against churn. |
+| Silicon | Recruit chip engineers, design an accelerator, order production, and deploy or sell your inventory. |
+| Boardroom | Hire executives and regional directors, review monthly charts, buy back shares, acquire rivals, contest bids and run live events. The economy cycles through four phases. |
+| AGI research | Train 5T, 10T and 50T MoE models with RLHF. Fund each study in order and maintain research and safety staffing. Safety trials unlock 100T training and the final demonstration. |
+
+For a lab with millions of users, compare current demand with available tokens per second on **Global**. If demand is higher, use **Rent compute** for immediate relief or open a campus assigned to inference. Turn on **Auto split** to reserve 10% above current demand when capacity allows. It only reallocates shared compute. Moving the training slider restores manual control. The original lab’s power and temperature remain local, with separate readings for each campus.
+
+Company names in simulated tenders, device counts, prices, chip performance and research outcomes are fictional gameplay scenarios. They imply no real contract, product specification or endorsement.
 
 ## Backups and recovery
 
@@ -99,7 +117,7 @@ Promotions raise staff rank and pay. CEO reports show the last eight weekly summ
 3. Open the run. When **Android 14 debug APK** has a green check, scroll to **Artifacts** and download **compute-frontier-android**.
 4. Open the ZIP in Files, extract it and tap **app-debug.apk**. Install as described above.
 
-Tag pushes also attach the verified raw APK to [Releases](https://github.com/eggsyzac-lab/compute-frontier/releases). From a phone, use **Releases → Draft a new release**, create a new tag on main and publish. The tag push runs the workflow. Wait for **Attach APK to release** before downloading.
+Tag pushes also attach the verified raw APK to [Releases](https://github.com/eggsyzac-lab/compute-frontier/releases). From a phone, use **Releases → Draft a new release**, create a new tag on main and publish. The tag push runs the workflow. Wait for **Attach APK to release** before downloading. Each clean runner creates a fresh debug signing key. For an existing installation, keep its APK and a separate backup before switching builds. A different signature prevents an in-place update.
 
 ## Build your first lab
 
@@ -153,7 +171,7 @@ chmod +x gradlew
 ./gradlew assembleDebug
 ```
 
-If upgrading a local v1 or v2.0 checkout, move any existing generated Android project out of the checkout before creating the v2 wrapper. The package ID changed to `com.computefrontier.tycoon.studio`. Run the configuration script after each sync to apply the checked-in landscape manifest, immersive activity, icons, splash theme, Gradle distribution checksum and SDK versions. The result is `android/app/build/outputs/apk/debug/app-debug.apk`. The workflow verifies the APK signature, target API and every bundled web asset before uploading it.
+When upgrading a local checkout, move the generated Android project out of the checkout before creating the v3 wrapper. The package ID changed to `com.computefrontier.tycoon.empire`. Run the configuration script after each sync to apply the checked-in landscape manifest, immersive activity, icons, splash theme, Gradle distribution checksum and SDK versions. The result is `android/app/build/outputs/apk/debug/app-debug.apk`. The workflow verifies the APK signature, target API and every bundled web asset before uploading it.
 
 For browser development, use `npm run dev`. Vitest covers save transfer, career progression, model training, hardware failures, staff, rivals, social networks, media, the Playground, pathfinding and business decisions. The app stores a versioned snapshot in localStorage and Capacitor Preferences and restores the newest valid copy.
 

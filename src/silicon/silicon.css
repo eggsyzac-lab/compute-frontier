@@ -1,0 +1,332 @@
+.si-panel {
+  --si-edge: #334862;
+  --si-accent: #66e8d4;
+  --si-pale: #b8cbe3;
+  --si-gap: clamp(9px, 1.7vmin, 17px);
+  background: radial-gradient(ellipse at 24% -15%, #243961 0%, transparent 58%), #091426;
+  font:
+    500 clamp(12px, 1.75vmin, 17px) / 1.37 Inter,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: #eef5ff;
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  overflow: hidden;
+}
+.si-panel nav {
+  display: flex;
+  background: #0c182a;
+  border-bottom: 1px solid var(--si-edge);
+}
+.si-panel :is(button, select, input) {
+  font: inherit;
+  font-weight: 650;
+  color: inherit;
+  min-width: 0;
+}
+.si-panel button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  min-height: clamp(40px, 6.3vmin, 50px);
+  border-radius: 9px;
+  padding: 5px 9px;
+}
+.si-panel button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.si-panel button:not(:disabled):active {
+  filter: brightness(1.28);
+}
+.si-panel .lucide {
+  width: 1.35em;
+  height: 1.35em;
+  flex: none;
+}
+.si-panel nav button {
+  flex: 1;
+  border-radius: 0;
+  color: #afc4df;
+  border-bottom: 3px solid transparent;
+}
+.si-panel nav button[aria-pressed='true'] {
+  color: var(--si-accent);
+  background: #1a3046;
+  border-color: var(--si-accent);
+}
+.si-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: var(--si-gap);
+  overflow-y: auto;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  align-content: start;
+  align-items: start;
+  padding: var(--si-gap);
+  width: min(100%, 1450px);
+  margin: 0 auto;
+}
+.si-body section {
+  background: linear-gradient(162deg, #172940f5 10%, #0e1b30 85%);
+  border: 1px solid var(--si-edge);
+  border-radius: 14px;
+  padding: clamp(11px, 2.25vmin, 24px);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
+  gap: var(--si-gap);
+  box-shadow: 0 6px 25px #0002;
+}
+.si-body h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  font:
+    700 clamp(15px, 2.5vmin, 24px) / 1.18 Space,
+    Inter,
+    sans-serif;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.si-body em {
+  font:
+    600 max(11px, 0.72em) Inter,
+    sans-serif;
+  margin-left: auto;
+  color: var(--si-accent);
+  letter-spacing: 0;
+}
+.si-body h3 .lucide {
+  color: var(--si-accent);
+}
+.si-body small {
+  display: block;
+  line-height: 1.42;
+  color: var(--si-pale);
+  font-weight: 500;
+  font-size: max(11px, 0.91em);
+}
+.si-body p {
+  color: var(--si-pale);
+  line-height: 1.42;
+}
+.si-body b {
+  font-weight: 690;
+  overflow-wrap: anywhere;
+}
+.si-body .si-primary {
+  color: #062128;
+  background: linear-gradient(155deg, #84f7dc, #4ddbbc);
+  box-shadow: inset 0 0 0 1px #fff2;
+}
+.si-body .si-next {
+  background: #1c3850;
+  border: 1px solid #43708a;
+  color: #a2eafc;
+}
+.si-body .si-secondary {
+  color: var(--si-pale);
+  border: 1px solid var(--si-edge);
+}
+.si-body .si-inset,
+.si-body .si-progress {
+  background: #0d1d30;
+  border: 1px solid #354965;
+  border-radius: 10px;
+  padding: 10px;
+  display: grid;
+  gap: var(--si-gap);
+}
+.si-body .si-progress progress {
+  width: 100%;
+  height: 7px;
+  overflow: hidden;
+  accent-color: var(--si-accent);
+  border-radius: 9px;
+}
+.si-body .si-progress progress::-webkit-progress-bar {
+  background: #223956;
+}
+.si-body .si-progress progress::-webkit-progress-value {
+  background: var(--si-accent);
+}
+.si-body .si-line,
+.si-body .si-option {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  align-items: center;
+}
+.si-body :is(.si-line, .si-option) > span {
+  color: var(--si-accent);
+  font-weight: 680;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  font-size: max(11px, 0.94em);
+}
+.si-body .si-line .lucide {
+  width: 1em;
+  height: 1em;
+}
+.si-body .si-road {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.si-body .si-road li {
+  background: #122134;
+  border: 1px solid #344964;
+  border-radius: 9px;
+  padding: 8px 9px;
+  color: #aabed5;
+}
+.si-body .si-road .si-done {
+  background: #113a42;
+  border-color: #2c6d69;
+  color: #8ef6dc;
+}
+.si-road .lucide {
+  width: 1.1em;
+  height: 1.1em;
+  display: inline;
+  margin-right: 6px;
+  vertical-align: -0.18em;
+}
+.si-body .si-road small {
+  margin-top: 3px;
+}
+.si-chip {
+  width: 100%;
+  max-height: clamp(112px, 31vh, 340px);
+  margin: 0 auto;
+  display: block;
+  background: radial-gradient(ellipse at 50% 35%, #154863, #081629 77%);
+  border-radius: 11px;
+  border: 1px solid #233b57;
+}
+.si-body .si-values {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 0.68em 0;
+  background: #0b182a;
+  border-radius: 9px;
+  text-align: center;
+}
+.si-body .si-values > div + div {
+  border-left: 1px solid var(--si-edge);
+}
+.si-body .si-values b {
+  font-size: 1.18em;
+  color: #effaff;
+}
+.si-body label {
+  display: grid;
+  grid-template-columns: minmax(95px, 37%) minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  color: #c3d4ea;
+}
+.si-body :is(input:not([type='range']), select) {
+  display: block;
+  min-height: 40px;
+  width: 100%;
+  border-radius: 9px;
+  background: #0b172a;
+  border: 1px solid #455973;
+  padding: 6px 9px;
+  color: #edf4ff;
+  text-overflow: ellipsis;
+}
+.si-body input[type='range'] {
+  width: 100%;
+  min-height: 36px;
+  padding: 0;
+  accent-color: var(--si-accent);
+}
+.si-body .si-pick,
+.si-body .si-qty {
+  display: flex;
+  gap: 6px;
+}
+.si-body .si-pick button {
+  flex: 1;
+  font-size: max(11px, 0.94em);
+  padding-inline: 3px;
+}
+.si-body .si-qty button {
+  min-width: 42px;
+  flex: none;
+}
+.si-body .si-qty input {
+  flex: 1;
+}
+.si-body :is(.si-pick, .si-qty) button,
+.si-body .si-option {
+  background: #132238;
+  border: 1px solid #384f6a;
+  word-break: normal;
+}
+.si-body .si-option {
+  text-align: left;
+  min-height: 54px;
+  padding: 8px 10px;
+}
+.si-body button[aria-pressed='true'] {
+  background: #123a42;
+  border-color: #4dd7c3;
+  color: #88f5d8;
+}
+@media (max-width: 720px) {
+  .si-panel {
+    --si-gap: 8px;
+  }
+  .si-body section {
+    padding: 9px;
+  }
+  .si-body .si-road li {
+    padding: 6px;
+  }
+  .si-body .si-qty {
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .si-body .si-qty button {
+    padding-inline: 5px;
+    min-width: 38px;
+  }
+  .si-body .si-qty input {
+    flex-basis: 65px;
+  }
+  .si-body .si-road .lucide {
+    margin-right: 4px;
+  }
+  .si-body .si-option {
+    padding-inline: 7px;
+  }
+  .si-body .si-option > span {
+    max-width: 43%;
+    text-align: right;
+  }
+}
+@media (max-width: 540px) {
+  .si-body {
+    grid-template-columns: 1fr;
+  }
+  .si-panel nav button {
+    padding-inline: 4px;
+    flex-direction: column;
+    gap: 2px;
+  }
+}

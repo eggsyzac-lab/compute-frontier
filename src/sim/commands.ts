@@ -1,7 +1,9 @@
+import { balance } from './frontier'
 import type { Action, GameState, ModelConfig } from './types'
-import { catalog, contracts, science, sizes, technologies, specialties } from './data'
+import { catalog, contracts, science, sizes, parameters, technologies, specialties } from './data'
 import {
   bayLimit,
+  projectedRun,
   buildingStarter,
   buildCost,
   counterCost,
@@ -43,11 +45,14 @@ function validateRun(s: GameState, c: ModelConfig) {
     return 'Use up to 24 family and 12 version characters.'
   if (c.architecture !== 'Dense' && c.architecture !== 'MoE') return 'Choose an architecture.'
   if (!sizes.includes(c.size)) return 'Choose a parameter size.'
-  if (c.size === '1.8T' && c.architecture !== 'MoE') return '1.8T requires MoE.'
+  if (parameters[c.size]>=1800 && c.architecture !== 'MoE') return c.size+' requires MoE.'
+  if (c.size==='100T' && (s.frontier?.stage??0)<3) return 'Complete safety trials in Global → AGI research.'
   const level = science[c.size]
-  const metrics = stats(s)
+  const metrics = stats(s.frontier?.auto ? projectedRun(s,c) : s)
+  if (parameters[c.size]>=5000 && metrics.memory<parameters[c.size])
+    return 'Requires '+parameters[c.size].toLocaleString('en-US')+' GB memory. Expand in Global.'
   if (metrics.skill.research < level) return 'Requires ' + level + ' research skill.'
-  if ((c.size !== '7B' || c.architecture === 'MoE') && !operating(s, 'switch'))
+  if ((c.size !== '7B' || c.architecture === 'MoE') && !operating(s, 'switch') && !metrics.fleetRacks)
     return 'Requires an InfiniBand switch.'
   const parts = [c.mix.books, c.mix.code, c.mix.synthetic, c.mix.web]
   if (
@@ -56,6 +61,7 @@ function validateRun(s: GameState, c: ModelConfig) {
     parts.some((v) => !Number.isFinite(v))
   )
     return 'Dataset weights must total 100%.'
+  if (!metrics.trainingCompute && s.frontier?.auto) return 'Auto split needs more spare capacity. Add GPUs or set training manually.'
   if (!metrics.trainingCompute) return 'Allocate working GPUs to training first.'
   return validRate(c.lr)
 }
@@ -237,6 +243,7 @@ function execute(s: GameState, a: Action) {
       break
     }
     case 'allocate':
+      if (s.frontier?.auto) s.frontier = {...s.frontier, auto:false}
       s.allocation = round(a.value)
       break
     case 'build': {
@@ -363,5 +370,6 @@ function execute(s: GameState, a: Action) {
       news(s, 'Restructuring approved. Debt is cleared and 20% of users leave.', 'good')
       break
   }
+  if (a.type==='train' || a.type==='cancelTraining') balance(s)
   protectSandbox(s)
 }

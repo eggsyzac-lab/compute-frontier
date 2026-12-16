@@ -1,0 +1,213 @@
+.em-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  width: 100%;
+  font-size: clamp(12px, 1.65vmin, 16px);
+  line-height: 1.38;
+  color: #f0f6ff;
+  overflow: hidden;
+}
+.em-page nav,
+.em-inline {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.em-page nav {
+  flex: none;
+  flex-wrap: nowrap;
+  padding: 5px;
+  background: #0d192c;
+  border-bottom: 1px solid #304565;
+}
+.em-page button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 40px;
+  background: #253e5d;
+  color: #e0ecff;
+  border: 1px solid #3d5c7f;
+  border-radius: 9px;
+  padding: 6px 10px;
+  font-size: 1em;
+  font-weight: 700;
+  touch-action: manipulation;
+}
+.em-page nav button {
+  flex: 1;
+  padding: 4px 1px;
+  border: none;
+  color: #a8bfdc;
+  background: transparent;
+}
+.em-page button[aria-pressed='true'] {
+  color: #74ffdf;
+  background: #144245;
+}
+.em-page button.em-bright {
+  background: #57ebc6;
+  color: #03232b;
+  border-color: #57ebc6;
+}
+.em-page button:disabled {
+  opacity: 0.5;
+}
+.em-page button:active {
+  filter: brightness(0.83);
+}
+.em-page nav i {
+  width: 6px;
+  height: 6px;
+  background: #fbb856;
+  border-radius: 50%;
+}
+.em-scroll {
+  padding: 10px 12px 30px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  min-height: 0;
+  flex: 1;
+  container-type: inline-size;
+}
+.em-scroll :is(h3, strong, p, small) {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.em-scroll p {
+  color: #b7cbe6;
+}
+.em-scroll strong {
+  display: block;
+  font-size: 1.08em;
+}
+.em-scroll small {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #74e9cf;
+  font-weight: 700;
+  font-size: 0.92em;
+}
+.em-scroll h3 {
+  margin: 1em 0 0.45em;
+  font-size: 1.14em;
+  font-weight: 700;
+}
+.em-scroll article {
+  padding: 11px;
+  margin: 7px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  background: #14253d;
+  border: 1px solid #2b4262;
+  border-radius: 12px;
+}
+.em-scroll article:first-child {
+  margin-top: 0;
+}
+.em-scroll .em-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(185px, 100%), 1fr));
+  gap: 8px;
+  margin: 8px 0;
+}
+.em-scroll .em-grid article {
+  margin: 0;
+}
+.em-grid button {
+  margin-top: auto;
+}
+.em-scroll :is(.em-line, .em-lead) {
+  flex-direction: row;
+  align-items: center;
+  gap: 11px;
+}
+.em-scroll :is(.em-line, .em-lead) div {
+  flex: 1;
+  min-width: 0;
+}
+.em-scroll :is(.em-line, .em-lead) > svg {
+  flex: none;
+  color: #61edc9;
+}
+.em-scroll .em-lead {
+  background: linear-gradient(115deg, #164746, #142841);
+  border-color: #2b7268;
+  padding: 14px;
+}
+.em-scroll .em-alert {
+  background: #422d20;
+  border-color: #945d39;
+  color: #ffd591;
+}
+.em-scroll .em-live {
+  background: linear-gradient(110deg, #581f44, #142748);
+  border-color: #894472;
+}
+.em-live small {
+  color: #ffabd2;
+}
+.em-report {
+  display: grid;
+  grid-template-columns: 1fr 2fr 1.4fr 1.4fr;
+  gap: 6px;
+  padding: 8px 1px;
+  border-bottom: 1px solid #2c3e58;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.em-report :first-child {
+  text-align: left;
+}
+.em-chart {
+  display: flex;
+  align-items: end;
+  gap: 4px;
+  height: 70px;
+  border-bottom: 1px solid #446b92;
+}
+.em-chart i {
+  flex: 1;
+  max-width: 32px;
+  min-height: 2px;
+  background: linear-gradient(#5eefd0, #176f8f);
+  border-radius: 4px 4px 0 0;
+}
+@container (max-width:375px) {
+  .em-scroll .em-line {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .em-line > svg {
+    display: none;
+  }
+  .em-scroll .em-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .em-report {
+    font-size: 11px;
+  }
+}
+@media (max-height: 400px) {
+  .em-page nav button {
+    min-height: 34px;
+  }
+  .em-scroll article {
+    padding: 8px;
+  }
+}
+.em-chat {
+  margin: 5px 0;
+  padding: 9px 12px;
+  border-radius: 6px;
+  background: #0a122d7a;
+  border-left: 2px solid #ee89b8;
+}
+.em-chat b {
+  color: #75e9d0;
+}

@@ -1,3 +1,4 @@
+import { zipBackup, encodeFile } from '../backup'
 import { useEffect, useRef, useState } from 'react'
 import { Check, ClipboardPaste, Copy, Download } from 'lucide-react'
 import { exportSave, parseSave, type Save } from '../saves'
@@ -13,14 +14,16 @@ export function SaveTransfer({ save, restore }: Props) {
   const [invalid, setInvalid] = useState(false)
   const [preview, setPreview] = useState<Save | null>(null)
   const [fileNotice,setFileNotice]=useState('')
-  async function fileBackup() {
+  async function fileBackup(compressed=false) {
     try {
-      const file=new Blob([exportSave(save)],{type:'application/json'})
-      const name='Compute-Frontier-'+(save.state.founder.name.replace(/[^a-z0-9_-]/gi,'').slice(0,16)||'Company')+'-Day-'+save.state.day+'.json'
+      let file=new Blob([exportSave(save)],{type:'application/json'})
+      if(compressed)file=await zipBackup(file)
+      const name='Compute-Frontier-'+(save.state.founder.name.replace(/[^a-z0-9_-]/gi,'').slice(0,16)||'Company')+'-Day-'+save.state.day+'.json'+(compressed?'.gz':'')
       const {Capacitor}=await import('@capacitor/core')
       if(Capacitor.isNativePlatform()){
         const [{Filesystem,Directory,Encoding},{Share}]=await Promise.all([import('@capacitor/filesystem'),import('@capacitor/share')])
-        const result=await Filesystem.writeFile({path:'company-backup.json',directory:Directory.Cache,data:await file.text(),encoding:Encoding.UTF8})
+        const result=await Filesystem.writeFile({path:name,directory:Directory.Cache,
+          ...(compressed ? {data:await encodeFile(file)} : {data:await file.text(),encoding:Encoding.UTF8})})
         await Share.share({title:name,files:[result.uri],dialogTitle:'Keep a private backup'})
       }else{
         const url=URL.createObjectURL(file)
@@ -99,10 +102,11 @@ export function SaveTransfer({ save, restore }: Props) {
           <ClipboardPaste size={16}/>Import save
         </button>
       </div>
-      <button type="button" onClick={fileBackup}><Download size={16}/>Export backup file</button>
+      <button type="button" onClick={()=>fileBackup()}><Download size={16}/>Export backup file</button>
+      {typeof CompressionStream!=='undefined'&&typeof DecompressionStream!=='undefined'&&<button type="button" onClick={()=>fileBackup(true)}><Download size={16}/>Smaller backup · GZ</button>}
       {fileNotice&&<p>{fileNotice}</p>}
-      <p role="status">{mode === 'copied' ? 'Copied. Paste into a note to keep a backup.' :
-        mode === 'done' ? 'Save imported.' : 'Copy your progress before switching devices or reinstalling.'}</p>
+      <p role="status">{mode === 'copied' ? 'Copied. If your keyboard truncates long text, export a file instead.' :
+        mode === 'done' ? 'Save imported.' : 'Keep the file privately. Import it from Load game on the title screen.'}</p>
     </>}
   </div>
 }

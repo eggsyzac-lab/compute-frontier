@@ -1,8 +1,9 @@
+import type { Destination,GlobalPage } from './ui/Global'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { App as NativeApp } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
 import {
-  Activity, Box, BrainCircuit, CalendarDays, ChartNoAxesCombined, ChevronRight,
+  Activity, Globe2, Box, BrainCircuit, CalendarDays, ChartNoAxesCombined, ChevronRight,
   CircleHelp, Cpu, Crosshair, Fan, HardHat, Layers3, Minus, Newspaper, Pause, Play, Plus, Radio,
   BriefcaseBusiness, MessagesSquare, MonitorPlay, Save as SaveIcon, Layers, Settings, Snowflake, Thermometer, TrendingUp, Trophy, UsersRound,
   Volume2, VolumeX, Wallet, Warehouse, X, Zap, type LucideIcon
@@ -28,6 +29,7 @@ import { readGraphics } from './graphics'
 import { running } from './recovery'
 import './ui/game.css'
 
+const Global = lazy(()=>import('./ui/Global'))
 const Marketing = lazy(()=>import('./marketing/Marketing').then(m=>({default:m.Marketing})))
 const Operations = lazy(()=>import('./operations/Operations').then(m=>({default:m.Operations})))
 
@@ -46,7 +48,7 @@ const nav = [
   ['build','Build',HardHat,'#50edbe'],['models','Models',BrainCircuit,'#b396ff'],
   ['team','Staff',UsersRound,'#6fbaff'],['finance','Finance',ChartNoAxesCombined,'#ffc462'],
   ['social','Social',MessagesSquare,'#fb91b3'],['company','Company',BriefcaseBusiness,'#50dfdd'],
-  ['news','News',Newspaper,'#b4c5e4']
+  ['global','Global',Globe2,'#63eabe'],['news','News',Newspaper,'#b4c5e4']
 ] as const
 const layers=[['normal','Facility',Layers3],['thermal','Thermal',Thermometer],['power','Power',Zap]] as const
 const titles = {
@@ -133,11 +135,12 @@ export default function Game({initial,slot,exit}:{initial:Save;slot:Slot;exit:(p
   const [layer,setLayer]=useState<Overlay>('normal')
   const [message,setMessage]=useState('')
   const [screen,visit]=useState<AppName|null>(null)
+  const [portal,setPortal]=useState<Destination|null>(null)
   const [floor,setFloor]=useState<'facility'|'hq'|'marketing'>('facility')
   const [graphics,updateGraphics]=useState(readGraphics)
   const level=siteLevel(state)
   const founder=state.founder
-  const frozen=view==='settings'||!!screen
+  const frozen=view==='settings'||!!screen||!!portal
   const [leaving,setLeaving]=useState(false)
   const [saveError,setSaveError]=useState(false)
   const timer=useRef<number>(0)
@@ -147,7 +150,7 @@ export default function Game({initial,slot,exit}:{initial:Save;slot:Slot;exit:(p
   const metrics=useMemo(()=>stats(state),[state])
   const snapshot=useRef(initial)
   snapshot.current=save
-  const frame={state,metrics,layer,speed:frozen?0:speed,placing,floor,...graphics,covered:!!screen}
+  const frame={state,metrics,layer,speed:frozen?0:speed,placing,floor,...graphics,covered:!!screen||!!portal}
   const readFPS=useMemo(()=>()=>game.current?.scene.getFPS()??0,[])
   const lastWeek=useRef(Math.floor((initial.state.day-1)/7))
   function showMarketingOffice(){
@@ -161,6 +164,22 @@ export default function Game({initial,slot,exit}:{initial:Save;slot:Slot;exit:(p
       upgradeSite(next)
       return {...previous,state:next}
     })
+  }
+  function go(page:GlobalPage,initial?:string){
+    open(null)
+    setMessage('')
+    setPortal({page,initial})
+  }
+  function updateGlobal(fn:(draft:GameState)=>string|void) {
+    const current=snapshot.current
+    const draft=forkSimulation(current.state)
+    const error=fn(draft)
+    if(error){notice(error);return}
+    protectSandbox(draft)
+    upgradeSite(draft)
+    snapshot.current={...current,state:draft}
+    setSave(snapshot.current)
+    setMessage('')
   }
   function closeScreen(){visit(null)}
   async function leave(page:'home'|'profile'|'load'){
@@ -216,7 +235,8 @@ export default function Game({initial,slot,exit}:{initial:Save;slot:Slot;exit:(p
   }
   const back=useRef(()=>{})
   back.current=()=>{
-    if(screen)closeScreen()
+    if(portal)portal.page==='overview'?setPortal(null):go('overview')
+    else if(screen)closeScreen()
     else if(view||placing)open(null)
     else if(speed)setSave(p=>({...p,speed:0}))
     else if(Capacitor.isNativePlatform())void NativeApp.minimizeApp()
@@ -298,7 +318,7 @@ export default function Game({initial,slot,exit}:{initial:Save;slot:Slot;exit:(p
     if((e.target as Element).closest('button'))sound.click()
   }}>
     <div className="world" ref={el}/>
-    <div className="interface" inert={!!screen}>
+    <div className="interface" inert={!!screen||!!portal}>
     <div className="frame" ref={area} aria-hidden="true"/>
     <header className="hud flex items-center">
       <button className="brand flex items-center" onClick={()=>toggle('company')} aria-label="Company menu">
@@ -359,7 +379,7 @@ export default function Game({initial,slot,exit}:{initial:Save;slot:Slot;exit:(p
       Rival offer · {state.poach.deadline-state.day}d left <ChevronRight/>
     </button>}
     <nav className="dock surface flex items-center" aria-label="Management">
-      {nav.map(([key,title,Icon,color])=><button key={key} aria-pressed={key==='social'?screen==='social':view===key} style={{'--tone':color} as CSSProperties} onClick={()=>key==='social'?visit('social'):toggle(key)}>
+      {nav.map(([key,title,Icon,color])=><button key={key} aria-pressed={key==='social'?screen==='social':view===key} style={{'--tone':color} as CSSProperties} onClick={()=>key==='social'?visit('social'):key==='global'?go('overview'):toggle(key)}>
         <Icon/>{title}
         {(key==='social'&&unreadCount(state.social)>0||key==='company'&&!!state.marketing?.drafts.length||key==='team'&&state.poach||key==='news'&&state.news[0]?.kind==='bad'||key==='models'&&!state.training&&state.models.length>0&&state.models[state.models.length-1]?.id!==state.liveId)&&<i/>}
       </button>)}
@@ -406,11 +426,18 @@ export default function Game({initial,slot,exit}:{initial:Save;slot:Slot;exit:(p
             <p>{state.liveId?metrics.live.name+' serves '+metrics.users.toLocaleString('en-US')+' users. ':'Launch a public model to compete. '}{state.won?'Your lab has reached the top spot. Keep defending your lead.':'Take first place to earn a wave of new users.'}</p>
             <button className="setting-button mint" onClick={()=>open('models')}>View models</button>
           </article>
-        </div>:<Drawers marketing={()=>visit('marketing')} operations={()=>visit('operations')} metrics={metrics} playground={()=>visit('playground')} panel={view as Panel} state={state} dispatch={dispatch} selectedId={selected} open={open}
+        </div>:<Drawers global={go} marketing={()=>visit('marketing')} operations={()=>visit('operations')} metrics={metrics} playground={()=>visit('playground')} panel={view as Panel} state={state} dispatch={dispatch} selectedId={selected} open={open}
           place={kind=>{open(null);setPlacing(kind);setLayer('normal')}}/>}
       </div>
     </section>}
     </div>
+    {portal&&<div className="full-app">
+      <Suspense fallback={<div className="loading">OPENING GLOBAL OPERATIONS</div>}>
+        <Global dest={portal} go={go} s={state} m={metrics} update={updateGlobal}
+          close={()=>setPortal(null)} train={()=>{setPortal(null);open('models')}}/>
+      </Suspense>
+      {(message||saveError)&&<div role="status" className="notice gx-notice">{saveError?'Storage unavailable · Export a backup in Settings':message}</div>}
+    </div>}
     {screen&&<div className="full-app" key={screen}>
       <Suspense fallback={<div className="loading">OPENING DEPARTMENT</div>}>
       {screen==='marketing'?<Marketing state={state} change={change} close={closeScreen} office={showMarketingOffice} social={()=>visit('social')}/>:

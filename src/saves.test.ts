@@ -24,7 +24,7 @@ describe('Offline save snapshots', () => {
   it('rejects preexisting bays, broken references and incompatible save versions', () => {
     const s = game()
     expect(parseSave('{')).toBeNull()
-    expect(parseSave(exportSave(s).replace('"version":3', '"version":4'))).toBeNull()
+    expect(parseSave(exportSave(s).replace('"version":4', '"version":5'))).toBeNull()
     s.state.hardware[1].slot = 0
     expect(parseSave(exportSave(s))).toBeNull()
     s.state.hardware[1].slot = 1
@@ -106,7 +106,7 @@ describe('V2.1 company protection',()=>{
     for(let day=7;day<=35;day+=7)await weeklyBackup({...save,state:tick(save.state,day)},0)
     expect((await readBackups(0)).length).toBe(3)
     await saveGame({...save,state:tick(save.state,37)},0)
-    for(const store of [files,bridge])store.set('compute-frontier.save.v3.0','bad data')
+    for(const store of [files,bridge])store.set('compute-frontier.save.v4.0','bad data')
     expect((await loadSave())!.speed).toBe(0)
     expect((await loadSave())!.state.day).toBe(save.state.day+35)
     expect((await readBackups(0)).find(b=>b.point==='start')!.data.state).toEqual(save.state)
@@ -136,4 +136,23 @@ describe('V2.1 company protection',()=>{
     expect(parseSave(exportSave({...s,state:{...s.state,marketing:{} as never}}))).toBeNull()
     expect(await loadSave(3)).toEqual(s)
   })
+})
+
+it('upgrades a v2.1 slot ahead of older checkpoints and leaves its two copies intact',async()=>{
+  const {files,bridge}=stores()
+  const originalV21=JSON.stringify({...JSON.parse(original),version:3,savedAt:1000,speed:5})
+  const backup=JSON.stringify({...JSON.parse(original),version:3,savedAt:900,speed:0})
+  for (const store of [files,bridge]){
+    store.set('compute-frontier.save.v3.1',originalV21)
+    store.set('compute-frontier.save.v3.1.start',backup)
+  }
+  const company=(await readSlots())[1]!
+  expect(company.savedAt).toBe(1000)
+  expect(company.speed).toBe(0)
+  expect(await saveGame({...company,state:tick(company.state)},1)).toBe(true)
+  for (const store of [files,bridge]){
+    expect(store.get('compute-frontier.save.v3.1')).toBe(originalV21)
+    expect(store.get('compute-frontier.save.v3.1.start')).toBe(backup)
+    expect(JSON.parse(store.get('compute-frontier.save.v4.1')!).state.day).toBe(company.state.day+1)
+  }
 })

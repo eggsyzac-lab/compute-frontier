@@ -1,0 +1,325 @@
+.gx {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+  background: #07111e;
+  color: #eff8ff;
+}
+.gx-head {
+  height: clamp(45px, 8.6vh, 62px);
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 1.3vw, 22px);
+  background: #0b1928;
+  border-bottom: 1px solid #233748;
+  padding: 0 1.5vw;
+  flex: none;
+}
+.gx-head strong {
+  font: 700 clamp(15px, 2.1vw, 23px) Space;
+  white-space: nowrap;
+}
+.gx-head span {
+  font-weight: 500;
+  color: #8ca2b7;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: clamp(11px, 1.3vw, 14px);
+}
+.gx-head div {
+  margin-left: auto;
+  display: flex;
+  gap: 2vw;
+  align-items: center;
+  white-space: nowrap;
+  font-size: clamp(11px, 1.45vw, 15px);
+}
+.gx-head b {
+  color: #67ecc2;
+}
+.gx-head em {
+  font-style: normal;
+  font-weight: 600;
+  color: #7ad8ff;
+}
+.gx-head button {
+  display: grid;
+  place-items: center;
+  background: #182c3d;
+  min-width: 38px;
+  min-height: 37px;
+  border-radius: 10px;
+}
+.gx-content {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  position: relative;
+}
+.gx-scroll {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  touch-action: pan-y;
+  background: radial-gradient(90% 95% at 22% 18%, #112d3e, #08121f);
+  display: flex;
+}
+.gx-home {
+  display: grid;
+  grid-template-columns: 42fr 58fr;
+  gap: clamp(10px, 1.2vw, 22px);
+  margin: auto;
+  padding: clamp(10px, 1.65vw, 28px);
+  width: min(100%, 1390px);
+  font-size: clamp(11px, 1.28vw, 15px);
+}
+.gx-network {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 0.6em;
+  border-radius: 17px;
+  background: linear-gradient(172deg, #0f2c3b, #0e1c2d);
+  border: 1px solid #26475b;
+  padding: 1.1em;
+}
+.gx-top,
+.gx-top span,
+.gx-numbers,
+.gx-actions,
+.gx-load,
+.gx-studies header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.55em;
+}
+.gx-top span {
+  color: #6de6d5;
+  font-weight: 700;
+  font-size: 0.9em;
+  letter-spacing: 0.11em;
+}
+.gx-top b {
+  font-size: 0.95em;
+  color: #b4cbdc;
+}
+.gx-map {
+  display: block;
+  width: 100%;
+  height: clamp(72px, 24vh, 260px);
+  margin: auto;
+}
+.gx-numbers {
+  color: #91abbe;
+}
+.gx-numbers strong {
+  display: block;
+  color: #edf5ff;
+  font: 700 clamp(14px, 1.95vw, 24px) Space;
+}
+.gx-gauge {
+  width: 100%;
+  overflow: hidden;
+  background: #274454;
+  height: 0.45em;
+  border-radius: 4px;
+}
+.gx-gauge i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+}
+.gx-load {
+  font-size: 0.92em;
+  color: #bdd5e1;
+  flex-wrap: wrap;
+  gap: 0.15em;
+}
+.gx-actions button,
+.gx-studies button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.36em;
+  border-radius: 9px;
+  background: #1b374b;
+  color: #d9eefb;
+  border: 1px solid #32536a;
+  min-height: 39px;
+  padding: 0.55em 0.7em;
+  font-weight: 650;
+}
+.gx-actions button {
+  flex: 1;
+  white-space: nowrap;
+}
+.gx-actions button[aria-pressed='true'],
+.gx-studies button:enabled {
+  background: #63e9bc;
+  color: #0b2332;
+  border-color: #66e8bc;
+}
+.gx-home small,
+.gx-studies small {
+  color: #9db4c5;
+  font-size: clamp(10px, 1.23vw, 14px);
+  line-height: 1.45;
+}
+.gx-grid {
+  display: grid;
+  gap: clamp(7px, 1.12vw, 18px);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(3, 1fr);
+}
+.gx-grid button {
+  background: linear-gradient(125deg, color-mix(in srgb, var(--gx) 8%, #102032), #0e1d2d 82%);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: left;
+  padding: 1.15em;
+  border: 1px solid #294055;
+  border-radius: 15px;
+}
+.gx-grid button:hover {
+  border-color: var(--gx);
+}
+.gx-grid button div {
+  width: 100%;
+  display: flex;
+  gap: 0.65em;
+  color: var(--gx);
+  align-items: center;
+}
+.gx-grid button span {
+  margin-left: auto;
+  font-weight: 650;
+  font-size: 0.95em;
+}
+.gx-grid button strong {
+  font: 700 clamp(15px, 2.05vw, 26px) Space;
+  letter-spacing: -0.02em;
+  margin-top: 0.5em;
+}
+.gx-studies {
+  margin: 0 auto;
+  width: min(960px, 96vw);
+  padding: 1.25em 0;
+  color: #b6ccdf;
+  font-size: clamp(12px, 1.4vw, 16px);
+}
+.gx-studies header {
+  margin-bottom: 0.8em;
+}
+.gx-studies h2,
+.gx-studies h3 {
+  font: 700 1.25em Space;
+  color: white;
+}
+.gx-studies h2 {
+  font-size: 1.6em;
+}
+.gx-studies article {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 6em 1fr auto;
+  padding: 1em;
+  margin-top: 0.75em;
+  gap: 1.2em;
+  background: #122234;
+  border: 1px solid #253c54;
+  border-radius: 13px;
+}
+.gx-studies article[data-active='true'] {
+  border-color: #479e94;
+  background: #14323d;
+}
+.gx-studies button:disabled {
+  opacity: 0.6;
+}
+.gx-studies progress {
+  display: block;
+  width: 100%;
+  accent-color: #5dd4c0;
+}
+.gx-status {
+  display: grid;
+  justify-items: center;
+  gap: 0.35em;
+  font: 700 1.45em Space;
+  color: #77eacc;
+}
+.gx-warning {
+  color: #ffc973;
+}
+@media (max-height: 490px) {
+  .gx-grid button {
+    padding: 0.8em;
+  }
+  .gx-grid button strong {
+    margin-top: 0.25em;
+  }
+  .gx-network {
+    gap: 0.43em;
+    padding: 0.9em;
+  }
+  .gx-map {
+    height: 21vh;
+  }
+  .gx-home {
+    padding: 10px 1.75vw;
+  }
+  .gx-actions button {
+    min-height: 35px;
+  }
+  .gx-grid button div > svg:first-child {
+    width: 20px;
+    height: 20px;
+  }
+}
+@media (max-width: 735px) {
+  .gx-head div span,
+  .gx-head > span {
+    display: none;
+  }
+  .gx-grid button {
+    padding: 0.65em;
+  }
+  .gx-grid button strong {
+    font-size: 14px;
+  }
+  .gx-network {
+    font-size: 10.5px;
+  }
+  .gx-actions button {
+    padding: 0.5em 0.32em;
+  }
+  .gx-top span {
+    letter-spacing: 0;
+  }
+  .gx-studies article {
+    grid-template-columns: 4em 1fr auto;
+  }
+}
+@media (max-width: 590px) {
+  .gx-home {
+    grid-template-columns: 1fr;
+  }
+  .gx-map {
+    height: 23vh;
+  }
+  .gx-studies article {
+    grid-template-columns: 4em 1fr;
+  }
+  .gx-studies article > :last-child {
+    grid-column: 2;
+  }
+  .gx-head em {
+    display: none;
+  }
+}

@@ -472,3 +472,44 @@ export function validSocial(value: unknown): value is SocialState {
     return false
   }
 }
+
+// Conferences run separately from the daily marketing post. Use the normal
+// feed limits and alerts, including when an account joins midway through a tour.
+export function mediaPost(
+  s: GameState,
+  tag: 'FounderLive' | 'PaidPartner' | 'InsideAI',
+  text: string,
+  reach: number,
+) {
+  const accounts = networks.map((app) => s.social.channels[app]).filter((c) => c.account)
+  const views = Math.min(1e10, Math.ceil(reach / Math.max(1, accounts.length)))
+  const leak = tag === 'InsideAI'
+  for (const c of accounts) {
+    const id = s.social.nextId++
+    if (!leak) c.followers = Math.min(1e10, c.followers + Math.floor(views * 0.015))
+    insert(c, {
+      id,
+      day: s.day,
+      author: leak ? 10 : tag === 'PaidPartner' ? 3 : official,
+      text: text.slice(0, 320),
+      tag,
+      subject: null,
+      mentions: true,
+      critical: leak,
+      liked: false,
+      reposted: false,
+      views,
+      likes: Math.floor(views * 0.08),
+      shares: Math.floor(views * 0.016),
+      comments: [
+        {
+          author: 1,
+          text: leak
+            ? 'Can someone at the lab confirm this?'
+            : 'Will the replay include the developer questions?',
+        },
+      ],
+    })
+    notify(c, s.day, '#' + tag + ' · ' + text.slice(0, 150), id)
+  }
+}

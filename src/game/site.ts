@@ -104,7 +104,7 @@ export function wallShade(c:Pen,w:number,h:number,reach:number) {
 // Bake static geometry at high resolution once. The room can be panned and zoomed
 // without redrawing the thousands of wall, tile and cable details every frame.
 export function drawSite(c:Pen) {
-  const {area,line,box,halo,pipe,rect,light}=tools(c)
+  const {area,line,box,halo,pipe,rect,light,grad,oval}=tools(c)
   const silver=['#101f35','#334c65','#7797ad','#a9c7d6']
   const blue=['#0a2547','#12569a','#2785cb','#64cdff']
   const copper=['#341a13','#a4401c','#ed8029','#ffbf54']
@@ -120,6 +120,9 @@ export function drawSite(c:Pen) {
     for(let i=0;i<length;i++) {
       const u=Math.min(i+.94,length)
       line('#0a1728',2,pt(i,-4),pt(i,-42))
+      line('#5f86a0',1,pt(i+.04,-18),pt(i+.04,-41))
+      line('#2c4c6d',1.3,pt(i+.13,-39),pt(u-.04,-39))
+      for (const k of [i+.1,u-.05]) oval(...pt(k,-21),1.4,1.6,'#87a3b5')
       if(i%3===1){
         for(let k=0;k<8;k++)line('#080e1b',3,pt(i+.17+k*.084,-23),pt(i+.17+k*.084,-36))
       } else {
@@ -142,6 +145,29 @@ export function drawSite(c:Pen) {
     for(const p of [iso(a+.05,b+.05),iso(u-.05,v-.05)]) {
       c.fillStyle='#344a5c';c.fillRect(p[0]-1,p[1]-.65,2,1.3)
     }
+  }
+  // Polished anti-static flooring. Broad overhead reflections and recessed
+  // light strips preserve the sight lines down the maintenance aisle.
+  area(grad(...iso(3,2),...iso(10,7),'#79bcff0a','#afeaff24','#a6eaff00','#cfedff1c'),
+    iso(0,0),iso(W,0),iso(W,H),iso(0,H))
+  for(const i of [6.82,7.5,11.27]){
+    const start=i>7?4.36:1.35
+    for(let j=start;j<8.62;j+=1.6){
+      const k=Math.min(8.74,j+1.28)
+      line('#18344f',5,iso(i,j),iso(i,k))
+      line('#61ddff',2.6,iso(i,j+.03),iso(i,k-.03))
+      line('#e3ffff',1,iso(i,j+.07),iso(i,k-.07))
+      halo(...iso(i,(j+k)/2),50,'#5ad7ff46')
+    }
+  }
+  for(let j=1.8;j<8.4;j+=1.17){
+    for(const k of [0,.15]){
+      line('#cce5f792',2,iso(7.04,j+k),iso(7.17,j+k-.12),iso(7.3,j+k))
+    }
+  }
+  for(const i of [1.6,7.71]){
+    const end=i===1.6?6.43:10.58
+    for(let a=i;a<end;a+=.38)line('#f8be67',2,iso(a,8.75),iso(a+.2,8.75))
   }
   // Perforated cold aisles and amber boundary markings.
   for(const j of [2.48,4.25,6.8]) {
@@ -232,9 +258,21 @@ export function drawSite(c:Pen) {
       }
     } else {
       for(let i=0;i<4;i++)pipe([[3,-90+i*10],[186,-90+i*10],[215,-62+i*10],[216,-6]],6,i===0?blue:silver)
-      rect(234,-95,86,55,'#172a40');rect(239,-90,76,45,'#254359')
-      c.fillStyle='#abd7e8';c.font='bold 13px sans-serif';c.fillText('POWER',253,-62)
-      rect(409,-103,196,78,'#11243e');rect(412,-100,190,72,'#1c3959')
+      rect(234,-95,86,55,'#102138');rect(237,-92,80,49,'#7396af')
+      rect(239,-90,76,45,grad(240,-90,287,-45,'#142841','#07192d','#193f5d'))
+      area('#ffbe4b',[252,-86],[244,-74],[249,-74],[246,-67],[258,-79],[252,-79])
+      c.fillStyle='#dcf6ff';c.font='bold 12px sans-serif';c.fillText('POWER',262,-72)
+      // A live power gauge is drawn over these unlit cells by Facility.
+      for(let k=0;k<11;k++)rect(245+k*6,-63,4,11,'#304761')
+      rect(245,-50,64,.8,'#779eb9')
+      light(241,-90,71,1,'#8decff')
+      rect(409,-103,196,78,'#11243e')
+      rect(412,-100,190,72,grad(411,-66,602,-66,'#15405d','#102642','#0a1834','#155269'))
+      for(let j=0;j<3;j++)for(let k=0;k<7;k++){
+        const a=425+k*25,b=-40+j*4
+        line('#3695bd74',1,[a,b],[a+10,b],[a+15,b-5],[a+23,b-5])
+        oval(a+21,b-5,1.45,1.45,k%3===0?'#6bffff':'#198ba1')
+      }
       light(415,-98,184,2,'#3de8ff')
       c.shadowBlur=15;c.shadowColor='#29deff';c.fillStyle='#d4ffff'
       c.font='bold 25px sans-serif';c.fillText('R&D LAB',461,-53)
@@ -251,12 +289,22 @@ export function drawSite(c:Pen) {
   for(const [x,y] of [[-.2,-.2],[-.2,H-.1],[W-.12,-.2]]){
     box(x,y,0,.31,.31,135,'#84a9c7','#2c415a','#203149')
     line('#6d95b4',2,iso(x+.31,y+.31),iso(x+.31,y+.31,135))
+    for(const z of [12,77]){
+      const pt=(t:number)=>iso(x+.31,y+.31,t)
+      line('#132234',9,pt(z-2),pt(z+48))
+      line('#53ceff',4,pt(z),pt(z+45))
+      line('#e1ffff',1.4,pt(z+3),pt(z+42))
+      halo(...pt(z+22),33,'#36c5ff4d')
+    }
   }
   for(let t=0;t<2;t++){
     const len=t?W:H
     for(let p=0;p<len;p+=1.5){
       const d=Math.min(1.48,len-p)
       box(t?p:-.25,t?-.25:p,130,t?d:.25,t?.25:d,7,'#7593ad','#45637b','#385671')
+      const at=(u:number)=>t?iso(u,-.13,137):iso(-.13,u,137)
+      line('#354863',4,at(p+.1),at(p+d-.1))
+      line('#96e6fb',1.5,at(p+.18),at(p+d-.18))
     }
   }
   // Liquid return headers, supply line, connectors, pressure vessels and service stations.
@@ -290,6 +338,15 @@ export function drawSite(c:Pen) {
   for(let x=7.42;x<11.4;x++)for(let y=.1;y<4.09;y++)
     area('#a8becf',iso(x+.02,y+.02,4),iso(x+.98,y+.02,4),iso(x+.98,y+.98,4),iso(x+.02,y+.98,4))
   line('#7de9ff',3,iso(7.42,.1,5),iso(7.42,4.22,5),iso(11.46,4.22,5),iso(11.46,.1,5))
+  for(const x of [7.63,11.22])line('#d9ecf8',1.5,iso(x,.29,5),iso(x,3.98,5))
+  area(grad(...iso(9.45,.18),...iso(9.45,4.17),'#7ccbf732','#e6fbff58','#a6c7e039'),
+    iso(7.43,.12,5),iso(11.4,.12,5),iso(11.4,4.16,5),iso(7.43,4.16,5))
+  for(const offset of [7.67,10.41]){
+    for(let i=0;i<5;i++){
+      const a=offset+i*.14
+      line('#4273948f',2.8,iso(a,3.93,5),iso(a+.18,3.75,5))
+    }
+  }
   for(const t of [8.45,10.35])halo(...iso(t,1.1,22),138,'#75bfff7a')
 }
 

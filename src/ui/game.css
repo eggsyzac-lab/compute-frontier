@@ -86,7 +86,7 @@
 .office-design .choose-floor i{width:85%;border-radius:4px}
 .company-pages .office-design button.design-apply{background:var(--mint);color:#082735;font-size:13px}
 .company-pages .office-design p{font-size:12px}
-@media (orientation:landscape) and (max-height:380px){
+@media (orientation:landscape) and (max-height:454px){
   .app .idle-training {padding:4px 0 0;gap:4px}
   .app .idle-training svg {display:none}
   .app .dashboard .idle-training strong {font-size:14px}
@@ -98,4 +98,12 @@
 @media (orientation:landscape) and (max-height:344px){
   .app .dashboard .training:not(.first-goal) .block-title{display:none}
   .app .dashboard .idle-training{padding-top:1px}
+}
+.app .dock button:nth-child(7){color:#80f4cd;background:#133332}
+.app .gx-notice{bottom:8%;left:50%;max-width:80vw;color:#ffd9cc;border-color:#945249;background:#351f27}
+@media(max-width:725px){.app .dock button{flex-direction:column;gap:2px}.app .dock button:nth-child(6){flex:1}}
+
+@media (orientation:landscape) and (min-height:455px) and (max-height:510px) {
+  .app .idle-training {padding:10px 0 3px;gap:6px}
+  .app .idle-training svg {height:25px;width:25px}
 }

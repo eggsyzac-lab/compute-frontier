@@ -292,7 +292,7 @@ export class Facility extends Phaser.Scene {
       for(const prop of props){
         const key=[prop.kind,prop.w,prop.h,prop.flip].join(':')
         if(!this.textures.exists(key)){
-          this.bake(key,266,214,133,144,c=>drawProp(c,prop,founder),art)
+          this.bake(key,266,214,133,144,c=>drawProp(c,prop,founder,hq),art)
           this.sceneKeys.push(key)
         }
         const [x,y]=iso(prop.x,prop.y,prop.raised)
@@ -611,7 +611,26 @@ export class Facility extends Phaser.Scene {
         const a=pane(u,12),end=pane(u+4,12)
         climate.lineStyle(1.7,0xffeffe,.86).lineBetween(a.x,a.y,end.x,end.y)
       }
-    } else if(storm) {
+    } else {
+      // Reuse the room's throttled weather pass for the instrument lights.
+      const {power,powerCap}=this.dataView.metrics
+      const load=power/Math.max(.001,powerCap)
+      const bars=Math.min(11,Math.ceil(load*11))
+      for(let i=0;i<bars;i++) {
+        const x=247+i*6
+        climate.lineStyle(3.4,i<8?0x59fff1:i<10?0xffbc57:0xff385c,load>1?.68+.32*Math.cos(7*t):.97)
+          .lineBetween(x,x*.5-62,x,x*.5-51)
+      }
+      if(this.budget.quality!=='low'){
+        // Coolant pulses follow the blue feed down the west wall.
+        climate.lineStyle(2.5,0xc3faff,.9)
+        for(let i=0;i<4;i++) {
+          const y=.22+(i*1.53+t*.87)%6.12
+          const a=iso(.23,y,34),b=iso(.23,y+.23,34)
+          climate.lineBetween(a[0],a[1],b[0],b[1])
+        }
+      }
+      if(!storm)return
       climate.lineStyle(1.5,0x8acafa,.34)
       for(let i=0;i<drops;i++) {
         const x=i%2?-(h*56+18+i*4):w*56+18+i*4

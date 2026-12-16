@@ -1,3 +1,4 @@
+import type { GlobalPage } from './Global'
 import { createContext, useContext, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import {
   AlertTriangle, BatteryCharging, Bolt, BrainCircuit, BriefcaseBusiness,
@@ -8,7 +9,7 @@ import {
 } from 'lucide-react'
 import {
   buildCost, catalog, contracts, counterCost, leaderboard, memoryNeed, planPrices, workloads, specialties, bayLimit, buildingStarter, rescueOffer, reason, repairCost,
-  roleNames, science, sellValue, sizes, stats, technologies, trainCost, trainDays, traitEffect,
+  roleNames, science, sellValue, sizes, parameters, stats, technologies, trainCost, trainDays, traitEffect,
   type Action, type GameState, type HardwareKind, type Mix, type Launch, type Model, type Specialization, type ModelConfig, type Research,
   type Role, type Staff, type Stats, type Tier,
 } from '../sim'
@@ -18,6 +19,7 @@ import './drawers.css'
 
 export type Panel = 'build' | 'models' | 'team' | 'finance' | 'news' | 'asset' | 'staff'
 interface Props {
+  global: (page:GlobalPage,initial?:string)=>void
   panel: Panel
   state: GameState
   dispatch: (action: Action) => void
@@ -222,9 +224,14 @@ function Asset(){
     <button onClick={()=>open('build')}>Build equipment</button>
   </>
 }
+function Gateway({page,title,caption,initial}:{page:GlobalPage;title:string;caption:string;initial?:string}){
+  const lab=useLab()
+  return <button className="cf-list" onClick={()=>lab.global(page,initial)}><Mark icon={page==='enterprise'?Handshake:page==='fleet'?Server:BrainCircuit}/><span><b>{title}</b><small>{caption}</small></span><ChevronRight size={17}/></button>
+}
+
 function Build(){
   return <Tabs items={[
-    ['Compute',<Shop kinds={['rig','h100','b200','switch']}/>],
+    ['Compute',<><Gateway page="fleet" title="Global data centers" caption="B300 to Feynman · Bulk orders · Cloud"/><Shop kinds={['rig','h100','b200','switch']}/></>],
     ['Cooling',<Shop kinds={['crac','chiller']}/>],
     ['Power',<Shop kinds={['transformer','solar','backup']}/>],
     ['Installed',<Inventory/>],
@@ -305,8 +312,8 @@ function ScheduleLaunch({model,done}:{model:Model;done:()=>void}){
       <p>Pay now. Spend up to $1M. {model.release?'A repeat launch needs paid promotion to attract viewers.':'Your first launch earns some organic reach even at $0.'}</p>
       {model.release&&!plan.budget&&<p className="cf-alert">This relaunch has no advertising reach.</p>}
       {!!state.liveId&&state.liveId!==model.id&&<p>Replaces {metrics.live.name} as the live model.</p>}
-      <Metrics items={[['New capacity',count(preview.tokens)+' t/s'],['Demand now',count(metrics.demand)+' t/s'],['Uptime now',pct(metrics.uptime)]]}/>
-      {preview.tokens<metrics.demand&&<p className="cf-alert">This model cannot meet current demand with the selected capacity.</p>}
+      <Metrics items={[['New capacity',count(preview.tokens)+' t/s'],['New demand',count(preview.demand)+' t/s'],['New uptime',pct(preview.uptime)]]}/>
+      {preview.tokens<preview.demand&&<p className="cf-alert">This model cannot meet current demand with the selected capacity.</p>}
       <Range label="Inference" value={100-state.allocation} tone="sky" onChange={value=>dispatch({type:'allocate',value:100-value})}/>
     </>}
     <Command action={{type:'launch',plan}} after={done}><Rocket size={16}/>{prompt}</Command>
@@ -420,15 +427,15 @@ function NewRun(){
       {!state.models.length && config.size==='7B' && <p className="cf-strong">Your first 7B run uses a discounted base checkpoint. No staff required.</p>}
       <b>Parameters</b>
       <Options label="Parameter count" choices={sizes} value={config.size}
-        change={size=>edit(size==='1.8T'?{size,architecture:'MoE'}:{size})}/>
+        change={size=>edit(parameters[size]>=1800?{size,architecture:'MoE'}:{size})}/>
       <p className={science[config.size]>metrics.skill.research?'cf-alert':''}>
         {science[config.size] ? 'Research skill '+metrics.skill.research+' / '+science[config.size]+' required' : '7B is available at any research skill level.'}
       </p>
       <b>Architecture</b>
-      {config.size==='1.8T'?<p>Mixture of experts (MoE) required for 1.8T.</p>:
+      {parameters[config.size]>=1800?<p>Mixture of experts (MoE) required for {config.size}.</p>:
         <Options label="Architecture" choices={['Dense','MoE'] as const} value={config.architecture}
           change={architecture=>edit({architecture})}/>}
-      <p>Mixture of experts uses a subset of parameters per token. MoE and models above 7B need an InfiniBand switch.</p>
+      <p>Mixture of experts uses a subset of parameters per token. MoE and models above 7B need an InfiniBand switch or a global rack.</p>
     </section>
     <section className="cf-card">
       <div className="cf-pair"><h4>Dataset mix</h4><Tag tone="sky">100%</Tag></div>
@@ -458,6 +465,8 @@ function Allocation(){
   const {state,metrics,dispatch}=useLab()
   return <section className="cf-card">
     <h4>Compute allocation</h4>
+    {state.frontier?.auto&&<p>Global auto split is on. Moving the slider switches to manual control.</p>}
+    {metrics.fleetSites>0&&<p>The slider controls shared GPUs. Dedicated campuses keep their assigned workload.</p>}
     <Range label="Training" value={state.allocation} tone="purple"
       onChange={value=>dispatch({type:'allocate',value})}/>
     <Row label="Inference">{100-state.allocation}%</Row>
@@ -582,7 +591,7 @@ function Ranking(){
 function Models(){
   const {state}=useLab()
   return <Tabs preserve={0} runActive={!!state.training} items={[
-    ['Training',<Training/>],['Library',<Library/>],['Research',<ResearchLab/>],['Rankings',<Ranking/>],
+    ['Training',<Training/>],['Library',<Library/>],['Research',<><Gateway page="frontier" title="AGI research" caption="Five trillion to 100T parameters"/><ResearchLab/></>],['Rankings',<Ranking/>],
   ]}/>
 }
 
@@ -704,7 +713,7 @@ function Subscriptions(){
   const prices=planPrices(state)
   return <>
     <p>{state.liveId?'Set new prices through a model launch.':'Choose tiers now. Subscriptions start with your first public launch.'}</p>
-    <Metrics items={[['Subscribers',count(metrics.users)],['Uptime',metrics.uptime.toFixed(2)+'%'],['Consumer MRR',money(metrics.mrr-metrics.enterprise)]]}/>
+    <Metrics items={[['Subscribers',count(metrics.users)],['Uptime',metrics.uptime.toFixed(2)+'%'],['Consumer MRR',money(metrics.mrr-metrics.enterprise-metrics.otherRevenue)]]}/>
     {(Object.keys(tiers) as Tier[]).map(tier=>{
       const [label,hint,tone]=tiers[tier]
       const active=state.tiers[tier]
@@ -729,6 +738,7 @@ function Subscriptions(){
 function ApiContracts(){
   const { state,metrics }=useLab()
   return <>
+    <Gateway page="enterprise" title="Enterprise partnerships" caption="Phone makers · Major brands · Public sector" initial="phones"/>
     <Metrics items={[['API revenue',money(metrics.enterprise)],['Uptime',metrics.uptime.toFixed(2)+'%'],['Sales skill',metrics.skill.sales]]}/>
     <p>Hire sales specialists to qualify. Each day below a contract’s uptime target costs 1/30 of its monthly penalty.</p>
     {contracts.map(c=>{
@@ -757,7 +767,7 @@ function Overview(){
   const rescue=rescueOffer(state)
   const revenue:[string,number,Tone][]=[
     ['Free ads',m.revenue.free,'sky'],['Pro',m.revenue.pro,'mint'],
-    ['Ultra',m.revenue.ultra,'purple'],['Enterprise',m.enterprise,'gold'],
+    ['Ultra',m.revenue.ultra,'purple'],['Enterprise',m.enterprise,'gold'],['Global operations',m.otherRevenue,'mint'],
   ]
   return <>
     <section className="cf-card cf-focus">
@@ -787,6 +797,7 @@ function Overview(){
       <Row label="Tax">{money(m.tax)}</Row>
       <Row label="Grid power & fuel">{money(m.utility)}</Row>
       <Row label="Equipment upkeep">{money(m.upkeep)}</Row>
+      <Row label="Global operations">{money(m.expansionExpenses)}</Row>
       <Row label="SLA penalties">{money(m.penalties)}</Row>
       <div className="cf-rule"/>
       <Row label="Total / month">{money(m.mrr-m.net)}</Row>

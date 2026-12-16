@@ -16,7 +16,7 @@ export type HardwareKind =
   | 'solar'
   | 'backup'
 export type Role = 'research' | 'cuda' | 'tech' | 'safety' | 'sales'
-export type Size = '7B' | '70B' | '400B' | '1.8T'
+export type Size = '7B' | '70B' | '400B' | '1.8T' | '5T' | '10T' | '50T' | '100T'
 export type Architecture = 'Dense' | 'MoE'
 export type Mix = { web: number; code: number; books: number; synthetic: number }
 export type Research = 'fp8' | 'int4' | 'speculative'
@@ -115,6 +115,12 @@ export interface Contract {
   skill: number
 }
 export interface GameState {
+  fleet?: import('../fleet').FleetState
+  silicon?: import('../silicon').SiliconState
+  products?: import('../products').ProductState
+  empire?: import('../empire').EmpireState
+  enterprise?: import('../enterprise').EnterpriseState
+  frontier?: import('./frontier').FrontierState
   marketing?: MarketingState
   operations?: OperationsState
   founder: Founder
@@ -169,6 +175,13 @@ export interface Stats {
   compute: number
   throttle: number
   trainingCompute: number
+  inferenceCompute: number
+  fleetPower: number
+  fleetSites: number
+  fleetRacks: number
+  appUsers: number
+  otherRevenue: number
+  expansionExpenses: number
   tokens: number
   demand: number
   uptime: number

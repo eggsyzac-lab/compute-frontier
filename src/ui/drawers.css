@@ -243,3 +243,4 @@
 .cf-drawers .cf-card details p {margin-top:8px}
 .cf-card .cf-launch .cf-options button {padding-inline:1px}
 .cf-card .cf-launch .cf-stats small {font-size:10px}
+.cf-options[aria-label="Parameter count"] {display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}

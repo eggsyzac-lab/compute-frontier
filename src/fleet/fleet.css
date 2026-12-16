@@ -1,0 +1,347 @@
+.fl-root {
+  --fl-stroke: #2d4259;
+  --fl-muted: #adc1d6;
+  --fl-mint: #64efcb;
+  --fl-gap: clamp(9px, 1.35vw, 17px);
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: #091320;
+  color: #f2f7ff;
+  font-size: clamp(12px, 1.3vw, 14px);
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  color-scheme: dark;
+}
+.fl-root :is(button, input, select) {
+  font: inherit;
+  min-height: 40px;
+  min-width: 0;
+  color: inherit;
+  border-radius: 9px;
+  border: 1px solid var(--fl-stroke);
+  background: #172940;
+  padding: 6px 9px;
+}
+.fl-root button {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  font-weight: 650;
+  cursor: pointer;
+  line-height: 1.25;
+  touch-action: manipulation;
+}
+.fl-root button:active:not(:disabled) {
+  filter: brightness(1.25);
+}
+.fl-root button:disabled {
+  opacity: 0.56;
+  cursor: default;
+}
+.fl-root button[aria-pressed='true'] {
+  color: var(--fl-mint);
+  border-color: #34bcaa;
+  background: #103638;
+}
+.fl-root :is(button, input, select):focus-visible {
+  outline: 2px solid var(--fl-mint);
+  outline-offset: 1px;
+}
+.fl-root button.fl-main {
+  width: 100%;
+  background: var(--fl-mint);
+  color: #092529;
+  font-weight: 750;
+  border-color: transparent;
+}
+.fl-root .fl-wide {
+  width: 100%;
+}
+.fl-root svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+.fl-root nav,
+.fl-root nav > div,
+.fl-heading,
+.fl-place,
+.fl-selector,
+.fl-quote,
+.fl-gauge > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+}
+.fl-root nav {
+  padding: 6px var(--fl-gap);
+  background: #0e1d30;
+  border-bottom: 1px solid var(--fl-stroke);
+  flex: none;
+}
+.fl-root nav > div {
+  margin-left: auto;
+  gap: 12px;
+  color: var(--fl-muted);
+}
+.fl-root nav b,
+.fl-place span,
+.fl-quote b {
+  color: var(--fl-mint);
+}
+.fl-root nav button {
+  padding-inline: clamp(9px, 1.7vw, 20px);
+}
+.fl-split {
+  display: grid;
+  grid-template-columns: minmax(0, 41fr) minmax(0, 59fr);
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+  flex: 1;
+}
+.fl-left,
+.fl-right {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--fl-gap);
+  scrollbar-width: thin;
+  scrollbar-color: #385169 transparent;
+  padding-bottom: max(var(--fl-gap), env(safe-area-inset-bottom));
+}
+.fl-left {
+  background: linear-gradient(155deg, #14293b, #0d1b2a);
+  border-right: 1px solid var(--fl-stroke);
+}
+.fl-root :is(h2, h3, p) {
+  margin: 0;
+}
+.fl-root :is(h2, h3) {
+  font-size: 1.14em;
+  line-height: 1.25;
+  font-weight: 720;
+  letter-spacing: -0.015em;
+}
+.fl-root h2 {
+  font-size: 1.28em;
+}
+.fl-root p {
+  color: var(--fl-muted);
+  line-height: 1.48;
+}
+.fl-root p b {
+  color: #edf7ff;
+}
+.fl-root .fl-warn {
+  color: #ffbf7c;
+}
+.fl-root small {
+  display: block;
+  font-weight: 500;
+  font-size: 0.94em;
+  color: var(--fl-muted);
+  margin-top: 3px;
+}
+.fl-root :is(.fl-left, .fl-right, .fl-block, .fl-lot) > * + * {
+  margin-top: var(--fl-gap);
+}
+.fl-block {
+  background: #0f1e30;
+  border: 1px solid #23374e;
+  border-radius: 12px;
+  padding: var(--fl-gap);
+}
+.fl-stack,
+.fl-pair,
+.fl-fields,
+.fl-routes,
+.fl-metrics,
+.fl-work {
+  display: grid;
+  gap: 7px;
+}
+.fl-root button.fl-spec {
+  text-align: left;
+  justify-content: space-between;
+  padding: 10px 12px;
+  width: 100%;
+  line-height: 1.35;
+}
+.fl-spec b {
+  white-space: nowrap;
+}
+.fl-pair,
+.fl-fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.fl-root label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  font-weight: 600;
+  color: #ccdaed;
+}
+.fl-root :is(select, input) {
+  width: 100%;
+  background: #091522;
+  color: #f3f7fe;
+  font-weight: 500;
+}
+.fl-root .fl-check {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 36px;
+}
+.fl-check input[type='checkbox'] {
+  width: 20px;
+  min-height: 20px;
+  accent-color: var(--fl-mint);
+  flex: none;
+}
+.fl-routes {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+.fl-root :is(.fl-routes, .fl-chiprow) button {
+  padding-inline: 4px;
+}
+.fl-metrics,
+.fl-work {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.fl-metrics > div {
+  padding: 7px;
+  border-radius: 8px;
+  background: #081421;
+  overflow-wrap: anywhere;
+}
+.fl-metrics span {
+  display: block;
+  color: var(--fl-muted);
+  font-size: 0.92em;
+  margin-bottom: 2px;
+}
+.fl-metrics b {
+  font-size: 1.04em;
+  letter-spacing: -0.02em;
+}
+.fl-selector select {
+  flex: 1;
+}
+.fl-selector button {
+  width: 38px;
+  flex: none;
+}
+.fl-art {
+  overflow: hidden;
+  border-radius: 11px;
+  background: #081421;
+  border: 1px solid var(--fl-stroke);
+}
+.fl-art canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2.1;
+}
+.fl-gauge > div span {
+  color: var(--fl-muted);
+}
+.fl-gauge i {
+  display: block;
+  height: 5px;
+  background: #243951;
+  overflow: hidden;
+  border-radius: 4px;
+  margin-top: 5px;
+}
+.fl-gauge i span {
+  background: linear-gradient(90deg, #49a3f2, var(--fl-mint));
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+}
+.fl-red i span {
+  background: #ff8467;
+}
+.fl-red b {
+  color: #ff967d;
+}
+.fl-work button {
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 9px 5px;
+}
+.fl-work small {
+  flex-basis: 100%;
+  margin: 0;
+}
+.fl-chiprow {
+  display: flex;
+  gap: 5px;
+  margin-top: 5px;
+}
+.fl-chiprow button {
+  flex: 1;
+  min-height: 35px;
+}
+.fl-lot + .fl-lot {
+  border-top: 1px solid var(--fl-stroke);
+  padding-top: var(--fl-gap);
+}
+.fl-quote {
+  padding: 7px 0;
+}
+@media (max-width: 830px) {
+  .fl-root nav span {
+    display: none;
+  }
+  .fl-root .fl-routes button {
+    font-size: 11px;
+  }
+  .fl-work {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fl-metrics {
+    gap: 4px;
+  }
+  .fl-metrics > div {
+    padding: 6px 4px;
+  }
+}
+@media (max-width: 640px) {
+  .fl-root nav button {
+    padding-inline: 8px;
+  }
+  .fl-root nav svg {
+    display: none;
+  }
+  .fl-routes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fl-metrics {
+    grid-template-columns: repeat(auto-fit, minmax(70px, 1fr));
+  }
+  .fl-heading {
+    flex-wrap: wrap;
+  }
+}
+@media (max-height: 400px) {
+  .fl-root {
+    --fl-gap: 8px;
+  }
+  .fl-root nav {
+    padding-block: 4px;
+  }
+  .fl-root nav button {
+    min-height: 36px;
+  }
+  .fl-root button.fl-spec {
+    padding: 6px 8px;
+  }
+}

@@ -3,6 +3,7 @@ import type { Founder } from '../expansion'
 import { iso, tools, drawSite, foundationShadow, wallShade } from './site'
 import type { Plan, Prop } from './plans'
 import { drawDesk } from './people'
+import { drawEquipment } from './equipment'
 import { drawStudioFloor, drawStudioWall, drawStudioProp } from './marketingRoom'
 
 type Pen = CanvasRenderingContext2D
@@ -196,6 +197,23 @@ function walls(c:Pen,p:Plan,founder:Founder) {
         }
       }
     }
+    if(p.hq&&!p.marketing) {
+      if(left) {
+        for(const x of [164,246,497]){
+          rect(x-4,-123,8,115,grad(x-4,0,x+4,0,'#633833','#ad7757','#40202b'))
+          light(x-1,-119,2,103,'#ffe3a6')
+        }
+        for(const x of [301,397,469]){
+          rect(x-8,-124,16,6,'#4b3542')
+          light(x-6,-119,12,2,'#ffcf87')
+          area(grad(x,-118,x,-44,'#ffcf8766','#ffe4a000'),[x-6,-117],[x+6,-117],[x+38,-44],[x-38,-44])
+        }
+      }else{
+        rect(17,-29,length-34,16,'#1c2d44')
+        for(let x=23;x<length-35;x+=6)rect(x,-27,2,11,'#4d6887')
+        light(18,-33,length-36,1,'#ffc784')
+      }
+    }
     rect(0,-134,length,8,'#192940')
     light(7,-127,length-14,1.7,left&&wood?'#ffcb85':'#8ce9ff')
     c.restore()
@@ -210,7 +228,7 @@ function walls(c:Pen,p:Plan,founder:Founder) {
 
 export function drawInterior(c:Pen,p:Plan,founder:Founder) {
   const {w,h}=p
-  const {box,area,line,halo,grad,rect}=tools(c)
+  const {box,area,line,halo,grad,rect,oval}=tools(c)
   c.lineJoin='round'; c.lineCap='round'
   if(p.industrial) {
     drawSite(c)
@@ -220,14 +238,23 @@ export function drawInterior(c:Pen,p:Plan,founder:Founder) {
     sign(c,founder,124,52)
     c.restore()
     if(p.level>=5){
+      // Pale logo inlaid into the glass lab floor.
+      c.save()
+      c.translate(...iso(9.46,3.18,5));c.transform(.9,.45,-.9,.45,0,0)
+      c.globalAlpha=.46;drawLogo(c,founder.logo,'#edfaff')
+      c.restore()
       line(founder.color,2,iso(0,h+.18,-12),iso(w+.18,h+.18,-12),iso(w+.18,0,-12))
       for(let i=0;i<2;i++) {
         c.save();c.transform(1,.5,0,1,13+i*102,6.5+i*51)
-        rect(0,-100,88,59,'#07172a');rect(2,-98,84,53,'#15374d')
+        rect(0,-100,88,59,'#07172a');rect(2,-98,84,53,grad(4,-97,71,-53,'#245779','#0e1b32','#081929'))
+        for(let n=0;n<4;n++)rect(5,-89+n*10,78,1,'#65a1cd48')
         for(let x=0;x<18;x++){
-          const size=12+11*Math.sin(x*1.4+i)+x
+          const size=10+10*Math.sin(x*1.4+i)+x
           rect(8+x*4,-49-size,2.5,size,x%3?founder.color:'#49c7fd')
+          rect(8+x*4,-49-size,2.5,1.5,'#deffff')
         }
+        c.fillStyle='#c6fbff';c.font='bold 8px sans-serif';c.fillText(i?'FABRIC':'CLUSTER',8,-87)
+        for(let n=0;n<3;n++)oval(68+n*5,-90,1.4,1.4,n?'#1bddbf':founder.color)
         c.restore()
       }
     }
@@ -266,12 +293,46 @@ export function drawInterior(c:Pen,p:Plan,founder:Founder) {
       }
     }
   }
+  if(p.hq&&!p.marketing){
+    // Grazing sunset through the panoramic window. Each mullion leaves a
+    // streak of light on the polished floor. Clip to the trapezoid itself.
+    for(let u=.48;u<w-1.1;u+=1.02){
+      const v=Math.min(u,4.8)
+      area(grad(...iso(u,.06),...iso(u-v,v),'#c3aeff3c','#ffb58745','#ffb98d00'),
+        iso(u,.06),iso(u+.96,.06),iso(u+.96-v,v),iso(u-v,v))
+    }
+    for(const i of [0,1]){
+      const pt=(a:number,z:number)=>i?iso(w+.16,a,z):iso(a,h+.16,z)
+      for(let n=.35;n<(i?h:w)-.91;n+=1.45){
+        line('#06172e',6,pt(n,-24),pt(n+.74,-24))
+        line(founder.color,2.5,pt(n+.04,-24),pt(n+.7,-24))
+        halo(...pt(n+.35,-24),23,founder.color+'54')
+      }
+    }
+    // Brass floor inlay clear of the walking paths and conference furniture.
+    const center=iso(5.14,7.55,1)
+    oval(...center,69,34,'#242a43')
+    for(const r of [59,66]){
+      c.beginPath();c.ellipse(...center,r,r*.5,0,0,Math.PI*2)
+      c.strokeStyle='#f4c98b';c.lineWidth=r===66?2:1;c.stroke()
+    }
+    c.save()
+    c.translate(...center);c.transform(1.32,.66,-1.32,.66,0,0)
+    drawLogo(c,founder.logo,founder.color)
+    c.restore()
+  }
   function rug(x:number,y:number,dx:number,dy:number,hue:string){
     const pt=(u:number,v:number)=>iso(x+u,y+v,1)
     area('#1016306b',pt(-.04,-.02),pt(dx+.04,-.02),pt(dx+.04,dy+.06),pt(-.04,dy+.06))
-    area(hue,pt(0,0),pt(dx,0),pt(dx,dy),pt(0,dy))
+    area(grad(...pt(0,0),...pt(dx,dy),hue,'#162441',hue),pt(0,0),pt(dx,0),pt(dx,dy),pt(0,dy))
     for(const n of [.06,.12]){
       line('#f3e0ca77',n===.06?1.2:2,pt(n,n),pt(dx-n,n),pt(dx-n,dy-n),pt(n,dy-n),pt(n,n))
+    }
+    if(p.hq){
+      for(const a of [.26,dx-.26])for(const b of [.26,dy-.26]){
+        line('#f3ce94',1.4,pt(a-.12,b),pt(a,b-.12),pt(a+.12,b),pt(a,b+.12),pt(a-.12,b))
+        oval(...pt(a,b),2.7,1.5,'#ffcd7c')
+      }
     }
     for(let a=.27;a<dx-.2;a+=.31)for(let b=.23;b<dy-.2;b+=.31) {
       line('#b4b7fe44',1,pt(a-.06,b-.06),pt(a+.06,b+.06))
@@ -303,8 +364,43 @@ export function drawInterior(c:Pen,p:Plan,founder:Founder) {
   }
 }
 
+/** A projected network map for the large headquarters conference table. */
+function globe(c:Pen,brand:string){
+  const {oval,line,area,halo,grad}=tools(c)
+  c.save()
+  oval(0,-30,26,11,'#091627')
+  oval(0,-32,25,10,'#7ca4bc')
+  oval(0,-33,22,9,'#0c233e')
+  oval(0,-34,15,6,'#5af6ff')
+  area(grad(0,-34,0,-81,'#7bf6ff9e','#26e8ff28'),[-15,-34],[-30,-79],[30,-79],[15,-34])
+  halo(0,-78,68,'#21d5ff91')
+  c.translate(0,-80)
+  oval(0,0,32,32,'#8effff')
+  oval(0,0,30.8,30.8,grad(-20,-22,17,31,'#2384c4','#164789','#122450'))
+  for(const r of [10,21,28]){
+    c.beginPath();c.ellipse(0,0,r,31,0,0,Math.PI*2)
+    c.strokeStyle='#97f9ff85';c.lineWidth=.8;c.stroke()
+  }
+  for(let j=-2;j<=2;j++){
+    c.beginPath();c.ellipse(0,j*11,Math.sqrt(31**2-(j*11)**2),5,0,0,Math.PI*2)
+    c.strokeStyle='#97f9ff8c';c.stroke()
+  }
+  area('#52ecd8',[-9,-19],[-2,-25],[11,-25],[21,-19],[25,-12],[22,-7],[13,-6],[10,1],[4,-7],[-3,-8],[-5,-14])
+  area('#72f0c7',[-12,-9],[-2,-10],[7,1],[1,15],[-6,20],[-7,6],[-16,2])
+  area('#68e7cf',[-29,-3],[-26,-15],[-21,-20],[-17,-15],[-20,-6],[-26,-4],[-25,9])
+  area('#65e8c9',[13,13],[22,11],[23,17],[15,22],[10,19])
+  for(const [x,y] of [[-23,-13],[-7,2],[18,-13],[16,17]]){
+    c.beginPath();c.moveTo(-5,-14);c.quadraticCurveTo(x,-34,x,y)
+    c.strokeStyle='#b2faff';c.lineWidth=1.2;c.stroke()
+    oval(x,y,3,3,brand);oval(x,y,1.6,1.6,'#fff')
+    halo(x,y,9,brand+'bb')
+  }
+  line('#edffff',2,[-7,-14],[-3,-14])
+  c.restore()
+}
+
 /** Small pieces are separate cached textures, sorted against people by floor position. */
-export function drawProp(c:Pen,prop:Prop,founder:Founder){
+export function drawProp(c:Pen,prop:Prop,founder:Founder,hq=false){
   const {box,line,area,oval,grad,rect,light,halo}=tools(c)
   const {kind,flip}=prop, w=flip?prop.h:prop.w, h=flip?prop.w:prop.h
   c.save()
@@ -393,6 +489,11 @@ export function drawProp(c:Pen,prop:Prop,founder:Founder){
       const a=x+.15+i*(w-.27)/3,dx=(w-.28)/3-.018
       box(a,y+.12,12,dx,h-.1,6,'#64bfc0','#29889d','#19516a')
       box(a,y+.1,18,dx,.17,16,'#76c9c0','#379398','#246681')
+      line('#a8fff194',1.2,iso(a+.03,-y-.02,18),iso(a+dx-.03,-y-.02,18))
+      for(const b of [.15,.39]){
+        oval(...iso(a+b,y+.278,26),2,2,'#2b707a')
+        oval(...iso(a+b,y+.278,25),1,1,'#84e2cb')
+      }
     }
     for(const a of [x,-x-.15])box(a,y,8,.16,h+.02,17,...sofa)
     box(x+.2,y+.27,18,.34,.15,13,'#ffd485','#f2a74e','#cf7644')
@@ -403,10 +504,18 @@ export function drawProp(c:Pen,prop:Prop,founder:Founder){
     for(const a of [x+.12,-x-.25])for(const b of [y+.1,-y-.23])box(a,b,0,.08,.08,z,...frame)
     box(x,y,z-4,w,h,4,...timber)
     line('#f3cca7',1,iso(x+.05,y+.1,z+.3),iso(-x-.05,y+.1,z+.3))
-    box(-.26,-.18,z,.52,.34,1,...steel)
-    box(-.26,-.21,z,.52,.04,18,...frame)
-    area('#0c254a',iso(-.22,-.16,z+2),iso(.22,-.16,z+2),iso(.22,-.16,z+16),iso(-.22,-.16,z+16))
-    line(brand,1.5,iso(-.19,-.154,z+5),iso(-.06,-.154,z+11),iso(0,-.154,z+8),iso(.17,-.154,z+13))
+    if(hq&&!low) {
+      box(x+.02,y+.02,z,w-.04,h-.04,2,'#243851','#49637d','#1a2847')
+      area(grad(...iso(x,y,z),...iso(-x,-y,z),'#76bef450','#d7f6ff24','#16314c69'),
+        iso(x+.02,y+.02,z+2),iso(-x-.02,y+.02,z+2),iso(-x-.02,-y-.02,z+2),iso(x+.02,-y-.02,z+2))
+      line(brand,1.6,iso(x,-y,z-1),iso(-x,-y,z-1),iso(-x,y,z-1))
+      globe(c,brand)
+    }else{
+      box(-.26,-.18,z,.52,.34,1,...steel)
+      box(-.26,-.21,z,.52,.04,18,...frame)
+      area('#0c254a',iso(-.22,-.16,z+2),iso(.22,-.16,z+2),iso(.22,-.16,z+16),iso(-.22,-.16,z+16))
+      line(brand,1.5,iso(-.19,-.154,z+5),iso(-.06,-.154,z+11),iso(0,-.154,z+8),iso(.17,-.154,z+13))
+    }
     for(const a of [x+.18,-x-.46]){
       box(a,.08,z,.26,.33,1,...white)
       for(let i=0;i<3;i++)line('#546d9d',.8,iso(a+.03,.14+i*.06,z+1.3),iso(a+.19,.14+i*.06,z+1.3))
@@ -428,15 +537,18 @@ export function drawProp(c:Pen,prop:Prop,founder:Founder){
       }
       box(x,y,z+18,w,h+.12,2,...timber)
     }
-  } else if(kind==='locker'||kind==='server'){
+  } else if(kind==='server'){
+    c.scale(.85,.85)
+    drawEquipment(c,'b200','serve')
+  } else if(kind==='locker'){
     box(x,y,0,w,h,76,...steel)
     for(let i=0;i<2;i++){
       const u=x+.04+i*w*.5
       box(u,-y,3,w/2-.06,.025,70,...frame)
-      for(let k=0;k<(kind==='server'?12:4);k++){
-        line(kind==='server'?brand:'#182a44',1.7,iso(u+.07,-y+.03,65-4*k),iso(u+w*.5-.11,-y+.03,65-4*k))
+      for(let k=0;k<4;k++){
+        line('#182a44',1.7,iso(u+.07,-y+.03,65-4*k),iso(u+w*.5-.11,-y+.03,65-4*k))
       }
-      if(kind==='locker') line('#f5b24d',2.3,iso(u+.08,-y+.03,35),iso(u+.08,-y+.03,45))
+      line('#f5b24d',2.3,iso(u+.08,-y+.03,35),iso(u+.08,-y+.03,45))
     }
   } else if(kind==='tools'||kind==='coffee'){
     box(x,y,0,w,h,28,...wood)
@@ -498,6 +610,18 @@ export function drawProp(c:Pen,prop:Prop,founder:Founder){
     c.save();c.scale(Math.min(w/1.6,1),Math.min(w/1.6,1))
     box(-.82,-.37,0,1.64,.74,35,...frame)
     box(-.85,-.4,34,1.7,.8,4,...white)
+    if(hq){
+      for(let i=0;i<18;i++){
+        const u=-.79+i*.09
+        line(i%2?'#6b4b4d':'#926054',4,iso(u,.38,4),iso(u,.38,26))
+      }
+      box(-.3,.37,4,.6,.04,22,...frame)
+      c.save();c.translate(...iso(0,.42,15));c.transform(.39,.195,0,.39,0,0)
+      drawLogo(c,founder.logo,brand);c.restore()
+      box(.3,.06,38,.23,.18,2,...steel)
+      oval(...iso(.41,.15,42),6,4,'#fece63')
+      oval(...iso(.41,.15,46),1.5,1,'#ffefcb')
+    }
     line(brand,2,iso(-.76,.38,29),iso(.76,.38,29))
     box(-.44,-.1,38,.57,.12,22,...steel)
     c.transform(1,.5,0,1,...iso(-.44,.02,60))

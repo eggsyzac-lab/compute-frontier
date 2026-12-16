@@ -308,7 +308,7 @@ function option(s: GameState, o: OperationsState, d: Department, m: Stats): Prop
     case 'finance': {
       if (!s.liveId) return 'Launch a model to start monitoring capacity.'
       const factor = 1 + o.cushion / 100
-      if (m.tokens < m.demand * factor && s.allocation > 5 && m.compute > 0) {
+      if (!s.frontier?.auto && m.tokens < m.demand * factor && s.allocation > 5 && m.compute > 0) {
         const full = stats({ ...s, allocation: 0 }).tokens
         if (full <= m.tokens) return 'Add inference capacity to protect uptime.'
         const value = Math.max(5, Math.floor(100 * (1 - (m.demand * factor) / full)))

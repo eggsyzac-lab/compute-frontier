@@ -1,3 +1,4 @@
+import { market } from '../empire/market'
 import type { GameState } from '../sim/types'
 import { stats } from '../sim/metrics'
 import { morale, news } from '../sim/world'
@@ -135,6 +136,182 @@ export const countries = [
     salary: 1.04,
     tax: 21,
     regulation: 0.95,
+  },
+  {
+    id: 'gh',
+    name: 'Ghana',
+    city: 'Accra',
+    lon: -0.2,
+    lat: 5.6,
+    power: 0.95,
+    salary: 0.51,
+    tax: 17,
+    regulation: 0.86,
+  },
+  {
+    id: 'ke',
+    name: 'Kenya',
+    city: 'Nairobi',
+    lon: 36.8,
+    lat: -1.3,
+    power: 0.85,
+    salary: 0.56,
+    tax: 19,
+    regulation: 0.87,
+  },
+  {
+    id: 'eg',
+    name: 'Egypt',
+    city: 'Cairo',
+    lon: 31.2,
+    lat: 30,
+    power: 0.86,
+    salary: 0.52,
+    tax: 18,
+    regulation: 0.95,
+  },
+  {
+    id: 'et',
+    name: 'Ethiopia',
+    city: 'Addis Ababa',
+    lon: 38.8,
+    lat: 9,
+    power: 0.72,
+    salary: 0.48,
+    tax: 22,
+    regulation: 1.2,
+  },
+  {
+    id: 'sn',
+    name: 'Senegal',
+    city: 'Dakar',
+    lon: -17.4,
+    lat: 14.7,
+    power: 1.18,
+    salary: 0.53,
+    tax: 16,
+    regulation: 0.84,
+  },
+  {
+    id: 'ma',
+    name: 'Morocco',
+    city: 'Casablanca',
+    lon: -7.6,
+    lat: 33.6,
+    power: 0.87,
+    salary: 0.58,
+    tax: 19,
+    regulation: 0.94,
+  },
+  {
+    id: 'ao',
+    name: 'Angola',
+    city: 'Luanda',
+    lon: 13.2,
+    lat: -8.8,
+    power: 0.8,
+    salary: 0.62,
+    tax: 24,
+    regulation: 1,
+  },
+  {
+    id: 'mg',
+    name: 'Madagascar',
+    city: 'Antananarivo',
+    lon: 47.5,
+    lat: -18.9,
+    power: 1.34,
+    salary: 0.41,
+    tax: 18,
+    regulation: 0.98,
+  },
+  {
+    id: 'mx',
+    name: 'Mexico',
+    city: 'Mexico City',
+    lon: -99.1,
+    lat: 19.4,
+    power: 0.87,
+    salary: 0.64,
+    tax: 22,
+    regulation: 0.93,
+  },
+  {
+    id: 'cl',
+    name: 'Chile',
+    city: 'Santiago',
+    lon: -70.7,
+    lat: -33.5,
+    power: 0.75,
+    salary: 0.72,
+    tax: 23,
+    regulation: 0.96,
+  },
+  {
+    id: 'es',
+    name: 'Spain',
+    city: 'Madrid',
+    lon: -3.7,
+    lat: 40.4,
+    power: 0.82,
+    salary: 0.81,
+    tax: 23,
+    regulation: 1.21,
+  },
+  {
+    id: 'se',
+    name: 'Sweden',
+    city: 'Stockholm',
+    lon: 18.1,
+    lat: 59.3,
+    power: 0.65,
+    salary: 1.1,
+    tax: 20,
+    regulation: 1.24,
+  },
+  {
+    id: 'kr',
+    name: 'South Korea',
+    city: 'Seoul',
+    lon: 127,
+    lat: 37.5,
+    power: 0.89,
+    salary: 0.93,
+    tax: 21,
+    regulation: 1,
+  },
+  {
+    id: 'id',
+    name: 'Indonesia',
+    city: 'Jakarta',
+    lon: 106.8,
+    lat: -6.2,
+    power: 0.8,
+    salary: 0.54,
+    tax: 22,
+    regulation: 1,
+  },
+  {
+    id: 'ph',
+    name: 'Philippines',
+    city: 'Manila',
+    lon: 121,
+    lat: 14.6,
+    power: 1.07,
+    salary: 0.51,
+    tax: 18,
+    regulation: 0.89,
+  },
+  {
+    id: 'cn',
+    name: 'China',
+    city: 'Shenzhen',
+    lon: 114.1,
+    lat: 22.5,
+    power: 0.8,
+    salary: 0.73,
+    tax: 19,
+    regulation: 1.45,
   },
 ]
 export type Country = (typeof countries)[number]
@@ -370,6 +547,8 @@ export function siteRent(country: Country, kind: 'office' | 'center') {
 export function businessEffects(s: GameState) {
   const b = s.business
   const main = countryById(s.founder.country)
+  const cycle = market(s)
+  const team = s.empire?.team
   const offices = b.offices.map(countryById)
   const centers = b.centers.map(countryById)
   const branches = [...offices, ...centers]
@@ -378,16 +557,23 @@ export function businessEffects(s: GameState) {
     return cents((base * 3 + sum(branches.map((c) => c[metric]))) / (3 + branches.length))
   }
   return {
-    power: main.power * (b.acquired.includes('Sundial Grid') ? 0.88 : 1),
+    power:
+      main.power *
+      cycle.power *
+      (team?.includes('COO') ? 0.9 : 1) *
+      (b.acquired.includes('Sundial Grid') ? 0.88 : 1),
     salary: cents((main.salary * 3 + sum(offices.map((c) => c.salary))) / (3 + offices.length)),
     tax: rates('tax'),
     regulation: rates('regulation') * (b.acquired.includes('Cleartrace') ? 0.7 : 1),
     compute:
-      centers.length * 140 +
+      centers.length * (team?.includes('CTO') ? 245 : 140) +
       (b.acquired.includes('Tessera Systems') ? 310 : 0) +
       (b.focusUntil > s.day ? 12 : 0),
     growth: cents(
       1 +
+        cycle.demand +
+        (team?.includes('CMO') ? 0.18 : 0) +
+        0.04 * (s.empire?.directors.length ?? 0) +
         0.08 * offices.length +
         (b.publicityUntil > s.day ? 0.24 : 0) +
         (b.acquired.includes('Northline') ? 0.12 : 0),
@@ -404,6 +590,7 @@ export function valuation(s: GameState) {
   const m = stats(s)
   const assets =
     s.hardware.length * 7000 +
+    (s.empire?.holdings.reduce((sum, h) => sum + h.value, 0) ?? 0) +
     s.models.length * 42000 +
     s.business.centers.length * 190000 +
     s.business.offices.length * 32000 +
@@ -411,7 +598,7 @@ export function valuation(s: GameState) {
   return Math.max(15000, Math.round(s.cash + assets + 29 * m.mrr + 12 * Math.max(0, m.net)))
 }
 export function sharePrice(s: GameState) {
-  const tide = 1 + 0.05 * Math.sin(s.day * 0.33) + 0.03 * Math.cos(s.day * 0.91)
+  const tide = market(s).price * (1 + 0.05 * Math.sin(s.day * 0.33) + 0.03 * Math.cos(s.day * 0.91))
   return Math.max(0.01, cents((valuation(s) / 1000000) * tide))
 }
 export function netWorth(s: GameState) {
@@ -610,6 +797,8 @@ export function decide(s: GameState, action: Decision): string {
       const cost = sitePrice(place, action.kind)
       if (action.exit) {
         if (!sites.includes(place.id)) return 'No site in that city.'
+        if (action.kind === 'office' && s.empire?.directors.includes(place.id))
+          return 'Release the regional director in Global → Boardroom first.'
         sites.splice(sites.indexOf(place.id), 1)
         s.cash += Math.round(cost * 0.45)
       } else {

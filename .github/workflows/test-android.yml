@@ -67,7 +67,7 @@ jobs:
           adb shell input keyevent KEYCODE_WAKEUP
           adb shell wm dismiss-keyguard
           adb install app-debug.apk
-          app=com.computefrontier.tycoon.studio
+          app=com.computefrontier.tycoon.empire
           adb logcat -c
           adb shell am start -W -n "$app/.MainActivity"
           # The activity starts before a new Android WebView has painted its first page.

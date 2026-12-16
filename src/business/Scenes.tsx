@@ -93,10 +93,12 @@ export function Atlas({
                   : '#dae9ff'
           return (
             <g key={c.id} transform={'translate(' + px(c) + ' ' + py(c) + ')'} onClick={() => choose(c.id)}>
-              <circle r="23" fill="transparent" />
-              <circle r={selected === c.id ? 17 : 10} fill={color} opacity=".22" />
-              {selected === c.id && <circle r="14" fill="none" stroke={color} strokeWidth="1.7" />}
-              <circle r="6.8" stroke="#102d43" strokeWidth="3" fill={color} />
+              <circle r="10" fill="transparent" />
+              <circle pointerEvents="none" r={selected === c.id ? 17 : 10} fill={color} opacity=".22" />
+              {selected === c.id && (
+                <circle pointerEvents="none" r="14" fill="none" stroke={color} strokeWidth="1.7" />
+              )}
+              <circle r="5" stroke="#102d43" strokeWidth="2" fill={color} />
             </g>
           )
         })}
@@ -113,7 +115,7 @@ export function PriceLine({ history }: { history: number[] }) {
     4 + (292 * i) / Math.max(1, history.length - 1),
     60 - (51 * (p - low)) / Math.max(0.01, high - low),
   ])
-  const [x, y] = values[values.length-1] ?? [4, 60]
+  const [x, y] = values[values.length - 1] ?? [4, 60]
   const path = 'M' + values.join('L')
   return (
     <svg viewBox="0 0 300 70" role="img" aria-label="Price history">

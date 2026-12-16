@@ -1,3 +1,4 @@
+import { readBackup } from '../backup'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { ArrowLeft, ArrowRight, Building2, Check, ChevronRight, CircleHelp, FileInput, FolderOpen, History, ShieldCheck, Play, Plus, Settings2, Volume2, VolumeX } from 'lucide-react'
 import { App as NativeApp } from '@capacitor/app'
@@ -100,7 +101,7 @@ export function Welcome({start,initial,initialAudio,recovery}:Props) {
   const ready=useMemo(()=>code?parseSave(code):null,[code])
   const load=()=>{
     const save=ready
-    if(!save){setError('That save is incomplete. Copy the full code from Settings in v1 or v2.');return}
+    if(!save){setError('That save is incomplete. Select a complete backup file or paste the whole save code.');return}
     begin({...save,audio,speed:0},'import')
   }
   return <main className={'welcome '+(page==='home'?'':'welcome-inside')} style={{'--accent':profile.color} as CSSProperties}
@@ -112,7 +113,7 @@ export function Welcome({start,initial,initialAudio,recovery}:Props) {
       }}/>)}</div>
       <button className="menu-audio" aria-label={audio?'Mute':'Enable sound'} onClick={toggleSound}>{audio?<Volume2/>:<VolumeX/>}</button>
       {crash!==null?<aside className="cf-recover"><ShieldCheck size={20}/><div><b>Autosave available</b><span>Continue to open slot {crash+1} paused with safe graphics.</span></div></aside>:
-        current===undefined&&games.length>0?<button className="cf-import21" onClick={()=>goto('import')}><FileInput size={17}/>Bring my v2.0 company</button>:null}
+        current===undefined&&games.length>0?<button className="cf-import21" onClick={()=>goto('import')}><FileInput size={17}/>Import company</button>:null}
       <div className="title-screen">
         <Title/>
         <nav aria-label="Main menu" className="title-actions">
@@ -123,7 +124,7 @@ export function Welcome({start,initial,initialAudio,recovery}:Props) {
           <button onClick={()=>goto('settings')}><Settings2/>Settings<ChevronRight/></button>
         </nav>
       </div>
-      <span className="menu-build">v2.1.0</span>
+      <span className="menu-build">v3.0.0 · DETECH × Codex GPT 6.3 Astra</span>
     </>:<section className="setup-window">
       <header>
         <button aria-label="Back" onClick={back}><ArrowLeft/></button>
@@ -194,21 +195,27 @@ export function Welcome({start,initial,initialAudio,recovery}:Props) {
             </button>)}
         </div>}
         {page==='import'&&<div className="from-v1">
-          <p><b>Keep v2.0 installed.</b> Open your company in v2.0, pause and tap <b>Settings → Copy save</b>. Paste the full code here. Imported companies open paused in a separate slot.</p>
-          <textarea value={code} placeholder="Paste a v1 or v2 save code" aria-label="Save code" rows={3} spellCheck={false} onChange={e=>{setCode(e.target.value);setError('')}}/>
-          <label className="cf-openfile">Or open a backup file<input type="file" accept=".json,.txt,application/json,text/plain" onChange={async e=>{
+          <p><b>Keep v2.1 installed.</b> Pause your old company and choose <b>Settings → Export backup file</b>. Save it to your phone, then choose it here. The company opens paused.</p>
+          <label className="cf-openfile">Choose backup file · JSON or GZ<input type="file" onChange={async e=>{
             const file=e.currentTarget.files?.[0]
             if(file){
-              if(file.size>16*1024*1024){setError('Choose a smaller company backup file.');return}
-              try{setCode(await file.text());setError('')}catch{setError('Could not read this backup file.')}
+              e.currentTarget.value=''
+              setCode('')
+              try {
+                const data=await readBackup(file)
+                if(!parseSave(data)){setError('Incomplete backup. Choose the original company file.');return}
+                setCode(data);setError('')
+              } catch(err) {setError(err instanceof Error && (err.message.startsWith('Backup exceeds')||err.message.startsWith('Update Android'))?err.message:'Could not read this backup file.')}
             }
           }}/></label>
+          {!ready&&<textarea value={code} placeholder="Or paste a complete v1, v2 or v3 save code" aria-label="Save code" rows={2} spellCheck={false} onChange={e=>{setCode(e.target.value);setError('')}}/>}
+          {ready&&<button onClick={()=>setCode('')}>Clear selection</button>}
           {ready&&<p>Ready to import <b>{ready.state.founder.name}</b> · Day {ready.state.day} · {ready.state.models.length} models · {money(ready.state.cash)}</p>}
         </div>}
         {page==='settings'&&<div className="home-settings">
           <button onClick={toggleSound}>{audio?<Volume2/>:<VolumeX/>}Sound effects & ambience <b>{audio?'On':'Off'}</b></button>
           <Performance value={graphics} onChange={graphicsChanged}/>
-          <article><h3><CircleHelp/>How to play</h3><p>Found a company and use Build to install your first consumer rig. Name and train a model in Models, test it in the Playground, then announce your release on Social.</p><p>Tap a person or object to inspect it. Tap empty floor to walk, drag to pan and pinch to zoom. Open the company menu to manage your founder, visit the world map, meet employees and raise funding.</p></article>
+          <article><h3><CircleHelp/>How to play</h3><p>Found a company and use Build to install your first consumer rig. Name and train a model in Models, test it in the Playground, then announce your release on Social.</p><p>Tap a person or object to inspect it. Tap empty floor to walk, drag to pan and pinch to zoom. Open the company menu to manage your founder, visit the world map, meet employees and raise funding. Use Global to buy advanced racks, bid for phone integrations or launch products.</p></article>
           <article><h3>Offline by default</h3><p>Your four saves and social accounts live on this device. In-game AI is simulated. An optional service in the Playground only connects when you choose to send a prompt.</p></article>
         </div>}
       </div>

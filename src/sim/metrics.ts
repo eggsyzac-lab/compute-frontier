@@ -1,3 +1,8 @@
+import { fleetEffects } from '../fleet'
+import { productEffects } from '../products'
+import { siliconEffects } from '../silicon'
+import { empireEffects } from '../empire'
+import { enterpriseEffects } from '../enterprise'
 import type {
   GameState,
   HardwareKind,
@@ -120,8 +125,26 @@ function daysFor(s: GameState, config: ModelConfig, compute: number, progress = 
   return (work * architecture * post * open * (1 - progress / 100)) / (compute * rate)
 }
 
+// Use full- and zero-training capacity to account for dedicated servers
+// when allocating the shared pool. The model is linear between these endpoints.
+export function autoAllocation(s: GameState) {
+  if (!s.training) return 0
+  const max = stats({ ...s, allocation: 0 })
+  const target = Math.ceil(max.demand * 1.1)
+  if (!target) return 100
+  if (max.tokens <= target) return 0
+  const dedicated = stats({ ...s, allocation: 100 }).tokens
+  return dedicated >= target ? 100 : Math.floor(((max.tokens - target) * 100) / (max.tokens - dedicated))
+}
+
+export function projectedRun(s: GameState, config: ModelConfig): GameState {
+  if (s.training) return s
+  const projected = { ...s, training: { ...config, loss: [], progress: 0, spikes: 0 } }
+  if (s.frontier?.auto) projected.allocation = autoAllocation(projected)
+  return projected
+}
 export function trainDays(s: GameState, config: ModelConfig) {
-  const projected = s.training ? s : { ...s, training: { ...config, loss: [], progress: 0, spikes: 0 } }
+  const projected = projectedRun(s, config)
   return Math.ceil(daysFor(projected, config, stats(projected).trainingCompute))
 }
 export function dailyProgress(s: GameState, m: Stats) {
@@ -133,12 +156,20 @@ export function stats(s: GameState): Stats {
   const skill = skills(s)
   const economy = businessEffects(s)
   const pricing = planPrices(s, live)
+  const fleet = fleetEffects(s)
+  const products = productEffects(s)
+  const silicon = siliconEffects(s)
+  const empire = empireEffects(s)
+  const stage = s.frontier?.stage ?? 0
   const clients = contracts.filter((c) => live.id && s.contracts.includes(c.id))
   const demand = Math.ceil(
     clients.reduce((sum, c) => sum + c.demand, 0) +
       s.users.free * 0.041 +
       s.users.pro * 0.18 +
-      s.users.ultra * 1.02,
+      s.users.ultra * 1.02 +
+      enterpriseEffects(s, 100).demand +
+      products.demand -
+      products.freeSavings,
   )
   const users = s.users.free + s.users.pro + s.users.ultra
 
@@ -192,8 +223,15 @@ export function stats(s: GameState): Stats {
   const utility = round(720 * (gridDraw * 105 * economy.power + fuel * 340))
 
   const grants = Math.min(0.5, Object.keys(s.computeGrants).length * 0.05)
-  const compute = (gpu * efficiency * (1 + Math.min(network, 3) * 0.08) + economy.compute) * (1 - grants)
-  const trainingCompute = ((compute * s.allocation) / 100) * (1 + Math.min(skill.research / 400, 1.5))
+  const shared =
+    (gpu * efficiency * (1 + Math.min(network, 3) * 0.08) + economy.compute + fleet.compute) * (1 - grants)
+  const compute = shared + (fleet.inference + fleet.training) * (1 - grants)
+  const inferenceCompute = shared * (1 - s.allocation / 100) + fleet.inference * (1 - grants)
+  const trainingCompute =
+    ((shared * s.allocation) / 100 + fleet.training * (1 - grants)) *
+    (1 + Math.min(skill.research / 400, 1.5)) *
+    (stage === 4 ? 1.25 : 1 + stage * 0.05)
+  memory += fleet.memory
   if (economy.compute) memory += Math.round(economy.compute * 4)
   const requiredMemory = live.id ? memoryNeed(s, live, skill.cuda) : 0
   const precisionGain = (s.research.includes('fp8') ? 1.4 : 1) * (s.research.includes('int4') ? 1.5 : 1)
@@ -206,8 +244,8 @@ export function stats(s: GameState): Stats {
     ? 0
     : Math.floor(
         (128 *
-          compute *
-          (1 - s.allocation / 100) *
+          inferenceCompute *
+          (stage === 4 ? 1.1 : 1) *
           (1 + skill.cuda / 210) *
           precisionGain *
           decoder *
@@ -215,8 +253,9 @@ export function stats(s: GameState): Stats {
           scale,
       )
   const uptime = demand ? Math.min(100, (100 * tokens) / demand) : 100
-  const penalties = clients.reduce((sum, c) => sum + (uptime < c.sla ? c.penalty : 0), 0)
-  const enterprise = clients.reduce((sum, c) => sum + c.fee, 0)
+  const deals = enterpriseEffects(s, uptime)
+  const penalties = deals.penalties + clients.reduce((sum, c) => sum + (uptime < c.sla ? c.penalty : 0), 0)
+  const enterprise = deals.income + clients.reduce((sum, c) => sum + c.fee, 0)
   const revenue = {
     free: round((pricing.free * s.users.free * uptime) / 100),
     pro: pricing.pro * s.users.pro,
@@ -224,8 +263,11 @@ export function stats(s: GameState): Stats {
   }
   const marketingPayroll = s.marketing?.staff.reduce((sum, member) => sum + member.salary, 0) ?? 0
   const payroll = s.staff.reduce((sum, p) => sum + p.salary, s.business.salary + marketingPayroll)
-  const mrr = revenue.free + revenue.pro + revenue.ultra + enterprise
-  const profit = mrr - payroll - utility - penalties - round(upkeep)
+  const otherRevenue = fleet.income + products.income + silicon.income + empire.income
+  const expansionExpenses =
+    fleet.expenses + products.expenses + silicon.expenses + empire.expenses + deals.expenses
+  const mrr = revenue.free + revenue.pro + revenue.ultra + enterprise + otherRevenue
+  const profit = mrr - payroll - utility - penalties - round(upkeep) - expansionExpenses
   const tax = round((Math.max(0, profit) * economy.tax) / 100)
   const net = round(profit - tax)
   return {
@@ -245,6 +287,13 @@ export function stats(s: GameState): Stats {
     skill,
     compute: round(compute, 2),
     throttle: round(100 * (1 - efficiency), 1),
+    inferenceCompute,
+    fleetPower: round(fleet.mw, 2),
+    fleetSites: fleet.sites,
+    fleetRacks: fleet.racks,
+    appUsers: products.users,
+    otherRevenue,
+    expansionExpenses,
     trainingCompute: round(trainingCompute, 2),
     tokens,
     demand,

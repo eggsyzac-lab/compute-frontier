@@ -166,8 +166,21 @@ export function drawEquipment(c: CanvasRenderingContext2D, kind: HardwareKind, m
       poly('#ffc847', [x+n,y+4],[x+n+3,y],[x+n+6,y],[x+n+3,y+4])
   }
   function rack(tier: number) {
+    const trim = tier === 2 ? '#ffb147' : '#69b8ff'
+    const metal = tier === 2 ? ice : tier ? steel : dark
+    // Reflections fall away from each glass-fronted cabinet and stop inside
+    // the shared atlas frame. No per-rack reflection surface is needed.
+    glow(-31, 19, 43, 20, light + '69')
+    front(51, 59, 0, () => {
+      for (const x of [6.5, 44.5]) {
+        const fade = gradient(x, 0, x, 21, light + '9e', light + '00')
+        poly(fade, [x-2,0],[x+2,0],[x+4,21],[x-4,21])
+      }
+      for (let i = 0; i < 4; i++)
+        rect(11, 4+i*4, 28, 2, light + ['62','43','27','14'][i])
+    })
     box(47, 55, 0, 5, dark)
-    box(51, 59, 4, 88, dark)
+    box(51, 59, 4, 88, metal)
     side(51, 59, 92, () => {
       rect(3, 2, 52, 82, gradient(0, 0, 32, 77, '#273b52', '#132538', '#081424'))
       rect(5, 3, 49, 79, '#091325')
@@ -178,21 +191,40 @@ export function drawEquipment(c: CanvasRenderingContext2D, kind: HardwareKind, m
       rect(12, 24, 10, 1.2, '#8da9be')
       rect(12, 26, 6, .75, '#6a8297')
       if (tier) {
-        const tube = tier > 1 ? '#dda43c' : '#24a6dc'
-        for (const x of [20, 34]) {
-          pipe(tube, 5, [x, 5], [x + 5, 12], [x + 5, 76], [x, 83])
+        rect(9, 20, 41, 44, gradient(10, 14, 50, 71, '#345676', '#08172a', '#0b2038'))
+        for (let n = 0; n < 7; n++) {
+          const base = 23 + n * 6
+          rect(10, base, 37, 3, ink)
+          rect(11, base + .3, 16, 1.4, trim + 'ca')
+          rect(39, base + .3, 5, 1.6, n % 3 ? '#5591ab' : light)
+        }
+        const tube = tier > 1 ? '#ee8f2c' : '#24a6dc'
+        for (const x of tier === 2 ? [11, 36] : [20, 34]) {
+          pipe(tube, tier === 2 ? 6 : 5, [x, 5], [x + 5, 12], [x + 5, 76], [x, 83])
           for (const y of [16, 41, 68]) {
             rect(x + 1, y, 8, 6, '#081225')
             rect(x + 1, y + .5, 8, 3.5, gradient(x + 1, y, x + 9, y, '#7f94a9', '#d4e2e3', '#55667b'))
           }
         }
       }
+      if (tier === 2) {
+        for (const x of [3, 51]) {
+          rect(x, 2, 5.5, 83, gradient(x, 2, x+5, 2, '#496788','#d9edf8','#839cb5'))
+          rect(x+.7, 8, 3.7, 29, '#202d42')
+          rect(x+1.6, 12, 1.8, 21, light)
+          rect(x+1.2, 42, 2.6, 34, '#67839a')
+        }
+        rect(21, 28, 16, 26, '#0e1a2d')
+        for (let n = 0; n < 3; n++)
+          line(trim, 2.3, [23, 33+n*6], [29, 36+n*6], [35, 33+n*6])
+      }
       rect(2, 2, 2, 80, '#63829944')
       rect(54, 4, 2, 75, '#798b9f4d')
       rect(1, 0, 20, 85, gradient(1, 0, 21, 0, light + '23', light + '00'))
     })
     front(51, 59, 92, () => {
-      rect(2, 1, 47, 84, '#3e546a')
+      const frame=gradient(0, 0, 3, 82, '#9baac1','#e6f3fc','#a4c3d5','#4d6781')
+      rect(2, 1, 47, 84, tier === 2 ? frame : '#3e546a')
       rect(3, 2, 45, 82, '#020816')
       rect(7, 5, 37, 7, '#1b2a3b')
       rect(13, 6, 25, 5, ink)
@@ -208,7 +240,14 @@ export function drawEquipment(c: CanvasRenderingContext2D, kind: HardwareKind, m
         rect(29, y + 2, 4, 2.5, n % 3 === 0 ? '#aeccde' : '#518aa4')
         rect(35, y + 2, 4, 2.5, n === 5 ? '#617884' : core)
         glow(37, y + 3, 9, 4.5, light + 'aa')
-        if (tier) rect(12, y + 2, 10 + 4 * tier, 1.6, light)
+        if (tier === 1) rect(12, y + 2, 14, 1.6, light)
+        if (tier === 2) {
+          for (let i = 0; i < 3; i++) {
+            rect(12+i*5.5, y + 1.8, 4.4, 3.4, light + '95')
+            rect(12+i*5.5, y + 2.3, 4.4, 1.6, core)
+          }
+          rect(29, y + 2, 4, 2.5, trim)
+        }
       }
       // Reflected ceiling lights in the glazed door.
       poly('#92d3ff20', [8, 13], [34, 13], [8, 54])
@@ -220,11 +259,22 @@ export function drawEquipment(c: CanvasRenderingContext2D, kind: HardwareKind, m
         rect(x - .75, 10, 1.5, 66, core)
         for (const y of [10, 76]) glow(x, y, 8, 9, light + '97')
       }
-      for (const x of [1, 48]) rect(x, 3, 1.3, 80, '#89a7bc79')
+      for (const x of [1, 48]) {
+        rect(x, 3, 1.3, 80, '#89a7bc79')
+        if (tier === 2) {
+          rect(x-1, 0, 3.5, 85, frame)
+          for (const y of [9, 68]) rect(x-1, y, 3.5, 8, trim)
+        }
+      }
+      if (tier) {
+        for (const y of [12, 77]) rect(10, y, 31, 1, trim)
+        rect(42, 34, 3.2, 17, '#071023')
+        rect(42.5, 35, 1.5, 14, '#cfe9f8')
+      }
       rect(12, 79, 27, 2, '#344458')
       rect(18, 79, 15, 1.5, light + '9a')
     })
-    box(51, 59, 92, 3, tier ? steel : dark)
+    box(51, 59, 92, 3, metal)
     roof(51, 59, 95, () => {
       rect(2, 2, 47, 55, gradient(5, 56, 48, 2, '#24364b', '#4e667f', '#687e97'))
       rect(4, 5, 43, 47, '#17273a')
@@ -235,11 +285,27 @@ export function drawEquipment(c: CanvasRenderingContext2D, kind: HardwareKind, m
         rect(10, 45, 12, 2, '#95afc1')
         rect(24, 45, 4, 2, '#8aa5b9')
       } else {
-        fan(17, 19, 10, '#95aac7')
-        fan(34, 38, 10, '#95aac7')
-        const color = tier === 1 ? '#51b6eb' : '#eeb03c'
-        pipe(color, 3.1, [33, 10], [40, 10], [40, 19])
-        pipe(color, 3.1, [12, 34], [12, 43], [20, 43])
+        rect(1, 1, 49, 56, tier === 2
+          ? gradient(4, 56, 44, 0, '#7992ab','#d1e7ee','#fbfcf9','#a3bbd1')
+          : gradient(4, 56, 44, 0, '#123459','#335574','#678baf'))
+        if (tier === 2) {
+          // Twin overhead heat exchangers flank the copper busbar.
+          rect(4, 4, 43, 37, '#4c6278')
+          for (const x of [5, 28]) {
+            vent(x, 5, 18, 35, 9, '#8da3b9')
+            for(const u of [x+2, x+14]) rect(u, 6, 1, 33, '#5f7f9c')
+          }
+          pipe('#e79844', 3.4, [26, 40], [26, 7])
+          for (const y of [10, 34]) disk(26, y, 3.5, '#ffca64')
+        } else {
+          for (const x of [14, 37]) fan(x, 23, 10, '#82dcff')
+          for (const y of [6, 38]) pipe('#439ada', 3.1, [7, y], [44, y])
+        }
+        rect(5, 42, 41, 11, '#0d2038')
+        c.fillStyle = '#f2faff'
+        c.font = '900 9.8px sans-serif'
+        c.fillText(tier === 2 ? 'B200' : 'H100', 8, 51, 28)
+        for (const x of [37, 41]) rect(x, 44, 2.3, 7, trim)
       }
       rect(7, 53, 37, 4, gradient(7, 53, 7, 57, light + '00', light + '72'))
       rect(15, 55, 21, 1.5, light)

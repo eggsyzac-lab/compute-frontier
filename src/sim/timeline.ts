@@ -1,3 +1,9 @@
+import { dailyFleet } from '../fleet'
+import { dailySilicon } from '../silicon'
+import { dailyProducts } from '../products'
+import { dailyEnterprise } from '../enterprise'
+import { dailyEmpire } from '../empire'
+import { dailyFrontier } from './frontier'
 import type { GameState, Scores, Staff, Stats, Training } from './types'
 import { catalog, sizes, workloads, rivals, challengers } from './data'
 import { dailySocial } from '../social'
@@ -40,10 +46,10 @@ function benchmark(run: Training, m: Stats, s: GameState): Scores {
   const diversity = Math.min(1, web / 15, code / 15, books / 10) * 2.5
   const quality =
     iteration + expertise + diversity + (run.rlhf ? 2 : 0) - collapse - Math.min(12, run.spikes * 1.5)
-  const ceiling = Math.min(98, [65, 76, 84, 90][tier] + expertise * 1.5)
+  const ceiling = Math.min(98, [65, 76, 84, 90, 93, 95, 97, 98][tier] + expertise * 1.5)
   const mmlu = round(
     clamp(
-      [56, 67, 74, 80][tier] +
+      [56, 67, 74, 80, 82, 84, 86, 88][tier] +
         (focus?.general ?? 0) +
         quality +
         Math.min(7, books * 0.2) +
@@ -55,7 +61,7 @@ function benchmark(run: Training, m: Stats, s: GameState): Scores {
   )
   const swe = round(
     clamp(
-      [15, 30, 47, 58][tier] + (focus?.coding ?? 0) + quality + Math.min(18, code * 0.32),
+      [15, 30, 47, 58, 64, 69, 74, 80][tier] + (focus?.coding ?? 0) + quality + Math.min(18, code * 0.32),
       1,
       ceiling - 6,
     ),
@@ -63,7 +69,7 @@ function benchmark(run: Training, m: Stats, s: GameState): Scores {
   )
   const gpqa = round(
     clamp(
-      [22, 37, 51, 64][tier] +
+      [22, 37, 51, 64, 69, 74, 79, 84][tier] +
         (focus?.science ?? 0) +
         quality +
         Math.min(15, code * 0.22) +
@@ -74,7 +80,7 @@ function benchmark(run: Training, m: Stats, s: GameState): Scores {
     1,
   )
   const elo = round(
-    649 + 4 * mmlu + 3 * swe + 3 * gpqa + (run.rlhf ? 20 : 0) + (run.architecture === 'MoE' ? 6 : 0),
+    649 + Math.max(0, tier-3) * 25 + 4 * mmlu + 3 * swe + 3 * gpqa + (run.rlhf ? 20 : 0) + (run.architecture === 'MoE' ? 6 : 0),
   )
   return { mmlu, swe, gpqa, elo }
 }
@@ -439,6 +445,18 @@ function advanceDay(s: GameState) {
   // Resolve yesterday's engagement before today's campaigns and reports.
   dailyMarketing(s)
   dailyOperations(s)
+  dailyFleet(s,m)
+  dailySilicon(s,m)
+  dailyProducts(s,m)
+  dailyEnterprise(s,m)
+  dailyEmpire(s,m)
+  dailyFrontier(s,m)
+  // Saturate reach smoothly at world scale. Legacy companies above this
+  // threshold retain their existing audience, with room for churn.
+  for (const tier of ['free','pro','ultra'] as const) {
+    const excess = s.users[tier] - 8_000_000_000
+    if (excess > 0) s.users[tier] -= Math.ceil(excess * .25)
+  }
   protectSandbox(s)
 }
 

@@ -111,16 +111,20 @@ function Portrait({ author, size = 36 }: { author: number; size?: number }) {
     <Avatar size={size} avatar={author % 6} color={avatarColors[(author + Math.floor(author / 6)) % 6]} />
   )
 }
-function Identity({ author, day }: { author: number; day?: number }) {
+function Identity({ author, day, ceo }: { author: number; day?: number; ceo?: boolean }) {
   const { s, c, visit, filter } = usePhone()
   const own = author === official
   return (
     <button className="sn-by" onClick={() => (own ? filter('Profile') : visit('person', author))}>
-      <Portrait author={author} />
+      {ceo ? (
+        <Avatar size={36} avatar={s.founder.avatar} color={s.founder.color} />
+      ) : (
+        <Portrait author={author} />
+      )}
       <span>
         <b>
-          {own ? s.founder.name : meta(author)[0]}
-          {(own ? c.followers >= 1000 : author % 3 === 0) && <BadgeCheck size={14} />}
+          {ceo ? s.founder.ceo + ' · CEO' : own ? s.founder.name : meta(author)[0]}
+          {(own ? ceo || c.followers >= 1000 : author % 3 === 0) && <BadgeCheck size={14} />}
         </b>
         <small>
           @{own ? c.account?.handle : meta(author)[1]}
@@ -238,7 +242,7 @@ function Card({ p, detail = false }: { p: Post; detail?: boolean }) {
           </div>
         )}
         <div className="sn-row">
-          <Identity author={p.author} day={p.day} />
+          <Identity author={p.author} day={p.day} ceo={own && p.tag === 'FounderLive'} />
           {!own && !frame && <Following author={p.author} />}
           {own && <span className="sn-company">Official</span>}
         </div>
@@ -784,8 +788,14 @@ export function Phone({ state: s, change, close, marketing }: Props) {
           </div>
           <div className="sn-tools">
             {marketing && (
-              <button className="sn-market" aria-label="Marketing team" title="Marketing team" onClick={marketing}>
-                <Megaphone /><span>Marketing</span>
+              <button
+                className="sn-market"
+                aria-label="Marketing team"
+                title="Marketing team"
+                onClick={marketing}
+              >
+                <Megaphone />
+                <span>Marketing</span>
                 {!!s.marketing?.drafts.length && <i />}
               </button>
             )}
