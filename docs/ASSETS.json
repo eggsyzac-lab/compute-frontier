@@ -1,0 +1,461 @@
+[
+  {
+    "file": "public/advanced.png",
+    "bytes": 2849398,
+    "sha256": "92918f17a63ea75cee7d940e8e2c9a0535f44932ed851ee1ce87fa4aee02eac4",
+    "source": "Created for the game with OpenAI image generation",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Menu and public introduction",
+    "changes": "Unmodified original. UI text is separate."
+  },
+  {
+    "file": "public/district/campus-0-low.webp",
+    "bytes": 91472,
+    "sha256": "d57958928ed7fd1138ad273057dfcbefba5dc00225be5b11648bae0652e269d9",
+    "source": "scripts/art",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Directional industrial sprite atlas",
+    "changes": "Cycles render, reduced 50%, WebP"
+  },
+  {
+    "file": "public/district/campus-0.webp",
+    "bytes": 315692,
+    "sha256": "dda204ef5b873448ebd3b6cf101198d70c1aa54f341459f476c6cb0058907af4",
+    "source": "scripts/art",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Directional industrial sprite atlas",
+    "changes": "Cycles render, WebP"
+  },
+  {
+    "file": "public/district/campus-1-low.webp",
+    "bytes": 84426,
+    "sha256": "b625d0634549da7bd084a3980f6ca38e34395f41f893ec9327f20f5a592a4e09",
+    "source": "scripts/art",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Directional industrial sprite atlas",
+    "changes": "Cycles render, reduced 50%, WebP"
+  },
+  {
+    "file": "public/district/campus-1.webp",
+    "bytes": 282038,
+    "sha256": "0ea37ce33770f5122b112813e8238b1d16f2029b1098d6a419abd433c7514113",
+    "source": "scripts/art",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Directional industrial sprite atlas",
+    "changes": "Cycles render, WebP"
+  },
+  {
+    "file": "public/district/campus-2-low.webp",
+    "bytes": 84834,
+    "sha256": "711e6e7faeef38ef2f0d0c2cbbb57c0a70351cf13ea6b20ea2722b398c3960b0",
+    "source": "scripts/art",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Directional industrial sprite atlas",
+    "changes": "Cycles render, reduced 50%, WebP"
+  },
+  {
+    "file": "public/district/campus-2.webp",
+    "bytes": 281776,
+    "sha256": "c1d8da2f26a4c305e9871490c75fcf96908cf0794dd266a4f69843ec5733118f",
+    "source": "scripts/art",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Directional industrial sprite atlas",
+    "changes": "Cycles render, WebP"
+  },
+  {
+    "file": "public/district/campus-3-low.webp",
+    "bytes": 92764,
+    "sha256": "1b008603a65c9a51533b4be114d2564cba4d7728f0ed32a106cd0b4316082d0a",
+    "source": "scripts/art",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Directional industrial sprite atlas",
+    "changes": "Cycles render, reduced 50%, WebP"
+  },
+  {
+    "file": "public/district/campus-3.webp",
+    "bytes": 315656,
+    "sha256": "5346fe6e8e180d5ef0e8f5ab7105ace787d9892baa49703814a02732456dbc2a",
+    "source": "scripts/art",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Directional industrial sprite atlas",
+    "changes": "Cycles render, WebP"
+  },
+  {
+    "file": "public/district/room-0-low.webp",
+    "bytes": 79314,
+    "sha256": "6c0b0e402535be55131509b5cdf9c5db9176f1add3c1c1e41ea7efceb97a9158",
+    "source": "scripts/art",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Directional industrial sprite atlas",
+    "changes": "Cycles render, reduced 50%, WebP"
+  },
+  {
+    "file": "public/district/room-0.webp",
+    "bytes": 253494,
+    "sha256": "be350256c0b161a76218a28c757aba49b806c771c0f1d9365637a918cc3944a9",
+    "source": "scripts/art",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Directional industrial sprite atlas",
+    "changes": "Cycles render, WebP"
+  },
+  {
+    "file": "public/district/room-1-low.webp",
+    "bytes": 75858,
+    "sha256": "266e94c7c8461bfba0e6450dc1c674e3082f3de2aa38276af53e75a23f1dc19a",
+    "source": "scripts/art",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Directional industrial sprite atlas",
+    "changes": "Cycles render, reduced 50%, WebP"
+  },
+  {
+    "file": "public/district/room-1.webp",
+    "bytes": 246468,
+    "sha256": "009d317321dfcdbb5a09e3a8535a62591a87df4948961f78e3c87cae58120f00",
+    "source": "scripts/art",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Directional industrial sprite atlas",
+    "changes": "Cycles render, WebP"
+  },
+  {
+    "file": "public/district/room-2-low.webp",
+    "bytes": 76644,
+    "sha256": "f69599bdc1278b7a724d611fdd6f177402f2437304f23014b8f9e3ca53532915",
+    "source": "scripts/art",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Directional industrial sprite atlas",
+    "changes": "Cycles render, reduced 50%, WebP"
+  },
+  {
+    "file": "public/district/room-2.webp",
+    "bytes": 246910,
+    "sha256": "39ea05232a618b5f66d3f059c25ae8dfec12aa4a38ab585d101c66bf9e918bf2",
+    "source": "scripts/art",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Directional industrial sprite atlas",
+    "changes": "Cycles render, WebP"
+  },
+  {
+    "file": "public/district/room-3-low.webp",
+    "bytes": 79220,
+    "sha256": "5e923a17479e9cb99f60fac0599b072806c29efaab92cd5b00ea37d54d537da8",
+    "source": "scripts/art",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Directional industrial sprite atlas",
+    "changes": "Cycles render, reduced 50%, WebP"
+  },
+  {
+    "file": "public/district/room-3.webp",
+    "bytes": 254202,
+    "sha256": "571c644dbfa30fbc2753fbea7cf7167d3f92d5b24100cdcfa5c1722d435450d2",
+    "source": "scripts/art",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Directional industrial sprite atlas",
+    "changes": "Cycles render, WebP"
+  },
+  {
+    "file": "public/district/traffic-0-low.webp",
+    "bytes": 43702,
+    "sha256": "e11aef72b44e934347368660c880ed214ff8a742046cd11861c72f3edc329a29",
+    "source": "scripts/art",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Directional industrial sprite atlas",
+    "changes": "Cycles render, reduced 50%, WebP"
+  },
+  {
+    "file": "public/district/traffic-0.webp",
+    "bytes": 113224,
+    "sha256": "a0f6ecd102289ed362a7652cf4872ec7f45bc295273ad88ef701f899d823d3de",
+    "source": "scripts/art",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Directional industrial sprite atlas",
+    "changes": "Cycles render, WebP"
+  },
+  {
+    "file": "public/licenses/inter.txt",
+    "bytes": 4477,
+    "sha256": "3b0a5fca3d17942cde889069889dedbbbd075e9b599968c82a95f4d944e9b345",
+    "source": "Fontsource",
+    "license": "SIL Open Font License 1.1",
+    "purpose": "License notice",
+    "changes": "Unmodified"
+  },
+  {
+    "file": "public/licenses/space-grotesk.txt",
+    "bytes": 4401,
+    "sha256": "18a4de52385f6b988782639d5d0cc1326e5a8c2de9a7f01d7b20d9aedcc60943",
+    "source": "Fontsource",
+    "license": "SIL Open Font License 1.1",
+    "purpose": "License notice",
+    "changes": "Unmodified"
+  },
+  {
+    "file": "public/mark.svg",
+    "bytes": 433,
+    "sha256": "ac1bcdd2c944295e7ff0c7669006f0e93cb2a8e40b495ea8aa7486b7dafa8945",
+    "source": "Classic identity",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Application mark",
+    "changes": "Unchanged vector"
+  },
+  {
+    "file": "public/sound/cafeteria.ogg",
+    "bytes": 5516074,
+    "sha256": "b8448c0d69b0494c8d5d86c9a736570deca0f1b2f99927ca055c9e536c82fd84",
+    "source": "scripts/music",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Adaptive instrumental score",
+    "changes": "Original synthesized stereo master encoded as Ogg Opus"
+  },
+  {
+    "file": "public/sound/cast.ogg",
+    "bytes": 4998891,
+    "sha256": "0978ba03417ab09626648fb0ac289899277a94b137a0478ff29ffabdba395b0a",
+    "source": "scripts/music",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Adaptive instrumental score",
+    "changes": "Original synthesized stereo master encoded as Ogg Opus"
+  },
+  {
+    "file": "public/sound/daybreak.ogg",
+    "bytes": 5495283,
+    "sha256": "6c37c3286d4896ab7086bd724478fc482370ea72c2903d51509cb28377c021fc",
+    "source": "scripts/music",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Adaptive instrumental score",
+    "changes": "Original synthesized stereo master encoded as Ogg Opus"
+  },
+  {
+    "file": "public/sound/deficit.ogg",
+    "bytes": 5131789,
+    "sha256": "da7001c797ac59f113871e19984e89eb67c4a8a6fb9d1e4e5d3a2ade1ebb624a",
+    "source": "scripts/music",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Adaptive instrumental score",
+    "changes": "Original synthesized stereo master encoded as Ogg Opus"
+  },
+  {
+    "file": "public/sound/faultline.ogg",
+    "bytes": 5455960,
+    "sha256": "4592601361a883c36c460e2b7ed6d27b2877c385c1924190a48da21df2e8fa90",
+    "source": "scripts/music",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Adaptive instrumental score",
+    "changes": "Original synthesized stereo master encoded as Ogg Opus"
+  },
+  {
+    "file": "public/sound/interchange.ogg",
+    "bytes": 5276402,
+    "sha256": "baa0beceac81bc8fda8b535cb52724483a9b286d3133701bccef677f40c99093",
+    "source": "scripts/music",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Adaptive instrumental score",
+    "changes": "Original synthesized stereo master encoded as Ogg Opus"
+  },
+  {
+    "file": "public/sound/ion.ogg",
+    "bytes": 4834013,
+    "sha256": "2007c94e687b88651eb77609435fbdb40cc686fd5f6465dc753a56ba66242a17",
+    "source": "scripts/music",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Adaptive instrumental score",
+    "changes": "Original synthesized stereo master encoded as Ogg Opus"
+  },
+  {
+    "file": "public/sound/observatory.ogg",
+    "bytes": 5184868,
+    "sha256": "bdcda78465231de508783567054f79e805e08b7932e7a49a24b3093b3c587fb6",
+    "source": "scripts/music",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Adaptive instrumental score",
+    "changes": "Original synthesized stereo master encoded as Ogg Opus"
+  },
+  {
+    "file": "public/sound/outage.ogg",
+    "bytes": 5329768,
+    "sha256": "cbe8b4ca7a64030d0183229563e9cc897e8d9232f178e31cc5da827bd02c7e62",
+    "source": "scripts/music",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Adaptive instrumental score",
+    "changes": "Original synthesized stereo master encoded as Ogg Opus"
+  },
+  {
+    "file": "public/sound/press.ogg",
+    "bytes": 4983677,
+    "sha256": "85f230e4f725fc9e2a771b7e7e2bd49cedec37c2fbaa9b610f503f150b6147ce",
+    "source": "scripts/music",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Adaptive instrumental score",
+    "changes": "Original synthesized stereo master encoded as Ogg Opus"
+  },
+  {
+    "file": "public/sound/strata.ogg",
+    "bytes": 5621200,
+    "sha256": "b35f9937c21bed8df4d4bc45c9043cf79da50a472472a00a6ae1f359a92c14ef",
+    "source": "scripts/music",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Adaptive instrumental score",
+    "changes": "Original synthesized stereo master encoded as Ogg Opus"
+  },
+  {
+    "file": "public/sound/switchyard.ogg",
+    "bytes": 4928680,
+    "sha256": "60374a5bfbaa0e84130e8e1fbc69e8944be8e3b48d9e78d282d127d4738f0ee1",
+    "source": "scripts/music",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Adaptive instrumental score",
+    "changes": "Original synthesized stereo master encoded as Ogg Opus"
+  },
+  {
+    "file": "public/sound/tensor.ogg",
+    "bytes": 5249682,
+    "sha256": "78dd59255991082cf4439c1a4ae5cda324615fc4dafa127af006e6c1001fc1b8",
+    "source": "scripts/music",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Adaptive instrumental score",
+    "changes": "Original synthesized stereo master encoded as Ogg Opus"
+  },
+  {
+    "file": "dist/assets/inter-latin-wght-normal-B-_oQOMI.woff2",
+    "bytes": 48368,
+    "sha256": "7607354f1c7c3affaa83d5efbc70b35528d5f4a9d2976f5537c21a5ffc9caa90",
+    "source": "@fontsource-variable/inter",
+    "license": "SIL OFL 1.1, see public/licenses",
+    "purpose": "Latin user interface font",
+    "changes": "Packaged WOFF2"
+  },
+  {
+    "file": "dist/assets/space-grotesk-latin-wght-normal-BhU9QXUp.woff2",
+    "bytes": 22288,
+    "sha256": "0640890476fc1198ab4de571fb658de443c4d85b66466ec09534a8737ab1ce9d",
+    "source": "@fontsource-variable/space-grotesk",
+    "license": "SIL OFL 1.1, see public/licenses",
+    "purpose": "Latin user interface font",
+    "changes": "Packaged WOFF2"
+  },
+  {
+    "file": "src/business/atlas.ts",
+    "bytes": 49567,
+    "sha256": "e490e013833263a40e40b6cbb46f145fbc5406dc247080ae326e0aa621bd9ca8",
+    "source": "Natural Earth via QGIS",
+    "license": "Public domain",
+    "purpose": "Operating region map",
+    "changes": "Simplified and projected to SVG paths"
+  },
+  {
+    "file": "native/frontier.xml",
+    "bytes": 1042,
+    "sha256": "95fd7ec59c32d365bcb52ee1e236958629fb19a7a75c82f9bbce39f94d22dc17",
+    "source": "Compute Frontier project sources",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Procedural or vector art source",
+    "changes": "Generated or rendered at runtime"
+  },
+  {
+    "file": "native/ic_launcher.xml",
+    "bytes": 313,
+    "sha256": "9db8f22e65b88e0d537aea897c1883a41a88b0f62883076e96b345aba4f0329e",
+    "source": "Compute Frontier project sources",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Procedural or vector art source",
+    "changes": "Generated or rendered at runtime"
+  },
+  {
+    "file": "src/logo.ts",
+    "bytes": 1222,
+    "sha256": "7745ca826503897d741e8fc4746e77e0d885bf61b4b290601bd561abfad87495",
+    "source": "Compute Frontier project sources",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Procedural or vector art source",
+    "changes": "Generated or rendered at runtime"
+  },
+  {
+    "file": "src/game/people.ts",
+    "bytes": 19172,
+    "sha256": "f709595f15ad20b87ba34808b5adc4d464f161ce47133b0a35c7a55393a4bbe2",
+    "source": "Compute Frontier project sources",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Procedural or vector art source",
+    "changes": "Generated or rendered at runtime"
+  },
+  {
+    "file": "src/district/activity.ts",
+    "bytes": 6044,
+    "sha256": "fbd5299460dff0fb7d194f3dbe50edb0a5a402253243d0146af2b3e144bbb110",
+    "source": "Compute Frontier project sources",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Procedural or vector art source",
+    "changes": "Generated or rendered at runtime"
+  },
+  {
+    "file": "src/district/brush.ts",
+    "bytes": 3454,
+    "sha256": "9cc95153875f766c76031e64255baa807882b26a6cfdbe89f8d6758df7ceba12",
+    "source": "Compute Frontier project sources",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Procedural or vector art source",
+    "changes": "Generated or rendered at runtime"
+  },
+  {
+    "file": "src/district/models.ts",
+    "bytes": 11866,
+    "sha256": "43f2aa9c92f3210a29a0843e8046c544f9a1885303e74b2e9ba3ebdf51c8711f",
+    "source": "Compute Frontier project sources",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Procedural or vector art source",
+    "changes": "Generated or rendered at runtime"
+  },
+  {
+    "file": "src/district/plan.ts",
+    "bytes": 3717,
+    "sha256": "52e2586dda6a084d64711a091c612e12e52a7126bb08d7a7177dabb506a11a8f",
+    "source": "Compute Frontier project sources",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Procedural or vector art source",
+    "changes": "Generated or rendered at runtime"
+  },
+  {
+    "file": "src/district/regions.ts",
+    "bytes": 6614,
+    "sha256": "f46e4575f99d601ac2d814c31d5903316f2d4b6cd748a526002bb28297751a7c",
+    "source": "Compute Frontier project sources",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Procedural or vector art source",
+    "changes": "Generated or rendered at runtime"
+  },
+  {
+    "file": "src/district/scenery.ts",
+    "bytes": 15430,
+    "sha256": "636937b55b2101c6ddd4918121455dab3c38dcab4d4486efcc2d522095d3f9da",
+    "source": "Compute Frontier project sources",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Procedural or vector art source",
+    "changes": "Generated or rendered at runtime"
+  },
+  {
+    "file": "src/district/stage.ts",
+    "bytes": 20248,
+    "sha256": "ef9d25a75a1d390acb0e1d65824863ae7ea5f789798d86f162cab5a8edc39b7e",
+    "source": "Compute Frontier project sources",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Procedural or vector art source",
+    "changes": "Generated or rendered at runtime"
+  },
+  {
+    "file": "src/district/terrain.ts",
+    "bytes": 8668,
+    "sha256": "4c8f0736843f331e98361b0c40ffc3a8bb66d5451d18cd097adb262e1fdf5886",
+    "source": "Compute Frontier project sources",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Procedural or vector art source",
+    "changes": "Generated or rendered at runtime"
+  },
+  {
+    "file": "src/district/types.ts",
+    "bytes": 784,
+    "sha256": "9257e274bdc4034a06f0a1f2e646634dc10d817a052387d49e23af0a8b158564",
+    "source": "Compute Frontier project sources",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Procedural or vector art source",
+    "changes": "Generated or rendered at runtime"
+  }
+]

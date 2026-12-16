@@ -47,3 +47,6 @@ Updated spending controls, graphics budgets and low-resolution controls. The Git
 
 ## Phase 11 • Validation and balancing
 The combined suite passed 205 tests in 27 files. The accelerated run exposed prices outside a validator's previous range and the old per-plan ceiling let aggregate reach exceed the modeled global population. Corrected the validator, consumer acquisition limit and distribution costs. Verified 360 main and 12 comparison checkpoints. The first emulator run installed and opened the transfer page. Its device-wide log check also counted a different PID. The updated check records both system and app logs, gates on the game and renderer, checks the PID, and exercises a named company, district and cold restart.
+
+## Phase 12 • Distribution
+Signed v4 APK and AAB built. API level, application identity, alignment, signature and bundled files verified. Retain Classic as a separate application and web path. See RELEASE.md for the size and validation record. Remaining validation includes physical devices, varied WebViews, long mobile play sessions and real battery and frame-rate profiling.

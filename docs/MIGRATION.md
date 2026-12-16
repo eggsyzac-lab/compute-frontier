@@ -1,0 +1,20 @@
+# Save compatibility and recovery
+
+| Edition | Save version | Storage |
+|---|---|---|
+| Original | 1 | Legacy single save |
+| 2.0 and 2.1 | 2 and 3 | Four Classic slots |
+| 3.0 | 4 | Four Classic slots and checkpoints |
+| Advanced 4.0 | 5 | Four independent Advanced slots and checkpoints |
+
+The release Android application ID is **com.computefrontier.tycoon.advanced**. Classic uses **com.computefrontier.tycoon.empire**. Android isolates their storage. Use a private exported file to transfer. The debug ID ends with **.debug**. The signing certificate and package name must both match for in-place upgrades.
+
+1. Keep the original app and export a file. In Advanced, choose **Import company**. On the same browser origin, eligible legacy slots appear as selectable copies. Classic storage is never written by the new game.
+2. The reader accepts plain JSON or a supported gzip file and checks schema version, range limits, identifiers, referenced assets, team and project state, campaign structure and grid consistency. Incomplete or newer files fail validation. Technical recovery does not authorize any outside party to read a company.
+3. The original founder, portfolio, models, live ID, lots, capital and subscribers transfer. The oldest format receives the legacy founder, business and social profile it lacks. New companies get a separate market, construction manager and research state. Older rivals retain scores while the market fills remaining seats to twelve.
+4. Imported Classic campaigns open paused in an empty slot if possible. Managers begin in Review. Thirty simulated days protect against net subscriber loss, the original lab's daily degradation, old industry shocks and recurring SLA penalties. Energy bills, salaries, financing, dispatch settlements and other operating costs still apply. Restore throughput before the end. Reopening an Advanced save does not reset protection.
+5. On Android, the native CompanyStore plugin writes paged text to SQLite and rotates the previous generation inside the same transaction. On the web, IndexedDB uses the same two-generation design in one transaction. Keys start with **compute-frontier.advanced.v5.**. Low-volume preferences and legacy fallbacks use web storage or Capacitor Preferences.
+6. Saves follow state changes, page hide and backgrounding. An initial checkpoint and alternating weekly checkpoints complement the last known transaction. Replacement first preserves the previous company. Corrupt current saves fall back to the previous generation or a valid checkpoint, paused. An interrupted session offers safe graphics. Storage errors pause play. Export a private backup before freeing space.
+7. Use **Load game → Backups** to select an earlier company. Do not uninstall Classic until the copy has been verified. No cloud account restores cleared browser storage or an uninstalled app. A backup contains private game content. Never post it to a public repository.
+
+Migration is one-way. Classic cannot read a v5 company. Keep separate copies if playing both editions.
