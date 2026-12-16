@@ -1,0 +1,19 @@
+# Advanced Edition engineering log
+
+## Phase 1 • Classic baseline
+The development branch advanced-edition starts from 1e5e087. The annotated v3.0.0 tag, backup/classic-v3 branch, offline Git bundle, existing APK and deployed /play/ remain unchanged. The original 134 tests across 19 suites and TypeScript checks pass. The signed Classic APK is 6,678,766 bytes. The existing React management apps, Phaser lab, 28 markets, 52 tenders, four company slots and offline playground are retained.
+
+Main constraints found during audit include whole-company writes to synchronous storage, a 24-bay original room, pooled thermal and memory calculations, and calendar-driven rival actions. The existing debug signature cannot guarantee upgrades. The advanced release needs an independent identity and a reusable signing key.
+
+## Release gates
+2. Worker-based time and transactional saves, migratable schema.
+3. Four-view district editor, construction policies and connected layouts.
+4. Equipment, utilities, dispatch and settlement.
+5. Rival balance sheets, regional economics and finance.
+6. Research, workforce, tenders and decision events.
+7. Corporate milestones and expansion.
+8. Industrial artwork, sound and music.
+9. New campaigns, six challenges and offline guide.
+10. Mobile interaction, resource budgets and recovery.
+11. Regressions, long runs, touch QA and measurements.
+12. Signed APK, bundle, published web editions, checksums and documentation.
