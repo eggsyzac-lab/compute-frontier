@@ -94,3 +94,4 @@ jobs:
             gh release create "$TAG" app-debug.apk --verify-tag \
               --title "Compute Frontier $TAG" \
               --notes "Global Expansion. Open Global for multi-campus GPU fleets, chips, new products, board decisions and simulated enterprise deals including phone manufacturers. Install Compute Frontier 3 alongside v2.1. Keep the old game installed, pause and choose Settings → Export backup file. Save the file privately and open Import company in v3. Check the company name and day before continuing. Offline play is free. Optional online chat needs your own provider."
+          fi
