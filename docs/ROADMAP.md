@@ -32,3 +32,6 @@ The offline exchange, regional markets, lending, logistics, share issues and twe
 
 ## Phase 6 • Discovery
 108 projects, 108 decision variants, ten departments, patents, licensing and research budgets. Ten tests passed covering branches, choices, sandbox and saves. Benchmarks, launches and simulated social posts support scientific and robotics specializations. Employee cohorts supplement individual hires.
+
+## Phase 7 • Corporate progression
+Nine stages add capabilities, from idle capacity routing to preventive maintenance. The career book tracks weekly cash, milestones and challenge goals. Game-wide storage and scenario tests passed, including a synthetic 18M-user migration. The default Classic construction policy is review until the player opts in.
