@@ -48,7 +48,7 @@ export default function Campaign({s,update,initial,go}:Props){
  <div className="c4-scroll" key={page}>
  {page==='career'&&<>
   <div>
-  {c.importedUntil>s.day&&<article className="c4-focus"><b>Classic transfer · {c.importedUntil-s.day} days left</b><p>No subscriber loss or SLA penalties. Review your capacity and approve construction limits before your protection ends.</p><button onClick={()=>go('works','manager')}>Review policy <ChevronRight/></button></article>}
+  {c.importedUntil>s.day&&<article className="c4-focus"><b>Classic transfer · {c.importedUntil-s.day} days left</b><p>No subscriber loss or SLA penalties. Review your capacity and approve construction limits before your protection ends.</p>{m.uptime<99.99&&<><p className="loss">Capacity shortfall · {(m.demand-m.tokens).toLocaleString()} tokens/s. Customers may leave after protection expires.</p><button onClick={()=>go('fleet','cloud')}>Compare inference rentals <ChevronRight/></button></>}<button onClick={()=>go('works','manager')}>Review policy <ChevronRight/></button></article>}
   {(c.mode==='challenge'||c.result!=='active')&&<article className="c4-focus">
   <small>{c.result==='active'?q.days-s.day+c.start+' days remaining':c.result==='won'?'Challenge won':'Time expired'}</small>
   <h2>{q.name}</h2><p>{q.brief}</p><progress value={c.streak} max={q.goal}/><b>{c.streak} / {q.goal} consecutive days</b>

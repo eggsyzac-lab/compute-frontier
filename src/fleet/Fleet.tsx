@@ -61,7 +61,7 @@ const tabs = [
 ] as const
 type Page = (typeof tabs)[number][0]
 type Edit = (draft: GameState) => string | void
-type Props = { s: GameState; update: (action: Edit) => void; initial?: string }
+type Props = { s: GameState; update: (action: Edit) => void; initial?: string; design?:(id:number)=>void }
 type Brief = { s: GameState; site: Site; send: (action: Edit) => void }
 const num = (a: number) => a.toLocaleString('en-US', { maximumFractionDigits: 1 })
 const nshort = (a: number) =>
@@ -709,6 +709,7 @@ function CloudDesk({ s, send }: { s: GameState; send: (edit: Edit) => void }) {
           <p>
             Rent only during shortages. Currently using {num(f.burst)} CU for {money(f.burst * leaseRate)}/mo.
           </p>
+          {s.works?<p>Set monthly building limits and approvals in Construction → Manager.</p>:<>
           <Amount
             label="Construction limit · $/30 days"
             value={capex}
@@ -718,7 +719,7 @@ function CloudDesk({ s, send }: { s: GameState; send: (edit: Edit) => void }) {
           <p>
             Buy B200s at dedicated inference sites, or open a new small site in your home city.{' '}
             {money(f.spent)} spent this cycle. New buildings incur monthly overhead.
-          </p>
+          </p></>}
           <Amount
             label="Minimum cash reserve · $"
             value={reserve}
@@ -738,7 +739,7 @@ function CloudDesk({ s, send }: { s: GameState; send: (edit: Edit) => void }) {
   )
 }
 
-export default function Fleet({ s, update, initial }: Props) {
+export default function Fleet({ s, update, initial, design }: Props) {
   const [page, setPage] = useState<Page>(tabs.find((t) => t[0] === initial)?.[0] ?? 'centers')
   const f = s.fleet ?? newFleet(s.day)
   const [id, setId] = useState(f.sites[0]?.id ?? 1)
@@ -803,6 +804,7 @@ export default function Fleet({ s, update, initial }: Props) {
               }}
             />
             <Picture site={here} s={s} />
+            {design&&<button className="fl-wide fl-main" onClick={()=>design(here.id)}>Design this campus</button>}
             <div className="fl-place">
               <b>{countryById(here.country).city}</b>
               <span>{routes[here.route]}</span>

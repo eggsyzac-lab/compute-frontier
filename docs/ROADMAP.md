@@ -38,3 +38,6 @@ Nine stages add capabilities, from idle capacity routing to preventive maintenan
 
 ## Phase 8 • District and soundtrack
 Four directional orthographic sprite atlases, low and high detail, regional backdrops, day and night, animated machinery, people and infrastructure. Nine geometry tests and four-view touch checks passed. All 13 original music cues decoded in Chromium. Web Audio uses a capped effects pool, with independent music, environmental, effects and UI controls. The renderer uses baked shading and composited effects. It does not run a real-time PBR engine.
+
+## Phase 9 • Modes and field guide
+Career, Endless, customizable Sandbox and six scenarios run through the same daily engine. All ten campaign tests pass, including loss/win resolution and save after the deadline. Integrated phone UI at 844×390 created a company, rotated through four views, visited every Global page and recovered a deliberately damaged IndexedDB slot before copying a legacy company.

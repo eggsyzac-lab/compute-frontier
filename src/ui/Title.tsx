@@ -28,7 +28,7 @@ function Word({word,y,fill,base}:{word:string;y:number;fill:string;base:string})
   </g>
 }
 export function Title(){
-  return <h1 className="cf-title" aria-label="Compute Frontier: AI Lab Tycoon">
+  return <h1 className="cf-title" aria-label="Compute Frontier: AI Lab Tycoon · Advanced Edition">
     <svg viewBox="0 0 477 195" aria-hidden="true">
       <defs>
         <linearGradient id="ice" x2="0" y2="1">
@@ -44,7 +44,7 @@ export function Title(){
       </g>
       <g transform="translate(225 185) skewX(-10)" fill="#ffd694">
         <path d="M-214 -12h68v3h-68zM-185 -6h39v3h-39zM146 -12h68v3h-68zM146 -6h39v3h-39z"/>
-        <text textAnchor="middle" x="4" style={{fontFamily:'Space, sans-serif',fontSize:'22px',letterSpacing:'6.7px',fontWeight:700}}>AI LAB TYCOON</text>
+        <text textAnchor="middle" x="4" style={{fontFamily:'Space, sans-serif',fontSize:'21px',letterSpacing:'3.9px',fontWeight:700}}>ADVANCED EDITION</text>
       </g>
     </svg>
   </h1>

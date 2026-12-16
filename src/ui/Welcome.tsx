@@ -5,10 +5,12 @@ import { App as NativeApp } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
 import { difficulties, type Difficulty, type Founder } from '../expansion'
 import { countries, countryById } from '../business'
-import { foundCompany } from '../sim/world'
+import { defaultMode,startCompany,upgradeSave } from '../campaign'
+import { Modes } from '../campaign/Setup'
+import SoundControls from '../sound/SoundControls'
 import { symbols } from '../logo'
 import { sound } from '../audio'
-import { parseSave, readBackups, saveGame, checkpoint, readSlots, slotIds, type Save, type Slot } from '../saves'
+import { readClassicSlots,exportSave,parseSave, readBackups, saveGame, checkpoint, readSlots, slotIds, type Save, type Slot } from '../saves'
 import { Avatar, Logo } from './Identity'
 import { Performance } from './Performance'
 import { readGraphics, safeGraphics, setGraphics } from '../graphics'
@@ -16,19 +18,22 @@ import { Title } from './Title'
 import { money, dateLabel } from './shared'
 import './welcome.css'
 
-type Page = 'home' | 'profile' | 'start' | 'load' | 'settings' | 'import' | 'replace' | 'backups'
+type Page = 'mode' | 'home' | 'profile' | 'start' | 'load' | 'settings' | 'import' | 'replace' | 'backups'
 type Saves = Awaited<ReturnType<typeof readSlots>>
 const colors=['#49edc2','#5ddaff','#8f99ff','#c393ff','#ff80a7','#ffad62','#fff180','#bcf36c']
 const setup:Founder={avatar:0,name:'',ceo:'',logo:0,color:colors[0],country:'us',difficulty:'normal',mission:'Make AI accessible'}
 const pages:Record<Page,string>={
-  backups:'Company backups',home:'',profile:'Create your company',start:'Choose your starting point',load:'Load game',
+  mode:'Choose a mode',backups:'Company backups',home:'',profile:'Create your company',start:'Choose your starting point',load:'Load game',
   settings:'Settings',import:'Import a save',replace:'Choose a slot to replace'
 }
-const previous:Record<Page,Page>={backups:'load',home:'home',profile:'home',start:'profile',load:'home',settings:'home',import:'load',replace:'home'}
+const previous:Record<Page,Page>={backups:'load',home:'home',profile:'mode',mode:'home',start:'profile',load:'home',settings:'home',import:'load',replace:'home'}
 type Props={start:(slot:Slot,save:Save)=>void; initial:Page; initialAudio:boolean; recovery:Slot|null}
 export function Welcome({start,initial,initialAudio,recovery}:Props) {
   const [games,setGames]=useState<Saves>([])
-  const [page,setPage]=useState<Page>(initial)
+  const [page,setPage]=useState<Page>(initial==='profile'?'mode':initial)
+  const [classic,setClassic]=useState<Awaited<ReturnType<typeof readClassicSlots>>>([])
+  const [storage,setStorage]=useState('')
+  const [mode,chooseMode]=useState(defaultMode)
   const [profile,setProfile]=useState(setup)
   const [audio,setAudio]=useState(initialAudio)
   const [pending,setPending]=useState<Save|null>(null)
@@ -41,9 +46,13 @@ export function Welcome({start,initial,initialAudio,recovery}:Props) {
   const target=useRef<Slot|null>(null)
   const returnTo=useRef<Page>('start')
   useEffect(()=>{
-    if(page==='backups')void Promise.all(slotIds.map(readBackups)).then(results=>archivesChanged(results.flat().sort((a,b)=>b.data.savedAt-a.data.savedAt)))
+    if(page==='backups')void Promise.all(slotIds.map(readBackups)).then(results=>archivesChanged(results.flat().sort((a,b)=>b.data.savedAt-a.data.savedAt))).catch(()=>setError('Could not access device storage.'))
   },[page])
-  useEffect(()=>{void readSlots().then(setGames)},[])
+  useEffect(()=>{
+    sound.home()
+    void readSlots().then(setGames).catch(e=>setStorage(e.message))
+  },[])
+  useEffect(()=>{if(page==='import')void readClassicSlots().then(setClassic).catch(()=>setClassic([]))},[page])
   useEffect(()=>{sound.enable(audio)},[audio])
   function toggleSound(){
     setAudio(!audio)
@@ -82,6 +91,7 @@ export function Welcome({start,initial,initialAudio,recovery}:Props) {
   async function install(slot:Slot,save:Save){
     if(busy)return
     setBusy(true)
+    if(!save.state.campaign)save={...save,state:upgradeSave(save.state),speed:0}
     const old=games[slot]
     if(old&&!await checkpoint(old,slot,'replaced')){
       setError('Could not back up this slot. It has been left unchanged.');setBusy(false);return
@@ -114,24 +124,26 @@ export function Welcome({start,initial,initialAudio,recovery}:Props) {
       <button className="menu-audio" aria-label={audio?'Mute':'Enable sound'} onClick={toggleSound}>{audio?<Volume2/>:<VolumeX/>}</button>
       {crash!==null?<aside className="cf-recover"><ShieldCheck size={20}/><div><b>Autosave available</b><span>Continue to open slot {crash+1} paused with safe graphics.</span></div></aside>:
         current===undefined&&games.length>0?<button className="cf-import21" onClick={()=>goto('import')}><FileInput size={17}/>Import company</button>:null}
+      {storage&&<p role="alert" className="cf-recover">{storage}</p>}
       <div className="title-screen">
         <Title/>
         <nav aria-label="Main menu" className="title-actions">
           {current!==undefined&&<button onClick={()=>enter(current)} className="primary" aria-label="Continue">
             <Play fill="currentColor"/><span>Continue<small>{games[current]!.state.founder.name}</small></span><ChevronRight/></button>}
-          <button className={current===undefined?'primary':''} onClick={()=>{target.current=null;goto('profile')}}><Plus/>New game<ChevronRight/></button>
+          <button className={current===undefined?'primary':''} onClick={()=>{target.current=null;goto('mode')}}><Plus/>New game<ChevronRight/></button>
           <button onClick={()=>goto('load')}><FolderOpen/>Load game<ChevronRight/></button>
           <button onClick={()=>goto('settings')}><Settings2/>Settings<ChevronRight/></button>
         </nav>
       </div>
-      <span className="menu-build">v3.0.0 · DETECH × Codex GPT 6.3 Astra</span>
+      <span className="menu-build">v4.0.0 · DETECH × Codex GPT 6.3 Astra</span>
     </>:<section className="setup-window">
       <header>
         <button aria-label="Back" onClick={back}><ArrowLeft/></button>
         <h2>{pages[page]}</h2>
-        {(page==='profile'||page==='start')&&<span>{page==='profile'?'01':'02'} / 02</span>}
+        {(page==='mode'||page==='profile'||page==='start')&&<span>{page==='mode'?'01':page==='profile'?'02':'03'} / 03</span>}
       </header>
       <div className="setup-scroll" inert={busy} key={page}>
+        {page==='mode'&&<Modes o={mode} change={chooseMode}/>}
         {page==='profile'&&<form className="setup-grid" id="profile-form" onSubmit={e=>{e.preventDefault();if(canStart)goto('start')}}>
           <div>
             <label>Company name<input required maxLength={24} placeholder="Name your AI lab" autoComplete="off" value={profile.name} onChange={e=>update({name:e.target.value})}/></label>
@@ -151,12 +163,12 @@ export function Welcome({start,initial,initialAudio,recovery}:Props) {
           </div>
         </form>}
         {page==='start'&&<div className="setup-grid">
-          <div className="difficulty">
+          {mode.mode==='challenge'||mode.mode==='sandbox'?<div className="difficulty"><h3>{mode.mode==='challenge'?'Scenario start':'Sandbox start'}</h3><div className="headquarters"><div>{mode.mode==='challenge'?['Brownout','One last rig','Restructuring','Inference race','Clean current','The incumbent'][mode.scenario]:mode.funds?money(mode.funds):'Unlimited capital'}</div><p>Review your setup with Back or choose a headquarters to begin.</p></div></div>:<div className="difficulty">
             <h3>Difficulty</h3>
-            {(Object.keys(difficulties) as Difficulty[]).map(k=><button key={k} aria-pressed={k===profile.difficulty} onClick={()=>update({difficulty:k})}>
-              <span>{difficulties[k].label}</span><b>{k==='sandbox'?'Unlimited':money(difficulties[k].cash)}</b>
+            {(Object.keys(difficulties) as Difficulty[]).filter(k=>k!=='sandbox').map(k=><button key={k} aria-pressed={k===profile.difficulty} onClick={()=>update({difficulty:k})}>
+              <span>{difficulties[k].label}</span><b>{money(difficulties[k].cash)}</b>
             </button>)}
-          </div>
+          </div>}
           <div>
             <label>Headquarters
               <select aria-label="Headquarters" value={profile.country} onChange={e=>update({country:e.target.value})}>
@@ -167,8 +179,8 @@ export function Welcome({start,initial,initialAudio,recovery}:Props) {
               <div><b>{base.power}×</b>Power</div><div><b>{base.salary}×</b>Pay</div><div><b>{base.tax}%</b>Tax</div><div><b>{base.regulation}×</b>Rules</div>
             </div>
             <div className="headquarters">
-              <div><Building2/>{diff.room}</div>
-              <p>Start on day one with no employees, equipment or customers. The clock stays paused until you choose a speed.</p>
+              <div><Building2/>{mode.mode==='challenge'?'Scenario headquarters':mode.mode==='sandbox'?'Private campus':diff.room}</div>
+              <p>{mode.mode==='challenge'?'Your goal and remaining days appear under Global → Career.':'Start on day one with no employees, equipment or customers.'} Choose a speed to start the clock.</p>
             </div>
           </div>
         </div>}
@@ -176,12 +188,12 @@ export function Welcome({start,initial,initialAudio,recovery}:Props) {
           {page==='replace'&&<p>All four slots are in use. Choose which company to replace. You can go back without losing progress.</p>}
           {slotIds.map(id=>{
             const data=games[id]
-            if(!data)return <button key={id} className="slot empty" onClick={()=>{target.current=id;goto('profile')}}><Plus/>Empty slot {id+1}<span>New game</span></button>
+            if(!data)return <button key={id} className="slot empty" onClick={()=>{target.current=id;goto('mode')}}><Plus/>Empty slot {id+1}<span>New game</span></button>
             const {founder,day,cash}=data.state
             return <button className="slot" key={id} aria-pressed={over===id} onClick={()=>page==='replace'?setOver(id):enter(id)}>
               <Logo logo={founder.logo} color={founder.color} size={34}/>
-              <div><strong>{founder.name}</strong><small>{'recovered' in data?'Recovered · ':''}{founder.ceo} · {difficulties[founder.difficulty].label}</small></div>
-              <div><b>{founder.difficulty==='sandbox'?'Unlimited':money(cash)}</b><small>{dateLabel(day)}</small></div>
+              <div><strong>{founder.name}</strong><small>{'recovered' in data?'Recovered · ':''}{founder.ceo} · {data.state.campaign?.mode??difficulties[founder.difficulty].label}</small></div>
+              <div><b>{data.state.campaign?.unlimited?'Unlimited':money(cash)}</b><small>{dateLabel(day)}</small></div>
               <ChevronRight/>
             </button>
           })}
@@ -195,7 +207,8 @@ export function Welcome({start,initial,initialAudio,recovery}:Props) {
             </button>)}
         </div>}
         {page==='import'&&<div className="from-v1">
-          <p><b>Keep v2.1 installed.</b> Pause your old company and choose <b>Settings → Export backup file</b>. Save it to your phone, then choose it here. The company opens paused.</p>
+          <p><b>Keep Classic installed.</b> Pause your old company and choose <b>Settings → Export backup file</b>. Save it to your phone, then choose it here. The company opens paused.</p>
+          {classic.map((save,slot)=>save&&<button key={slot} className="cf-openfile" onClick={()=>{setCode(exportSave(save));setError('')}}>Copy from Classic · {save.state.founder.name} · Day {save.state.day}</button>)}
           <label className="cf-openfile">Choose backup file · JSON or GZ<input type="file" onChange={async e=>{
             const file=e.currentTarget.files?.[0]
             if(file){
@@ -208,12 +221,13 @@ export function Welcome({start,initial,initialAudio,recovery}:Props) {
               } catch(err) {setError(err instanceof Error && (err.message.startsWith('Backup exceeds')||err.message.startsWith('Update Android'))?err.message:'Could not read this backup file.')}
             }
           }}/></label>
-          {!ready&&<textarea value={code} placeholder="Or paste a complete v1, v2 or v3 save code" aria-label="Save code" rows={2} spellCheck={false} onChange={e=>{setCode(e.target.value);setError('')}}/>}
+          {!ready&&<textarea value={code} placeholder="Or paste a complete save code" aria-label="Save code" rows={2} spellCheck={false} onChange={e=>{setCode(e.target.value);setError('')}}/>}
           {ready&&<button onClick={()=>setCode('')}>Clear selection</button>}
           {ready&&<p>Ready to import <b>{ready.state.founder.name}</b> · Day {ready.state.day} · {ready.state.models.length} models · {money(ready.state.cash)}</p>}
         </div>}
         {page==='settings'&&<div className="home-settings">
-          <button onClick={toggleSound}>{audio?<Volume2/>:<VolumeX/>}Sound effects & ambience <b>{audio?'On':'Off'}</b></button>
+          <button onClick={toggleSound}>{audio?<Volume2/>:<VolumeX/>}Sound & music <b>{audio?'On':'Off'}</b></button>
+          <SoundControls/>
           <Performance value={graphics} onChange={graphicsChanged}/>
           <article><h3><CircleHelp/>How to play</h3><p>Found a company and use Build to install your first consumer rig. Name and train a model in Models, test it in the Playground, then announce your release on Social.</p><p>Tap a person or object to inspect it. Tap empty floor to walk, drag to pan and pinch to zoom. Open the company menu to manage your founder, visit the world map, meet employees and raise funding. Use Global to buy advanced racks, bid for phone integrations or launch products.</p></article>
           <article><h3>Offline by default</h3><p>Your four saves and social accounts live on this device. In-game AI is simulated. An optional service in the Playground only connects when you choose to send a prompt.</p></article>
@@ -221,10 +235,10 @@ export function Welcome({start,initial,initialAudio,recovery}:Props) {
       </div>
       <footer>
         {error&&<p role="alert">{error}</p>}
-        {busy?<p>Securing your company…</p>:page==='backups'?<button className="setup-go" onClick={()=>goto('load')}>Back to saves</button>:page==='profile'||page==='start'?<>
+        {busy?<p>Securing your company…</p>:page==='mode'?<button className="setup-go" onClick={()=>goto('profile')}>Next <ArrowRight/></button>:page==='backups'?<button className="setup-go" onClick={()=>goto('load')}>Back to saves</button>:page==='profile'||page==='start'?<>
           <div className="setup-sign"><Logo logo={profile.logo} color={profile.color} size={26}/><span>{profile.name.trim()||'Your company'}</span></div>
           {page==='profile'?<button className="setup-go" type="submit" form="profile-form" disabled={!canStart}>Next <ArrowRight/></button>:
-            <button className="setup-go" disabled={!games.length} onClick={()=>begin({state:foundCompany(profile),speed:0,audio},'start')}>Found company <ArrowRight/></button>}
+            <button className="setup-go" disabled={!games.length} onClick={()=>begin({state:startCompany(profile,mode),speed:0,audio},'start')}>Found company <ArrowRight/></button>}
         </>:page==='load'||page==='settings'?<><button className="setup-go cf-backups" onClick={()=>goto('backups')}><History/>Backups</button><button className="setup-go" onClick={()=>goto('import')}><FileInput/>Import save</button></>:
           page==='replace'?<button className="setup-go danger" disabled={over===null} onClick={()=>{if(over!==null&&pending)void install(over,pending)}}>Replace {over!==null?games[over]?.state.founder.name:'selected slot'}</button>:
           <button className="setup-go" onClick={load} disabled={!code.trim()||!games.length}>Import company <ArrowRight/></button>}

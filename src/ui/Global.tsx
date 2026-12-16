@@ -1,5 +1,6 @@
 import { lazy, Suspense, type CSSProperties } from 'react'
 import {
+  HardHat, Factory, Microscope, Landmark, Flag,
   ChevronLeft,
   ChevronRight,
   X,
@@ -30,7 +31,17 @@ const Products = lazy(() => import('../products/Products'))
 const Silicon = lazy(() => import('../silicon/Silicon'))
 const Enterprise = lazy(() => import('../enterprise/Enterprise'))
 const Empire = lazy(() => import('../empire/Empire'))
+const Works=lazy(()=>import('../works/Works'))
+const Discovery=lazy(()=>import('../discovery/Discovery'))
+const Infra=lazy(()=>import('../infra/Infra'))
+const Economy=lazy(()=>import('../economy/Economy'))
+const Campaign=lazy(()=>import('../campaign/Campaign'))
 const directory = {
+  works: ['Construction', HardHat,'#ffd38b','Rooms · Manager · Plans'],
+  infra: ['Dispatch',Factory,'#68e8fd','Equipment · Jobs · Energy'],
+  discovery: ['Discovery',Microscope,'#bfa3ff','Research · Teams · Events'],
+  economy: ['World markets',Landmark,'#5fefc6','Regions · Rivals · Treasury'],
+  campaign: ['Career',Flag,'#ffb083','Goals · Statements · Help'],
   fleet: ['Data centers', Server, '#63e6ff', 'Build campuses · Order GPUs'],
   enterprise: ['Enterprise', Handshake, '#ffcf76', 'Phone makers · Contracts'],
   products: ['Products', Boxes, '#bf9aff', 'Apps · Robotics · Business'],
@@ -49,6 +60,8 @@ type Props = {
   go: (page: GlobalPage, initial?: string) => void
   close: () => void
   train: () => void
+  speed:number
+  setSpeed:(v:0|1|2|5)=>void
 }
 const num = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 1 })
 const xy = (c: Country) => [360 + c.lon * 2, 180 - c.lat * 2]
@@ -177,6 +190,11 @@ function Overview({ s, m, go, update }: Props) {
           {(Object.keys(directory) as Area[]).map((k) => {
             const [title, Icon, color, desc] = directory[k]
             const tag = {
+              works: s.works?.crisis?'Alert':s.works?.proposal?'Review':s.works?.manager.mode,
+              infra: (s.infra?.jobs.length??0)+' jobs',
+              economy: s.rivals.length+' labs',
+              campaign: 'Stage '+((s.campaign?.stage??0)+1),
+              discovery: s.discovery?.crisis?'Incident':s.discovery?.completed.length+' projects',
               fleet: num(m.fleetPower) + ' MW',
               enterprise: (s.enterprise?.deals.length ?? 0) + ' active',
               products: (s.products?.apps.length ?? 0) + ' apps',
@@ -263,9 +281,7 @@ export default function Global(props: Props) {
   } = props
   const title = page === 'overview' ? 'Global operations' : directory[page][0]
   const Page =
-    page === 'fleet'
-      ? Fleet
-      : page === 'silicon'
+    page==='infra'?Infra:page==='discovery'?Discovery:page==='economy'?Economy:page==='works'?Works:page === 'silicon'
         ? Silicon
         : page === 'enterprise'
           ? Enterprise
@@ -286,9 +302,12 @@ export default function Global(props: Props) {
         <span>{s.founder.name}</span>
         <div>
           <span>{dateLabel(s.day)}</span>
-          <b>{s.founder.difficulty === 'sandbox' ? 'Unlimited' : money(s.cash)}</b>{' '}
+          <b>{s.campaign?.unlimited ? 'Unlimited' : money(s.cash)}</b>{' '}
           <em>{(Math.floor(m.uptime * 10) / 10).toFixed(1)}% uptime</em>
         </div>
+        {['works','discovery','economy','infra','campaign'].includes(page)&&<select className="gx-time" aria-label="Simulation speed" value={props.speed} onChange={e=>props.setSpeed(+e.target.value as 0|1|2|5)}>
+          <option value="0">Paused</option>{[1,2,5].map(n=><option key={n} value={n}>{n}×</option>)}
+        </select>}
         <button onClick={close} aria-label="Close Global">
           <X size={20} />
         </button>
@@ -297,6 +316,10 @@ export default function Global(props: Props) {
         <Suspense fallback={<div className="loading">OPENING {title.toUpperCase()}</div>}>
           {page === 'overview' ? (
             <Overview {...props} />
+          ) : page==='fleet'?(
+            <Fleet s={s} update={update} initial={initial} design={id=>go('works','site:'+id)} />
+          ) : page==='campaign'?(
+            <Campaign s={s} update={update} initial={initial} go={go}/>
           ) : page === 'frontier' ? (
             <Research {...props} />
           ) : (

@@ -323,3 +323,10 @@
     display: none;
   }
 }
+.gx-time{min-height:36px;background:#163645;color:#81f6d6;border-radius:8px;border:1px solid #356072;font-weight:700;padding:0 8px}
+.gx-grid {grid-template-rows:none;grid-auto-rows:minmax(7.3em,1fr);gap:9px}
+.gx-grid button{padding:.9em}
+.gx-grid button strong{font-size:1.34em}
+@media(min-width:920px){.gx-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.gx-home{grid-template-columns:34fr 66fr}}
+@media(max-height:460px){.gx-grid{grid-auto-rows:minmax(6.3em,1fr)}.gx-grid button{padding:.65em}.gx-grid button strong{margin-top:3px}}
+@media(max-width:799px){.gx-head>span,.gx-head em{display:none}.gx-head{gap:7px}.gx-time{padding:0 4px}}

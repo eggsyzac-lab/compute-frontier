@@ -107,3 +107,7 @@
   .app .idle-training {padding:10px 0 3px;gap:6px}
   .app .idle-training svg {height:25px;width:25px}
 }
+.app .ad-works{color:#ffcd80;border-color:#e7b16b6b}
+.app .ad-works.review{background:#ffbf69;color:#241e1c}
+.app .ad-alert{position:absolute;z-index:5;bottom:calc(var(--bottom) + var(--gap));left:calc(var(--margin) + var(--button) + 10px);min-height:36px;padding:6px 12px;color:#ffcb84;font-weight:700;pointer-events:auto;font-size:12px}
+@media(max-width:800px){.ad-works:not(.review) span{display:none}.app .ad-works{min-width:var(--button)}}

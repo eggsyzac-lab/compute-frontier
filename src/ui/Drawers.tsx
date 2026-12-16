@@ -231,9 +231,9 @@ function Gateway({page,title,caption,initial}:{page:GlobalPage;title:string;capt
 
 function Build(){
   return <Tabs items={[
-    ['Compute',<><Gateway page="fleet" title="Global data centers" caption="B300 to Feynman · Bulk orders · Cloud"/><Shop kinds={['rig','h100','b200','switch']}/></>],
+    ['Compute',<><Gateway page="works" title="Construction" caption="Design rooms · Construction manager"/><Gateway page="fleet"  title="Global data centers" caption="B300 to Feynman · Bulk orders · Cloud"/><Shop kinds={['rig','h100','b200','switch']}/></>],
     ['Cooling',<Shop kinds={['crac','chiller']}/>],
-    ['Power',<Shop kinds={['transformer','solar','backup']}/>],
+    ['Power',<><Gateway page="infra" title="Dispatch power" caption="Storage · Renewable contracts · Utilities" initial="power"/><Shop kinds={['transformer','solar','backup']}/></>],
     ['Installed',<Inventory/>],
   ]}/>
 }
@@ -364,6 +364,8 @@ const bySpecialty:Record<Specialization,string>={
   Video:'Short films and motion',
   Audio:'Sound and music',
   Multimodal:'Combined text and media',
+  Science:'Scientific discovery and simulation',
+  Robotics:'Planning and machine perception',
   Agents:'Multi-step work and tools',
 }
 function NewRun(){

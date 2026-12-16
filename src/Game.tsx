@@ -1,3 +1,5 @@
+import {upgradeSave} from './campaign'
+import SoundControls from './sound/SoundControls'
 import type { Destination,GlobalPage } from './ui/Global'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { App as NativeApp } from '@capacitor/app'
@@ -141,7 +143,8 @@ export default function Game({initial,slot,exit}:{initial:Save;slot:Slot;exit:(p
   const [graphics,updateGraphics]=useState(readGraphics)
   const level=siteLevel(state)
   const founder=state.founder
-  const frozen=view==='settings'||!!screen||!!portal
+  const livePanel=portal&&['works','discovery','infra','campaign','economy'].includes(portal.page)
+  const frozen=view==='settings'||!!screen||!!(portal&&!livePanel)
   const [leaving,setLeaving]=useState(false)
   const [saveError,setSaveError]=useState(false)
   const timer=useRef<number>(0)
@@ -219,7 +222,7 @@ export default function Game({initial,slot,exit}:{initial:Save;slot:Slot;exit:(p
       notice('Storage full. Your current game has been kept.');return
     }
     if(before!==snapshot.current)return
-    next={...next,speed:0}
+    next={...next,state:upgradeSave(next.state),speed:0}
     if(!await saveGame(next,slot)){notice('Import failed. Check free storage.');return}
     void checkpoint(next,slot,'start')
     lastWeek.current=Math.floor((next.state.day-1)/7)
@@ -246,7 +249,7 @@ export default function Game({initial,slot,exit}:{initial:Save;slot:Slot;exit:(p
     const mounted=mountFacility(el.current!,area.current!,frame,(type,id)=>selectRef.current(type,id))
     game.current=mounted
     return ()=>{game.current=null;mounted.destroy()}
-  },[graphics.quality,graphics.fps,graphics.battery,graphics.forceCanvas])
+  },[graphics.quality,graphics.fps,graphics.battery,graphics.forceCanvas,graphics.scale,graphics.noShadows,graphics.noParticles])
   useEffect(()=>{
     const key=(e:KeyboardEvent)=>{if(e.key==='Escape')back.current()}
     const persist=()=>{
@@ -292,10 +295,17 @@ export default function Game({initial,slot,exit}:{initial:Save;slot:Slot;exit:(p
     return ()=>window.clearTimeout(id)
   },[save])
   useClock(snapshot,setSave,frozen||leaving?0:speed)
+  useEffect(()=>sound.observe(state,metrics,portal?.page??screen??view??floor),[state,metrics,portal?.page,screen,view,floor])
   const old=useRef(state)
   useEffect(()=>{
     const last=old.current
-    if(state.lastLaunch&&(last.lastLaunch?.day!==state.lastLaunch.day||last.lastLaunch.id!==state.lastLaunch.id||last.lastLaunch.access!==state.lastLaunch.access)){
+    if(!last.discovery?.crisis&&state.discovery?.crisis){
+      sound.alert();go('discovery','events')
+    }else if(!last.works?.crisis&&state.works?.crisis){
+      sound.alert();go('works','manager')
+    }else if(last.campaign?.result==='active'&&state.campaign?.result!=='active'){
+      sound.milestone();go('campaign')
+    }else if(state.lastLaunch&&(last.lastLaunch?.day!==state.lastLaunch.day||last.lastLaunch.id!==state.lastLaunch.id||last.lastLaunch.access!==state.lastLaunch.access)){
       visit('launch');sound.milestone()
     }else if(!last.won&&state.won){
       notice('Arena champion! New subscribers are joining.');sound.milestone()
@@ -321,7 +331,7 @@ export default function Game({initial,slot,exit}:{initial:Save;slot:Slot;exit:(p
         <div><h1>{founder.name}</h1><small style={{color:founder.color}}>{state.business.removed?'Founder':'CEO'} · {founder.ceo}</small></div>
       </button>
       <div className="status flex grow items-center">
-        <Metric icon={Wallet} label="Cash" value={founder.difficulty==='sandbox'?'Unlimited':money(state.cash)} color={state.cash<0?'#ff7783':'#4fefb5'} action={()=>toggle('finance')}/>
+        <Metric icon={Wallet} label="Cash" value={state.campaign?.unlimited?'Unlimited':money(state.cash)} color={state.cash<0?'#ff7783':'#4fefb5'} action={()=>toggle('finance')}/>
         <Metric icon={TrendingUp} label="MRR" value={money(metrics.mrr)} color="#b193ff" action={()=>toggle('finance')}/>
         <Metric icon={Zap} label="Power" value={metrics.power.toFixed(metrics.power<0.01&&metrics.power>0?3:2)+' MW'} color={metrics.power>metrics.powerCap?'#ff7783':'#ffbe50'} action={()=>toggle('site')}/>
         <Metric icon={Snowflake} label="Cooling" value={metrics.temp.toFixed(1)+'°C'} color={risk?'#ff7783':'#61d8ff'} action={()=>toggle('site')}/>
@@ -341,6 +351,7 @@ export default function Game({initial,slot,exit}:{initial:Save;slot:Slot;exit:(p
         <Warehouse/>{floor==='marketing'?'Marketing':floor==='hq'?'Headquarters':siteNames[level]}<i className={risk?'warn':''}/>
       </button>
       {(level>=4||floor==='marketing')&&!placing&&<button className="switch-floor surface" onClick={()=>{setLayer('normal');setFloor(v=>v!=='facility'?'facility':'hq')}}><Layers/>{floor!=='facility'?'Lab':'HQ'}</button>}
+      {!placing&&<button aria-label="Construction" className={'switch-floor surface ad-works'+(state.works?.proposal||state.works?.crisis?' review':'')} onClick={()=>go('works',state.works?.proposal||state.works?.crisis?'manager':'hall')}><HardHat/><span>{state.works?.crisis?'Alert':state.works?.proposal?'Review':'Construction'}</span></button>}
       <div className="layers surface flex items-center">
         {layers.map(([type,label,Icon])=><button key={type} aria-pressed={layer===type}
           aria-label={label+' overlay'} onClick={()=>{if(type!=='normal')setFloor('facility');setLayer(layer===type?'normal':type)}}><Icon/><span>{label}</span></button>)}
@@ -369,6 +380,10 @@ export default function Game({initial,slot,exit}:{initial:Save;slot:Slot;exit:(p
       <Box/>Choose a bay for {catalog[placing].name}<X/>
     </button>}
     {(message||saveError)&&<div className="notice" role="status">{saveError?'Storage unavailable · Copy your save in Settings':message}</div>}
+    {!view&&!placing&&layer==='normal'&&state.campaign&&state.campaign.importedUntil>state.day&&
+     <button className="ad-alert surface" onClick={()=>go('campaign')}>{state.campaign.importedUntil-state.day}d protected · {metrics.uptime<99?'Capacity warning':'Transfer report'} ›</button>}
+    {state.discovery?.crisis&&!view&&!placing?<button className="ad-alert surface" onClick={()=>go('discovery','events')}>Review incident</button>:
+      state.campaign?.mode==='challenge'&&!view&&!placing&&layer==='normal'&&<button className="ad-alert surface" onClick={()=>go('campaign')}>Challenge · {state.campaign.streak}d</button>}
     {speed===0&&!view&&!placing&&<button className="paused surface" onClick={()=>setSave(p=>({...p,speed:1}))}>{state.day===1?<><Play/> Start clock · 1×</>:<><Pause/> Paused</>}</button>}
     {state.poach&&!view&&!placing&&<button className="offer surface" onClick={()=>open('team')}>
       Rival offer · {state.poach.deadline-state.day}d left <ChevronRight/>
@@ -389,9 +404,9 @@ export default function Game({initial,slot,exit}:{initial:Save;slot:Slot;exit:(p
         {view==='company'?<Company state={state} visit={visit} office={showMarketingOffice} design={style=>{change(s=>Object.assign(s.founder,style));open(null);if(floor==='facility'&&level>=4)setFloor('hq')}} settings={()=>open('settings')} menu={()=>leave('home')}/>:view==='settings'?<div className="settings-content">
           <button className="setting-button mint flex items-center justify-between" onClick={()=>leave('home')} disabled={leaving}>Save & return to menu <SaveIcon size={18}/></button>
           <button className="setting-button flex items-center justify-between" onClick={()=>setSave(p=>({...p,audio:!p.audio}))}>
-            Room audio & effects <b className="mint">{audio?'On':'Off'}</b>
+            Sound & music <b className="mint">{audio?'On':'Off'}</b>
           </button>
-          <Performance value={graphics} onChange={updateGraphics}/>
+          <SoundControls/><Performance value={graphics} onChange={updateGraphics}/>
           <article>
             <h3><CircleHelp/>Playing Compute Frontier</h3>
             <p>Buy a rig in Build. Name your model in Models, train it, test it in the Playground, then plan a launch. Hire scientists and expand GPU capacity to train larger models. Reach #1 in Arena Elo to win a subscriber surge.</p>
@@ -428,7 +443,7 @@ export default function Game({initial,slot,exit}:{initial:Save;slot:Slot;exit:(p
     </div>
     {portal&&<div className="full-app">
       <Suspense fallback={<div className="loading">OPENING GLOBAL OPERATIONS</div>}>
-        <Global dest={portal} go={go} s={state} m={metrics} update={updateGlobal}
+        <Global key={portal.page+'-'+(portal.initial??'')} speed={speed} setSpeed={v=>setSave(p=>({...p,speed:v}))} dest={portal} go={go} s={state} m={metrics} update={updateGlobal}
           close={()=>setPortal(null)} train={()=>{setPortal(null);open('models')}}/>
       </Suspense>
       {(message||saveError)&&<div role="status" className="notice gx-notice">{saveError?'Storage unavailable · Export a backup in Settings':message}</div>}

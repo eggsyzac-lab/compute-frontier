@@ -9,6 +9,8 @@ export function Performance({value,onChange}:{value:Graphics;onChange:(v:Graphic
   const toggles=[
     ['battery',BatteryMedium,'Battery saver','Cap at 30 FPS and reduce effects.'],
     ['forceCanvas',ShieldCheck,'Compatibility mode','Use Canvas if the 3D view freezes.'],
+    ['noParticles',Activity,'Reduce particles','Disable rack exhaust and district particles.'],
+    ['noShadows',ShieldCheck,'Disable district shadows','Simplify the construction view.'],
     ['monitor',Activity,'Performance monitor','Show FPS on the facility floor.'],
   ] as const
   return <article className="cf-performance">
@@ -19,8 +21,11 @@ export function Performance({value,onChange}:{value:Graphics;onChange:(v:Graphic
     <fieldset><legend>Frame limit</legend>
       {([30,60] as const).map(fps=><button key={fps} aria-pressed={draft.fps===fps} onClick={()=>choose({fps})}>{fps} FPS</button>)}
     </fieldset>
+    <fieldset><legend>Render resolution</legend>
+      {([.65,.8,1] as const).map(scale=><button key={scale} aria-pressed={(draft.scale??1)===scale} onClick={()=>choose({scale})}>{Math.round(scale*100)}%</button>)}
+    </fieldset>
     {toggles.map(([k,Icon,title,hint])=>
-      <button key={k} className="gp-toggle" onClick={()=>choose({[k]:!draft[k]})} role="switch" aria-checked={draft[k]} aria-label={title}>
+      <button key={k} className="gp-toggle" onClick={()=>choose({[k]:!draft[k]})} role="switch" aria-checked={!!draft[k]} aria-label={title}>
         <Icon size={17}/><span>{title}<small>{hint}</small></span><i/>
       </button>)}
     <div>
