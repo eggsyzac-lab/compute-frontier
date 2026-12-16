@@ -42,9 +42,13 @@ jobs:
           sudo chmod g+rw /dev/kvm
           emulator -accel-check
           echo no | avdmanager create avd -n frontier -k 'system-images;android-34;default;x86_64' -d pixel_4
+          # Fit this temporary device on a hosted runner, using the target phone's density.
+          config="$HOME/.android/avd/frontier.avd/config.ini"
+          sed -i -E '/^(disk.dataPartition.size|hw.lcd.width|hw.lcd.height|hw.lcd.density|hw.sdCard|sdcard.size)[[:space:]]*=/d' "$config"
+          printf '%s\n' 'disk.dataPartition.size=3072M' 'hw.sdCard=no' 'hw.lcd.width=392' 'hw.lcd.height=844' 'hw.lcd.density=160' >> "$config"
           adb start-server
           emulator -avd frontier -port 5554 -no-window -noaudio -no-snapshot -no-boot-anim \
-            -accel on -memory 2048 -cores 2 -gpu swiftshader -feature -Vulkan \
+            -accel on -partition-size 3072 -memory 2048 -cores 2 -gpu swiftshader -feature -Vulkan \
             -camera-back none -camera-front none -no-metrics > checks/boot.log 2>&1 &
           emulator_pid=$!
           trap 'tail -40 checks/boot.log; timeout 5 adb emu kill || true' EXIT
