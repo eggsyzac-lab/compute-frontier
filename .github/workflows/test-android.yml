@@ -51,7 +51,7 @@ jobs:
             -accel on -partition-size 3072 -memory 2048 -cores 2 -gpu swiftshader -feature -Vulkan \
             -camera-back none -camera-front none -no-metrics > checks/boot.log 2>&1 &
           emulator_pid=$!
-          trap 'tail -40 checks/boot.log; timeout 5 adb emu kill || true' EXIT
+          trap 'tail -14 checks/boot.log; timeout 5 adb emu kill || true' EXIT
           for _ in {1..90}; do
             kill -0 "$emulator_pid"
             if timeout 4 adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; then break; fi
@@ -70,13 +70,26 @@ jobs:
           app=com.computefrontier.tycoon.studio
           adb logcat -c
           adb shell am start -W -n "$app/.MainActivity"
-          sleep 12
+          # The activity starts before a new Android WebView has painted its first page.
+          for _ in {1..24}; do
+            sleep 3
+            adb exec-out screencap -p > checks/title.png
+            if test "$(wc -c <checks/title.png)" -gt 100000; then break; fi
+          done
+          sleep 3
           adb exec-out screencap -p > checks/title.png
+          adb shell uiautomator dump /sdcard/title.xml || true
+          adb pull /sdcard/title.xml checks/title.xml || true
+          grep -oE '(text|content-desc)="[^"]+"' checks/title.xml | cut -c1-100 || true
           adb shell input tap 708 348
-          sleep 4
+          for _ in {1..4}; do
+            sleep 3
+            adb shell uiautomator dump /sdcard/transfer.xml || true
+            adb pull /sdcard/transfer.xml checks/transfer.xml || true
+            if grep -Eq 'Import a save|Import company|Save code' checks/transfer.xml; then break; fi
+          done
           adb exec-out screencap -p > checks/transfer.png
-          adb shell uiautomator dump /sdcard/transfer.xml || true
-          adb pull /sdcard/transfer.xml checks/transfer.xml || true
+          grep -oE '(text|content-desc|class)="[^"]+"' checks/transfer.xml | cut -c1-100 || true
           adb logcat -d -b crash > checks/crash.log
           adb logcat -d -s AndroidRuntime:E chromium:E ActivityManager:E > checks/errors.log
           adb shell pidof "$app"
@@ -85,9 +98,11 @@ jobs:
           test "$(wc -c <checks/title.png)" -gt 100000
           test "$(wc -c <checks/transfer.png)" -gt 25000
           if cmp -s checks/title.png checks/transfer.png; then exit 1; fi
-          if test -s checks/transfer.xml; then
-            grep -oE 'text="[^"]+"' checks/transfer.xml | cut -c1-100 || true
-            grep -q 'Import a save\|Import company\|Save code' checks/transfer.xml
+          if ! grep -Eq 'Import a save|Import company|Save code' checks/transfer.xml; then
+            # Some WebView builds expose only the host view to UI Automator.
+            # The imported screen covers the artwork with an opaque form.
+            grep -q 'android.webkit.WebView' checks/transfer.xml
+            test "$(wc -c <checks/transfer.png)" -lt "$(( $(wc -c <checks/title.png) / 2 ))"
           fi
           if grep -Eq 'FATAL EXCEPTION|Renderer process .* crash detected|Fatal signal' checks/*.log; then
             echo 'Android reported a crash during startup'
