@@ -133,6 +133,10 @@ jobs:
             files=(Compute-Frontier.apk Compute-Frontier.aab)
           fi
           if gh release view "$TAG" >/dev/null 2>&1; then
+            if [[ ! -f Compute-Frontier.apk ]] && gh release view "$TAG" --json assets --jq '.assets[].name' | grep -E '^Compute-Frontier.*[.]apk$'; then
+              echo 'An owner-signed release is already attached. The debug APK remains in Actions.'
+              exit 0
+            fi
             gh release upload "$TAG" "${files[@]}" --clobber
           else
             gh release create "$TAG" "${files[@]}" --verify-tag \

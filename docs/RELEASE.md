@@ -52,3 +52,18 @@ ZIP entry sizes are not installed storage. Android stores the APK, optimized cod
 - Crew and vehicle animations visualize activity. The economic system models staff as both specialists and department cohorts. There is no per-person travel or city traffic simulation. Incidents use authored families of choices with varying severity and circumstances. Not every milestone completely rebuilds the original room.
 - The browser needs a connection to fetch assets. Android bundles them. Optional provider chat is outside offline tests. Local saves require a manual file backup before removal. A prior version cannot load a company converted to schema 5.
 - GitHub Actions always produces a separate debug build. The owner must configure signing secrets for future automatic signed release builds. The current owner-signed release was built with an external private keystore. Store that separately.
+
+## API 34 offline follow-up
+
+[Workflow run 49864703854](https://github.com/eggsyzac-lab/compute-frontier/actions/runs/49864703854) passed on an 844×392 API 34 x86_64 emulator with SwiftShader, 2 GB RAM, airplane mode on, Wi-Fi off and cellular data off. It installed the debug build from run 49862932282, opened Import, entered a company and founder name, founded the company, opened the district, verified camera controls and checked Continue after force-stop and cold relaunch. The app PID persisted until the intentional stop. This test used the first Advanced debug build. [49864703925](https://github.com/eggsyzac-lab/compute-frontier/actions/runs/49864703925) subsequently passed the full balance and simulation revision in CI.
+
+| Debug emulator observation | Result |
+| --- | ---: |
+| Cold activity start, Android am start -W | 2,369 ms |
+| Cold activity start after force-stop | 1,770 ms |
+| Installed package directory, du -k | 76,668 KiB |
+| App process PSS at title | 93,128 KiB |
+| App process PSS at Import | 88,402 KiB |
+| App process PSS in district | 99,239 KiB |
+
+These samples exclude separate renderer processes, user storage and external caches. Activity launch time does not measure time to interactive. Neither emulator memory nor startup time is a hardware FPS result.
