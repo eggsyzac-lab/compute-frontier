@@ -1,3 +1,4 @@
+import {dailyCommissions} from '../commissions'
 import {dailyCampaign} from '../campaign'
 import {dailyWorks} from '../works'
 import {dailyDiscovery,discoveryEffects} from '../discovery'
@@ -466,6 +467,7 @@ function advanceDay(s: GameState) {
     dailyWorks(s,m)
     dailyEconomy(s,m)
     dailyDiscovery(s,m)
+    dailyCommissions(s,m)
     dailyCampaign(s,m)
   }
   // Limit net acquisition across all three plans, including instant launch

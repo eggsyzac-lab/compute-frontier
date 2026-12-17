@@ -1,51 +1,47 @@
-// Custom beveled lettering. The same vectors render from phone to tablet.
-const glyphs:Record<string,string>={
-  C:'M10 0H46L55 9V23H36V16H19V48H36V41H55V55L46 64H10L0 54V10Z',
-  O:'M10 0H46L56 10V54L46 64H10L0 54V10ZM19 16V48H37V16Z',
-  M:'M0 64V0H23L34 26L45 0H68V64H50V26L40 50H28L18 26V64Z',
-  P:'M0 0H46L55 9V37L45 47H19V64H0ZM19 15V31H36V15Z',
-  U:'M0 0H19V48H37V0H56V54L46 64H10L0 54Z',
-  T:'M0 0H56V16H37V64H18V16H0Z',
-  E:'M0 0H51V15H19V24H46V39H19V49H51V64H0Z',
-  F:'M0 0H50V16H19V26H45V42H19V64H0Z',
-  R:'M0 0H47L56 9V34L48 42L59 64H38L28 44H19V64H0ZM19 15V29H37V15Z',
-  N:'M0 0H20L39 32V0H57V64H37L18 32V64H0Z',
-  I:'M0 0H20V64H0Z',
+// The roof and two faces form a CF monogram in the same projection as the district.
+// Explicit face colours let us use the stamp against either light or dark surfaces.
+export function Emblem({size = 36}: {size?: number | string}) {
+  return <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
+    <path fill="#ffae68" d="M2 16 32 1l30 15-10 5-20-10-20 10zM16 23l16-8 16 8-16 8z"/>
+    <path fill="#ff8742" d="M2 20l28 14v9L11 33v10l19 10v10L2 49Z"/>
+    <path fill="#ff6624" d="M34 34l28-14v9l-19 10v5l15-8v9l-15 8v6l-9 4Z"/>
+  </svg>
 }
-function Word({word,y,fill,base}:{word:string;y:number;fill:string;base:string}) {
+
+// Compact, upright industrial lettering with cut corners and open counters.
+// Both lines are laid out optically so the right edges of E and R line up.
+const glyphs:Record<string,[number,string]>={
+  C:[49,'M10 0H39Q49 0 49 10V23H35V13H14V51H35V41H49V54Q49 64 39 64H10Q0 64 0 54V10Q0 0 10 0Z'],
+  O:[51,'M10 0H41Q51 0 51 10V54Q51 64 41 64H10Q0 64 0 54V10Q0 0 10 0ZM14 13V51H37V13Z'],
+  M:[63,'M0 64V0H19L31.5 31L44 0H63V64H49V21L36.5 51H26.5L14 21V64Z'],
+  P:[50,'M0 0H40Q50 0 50 10V32Q50 42 40 42H14V64H0ZM14 13V29H36V13Z'],
+  U:[51,'M0 0H14V51H37V0H51V54Q51 64 41 64H10Q0 64 0 54Z'],
+  T:[49,'M0 0H49V13H32V64H17V13H0Z'],
+  E:[45,'M0 0H45V13H14V25H39V38H14V51H45V64H0Z'],
+  F:[43,'M0 0H43V13H14V26H38V39H14V64H0Z'],
+  R:[51,'M0 0H39Q49 0 49 10V31Q49 40 40 40L51 64H35L25 41H14V64H0ZM14 13V28H35V13Z'],
+  N:[53,'M0 0H16L39 39V0H53V64H37L14 25V64H0Z'],
+  I:[14,'M0 0H14V64H0Z'],
+}
+function Word({word,y}:{word:string;y:number}) {
   let x=0
   const paths=[...word].map((letter,i)=>{
     const tx=x
-    x+=({M:68,E:51,F:50,R:59,N:57,I:20} as Record<string,number>)[letter]??56
-    x+=5
-    return <path key={i} d={glyphs[letter]} transform={'translate('+tx+' 0)'} fillRule="evenodd"/>
+    const [width,path]=glyphs[letter]
+    x+=width+7
+    return <path key={i} d={path} transform={'translate('+tx+' 0)'} fillRule="evenodd"/>
   })
-  return <g transform={'translate(0 '+y+') scale('+(435/(x-5))+' 1)'}>
-    <g stroke="#070e28" strokeWidth="9" strokeLinejoin="round" transform="translate(0 6)">{paths}</g>
-    <g stroke="#080f23" strokeWidth="9" strokeLinejoin="round">{paths}</g>
-    <g fill={base} transform="translate(0 6)">{paths}</g>
-    <g fill={'url(#'+fill+')'} stroke={fill==='ice'?'#faffff':'#a2ffed'} strokeWidth="1.3">{paths}</g>
-  </g>
+  return <g transform={'translate(0 '+y+') scale('+(425/(x-7))+' 1)'}>{paths}</g>
 }
 export function Title(){
   return <h1 className="cf-title" aria-label="Compute Frontier: AI Lab Tycoon · Advanced Edition">
-    <svg viewBox="0 0 477 195" aria-hidden="true">
-      <defs>
-        <linearGradient id="ice" x2="0" y2="1">
-          <stop stopColor="#ffffff"/><stop offset=".5" stopColor="#f1f5ff"/><stop offset=".52" stopColor="#d6e2ff"/><stop offset="1" stopColor="#c0d3fb"/>
-        </linearGradient>
-        <linearGradient id="jade" x2="0" y2="1">
-          <stop stopColor="#abffed"/><stop offset=".5" stopColor="#56f7d9"/><stop offset=".52" stopColor="#32edce"/><stop offset="1" stopColor="#1ed7c5"/>
-        </linearGradient>
-      </defs>
-      <g transform="translate(35 7) skewX(-11)">
-        <Word word="COMPUTE" y={0} fill="ice" base="#667cb0"/>
-        <Word word="FRONTIER" y={75} fill="jade" base="#087886"/>
-      </g>
-      <g transform="translate(225 185) skewX(-10)" fill="#ffd694">
-        <path d="M-214 -12h68v3h-68zM-185 -6h39v3h-39zM146 -12h68v3h-68zM146 -6h39v3h-39z"/>
-        <text textAnchor="middle" x="4" style={{fontFamily:'Space, sans-serif',fontSize:'21px',letterSpacing:'3.9px',fontWeight:700}}>ADVANCED EDITION</text>
-      </g>
-    </svg>
+    <span className="cf-signature">
+      <Emblem size="100%"/>
+      <svg viewBox="0 0 425 139" aria-hidden="true" fill="currentColor">
+        <Word word="COMPUTE" y={0}/>
+        <Word word="FRONTIER" y={75}/>
+      </svg>
+    </span>
+    <span className="cf-edition" aria-hidden="true">Advanced Edition</span>
   </h1>
 }

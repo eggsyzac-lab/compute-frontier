@@ -297,8 +297,9 @@ export function analyze(s: GameState, e: Estate) {
     }),
   )
   let peak = inlet
-  for (const a of rooms) {
+  for (const [index, a] of rooms.entries()) {
     const b = cells[a.at]
+    b.hallNumber = index+1
     b.temperature = a.peak
     b.power = pct(a.mw / Math.max(0.001, cap))
     b.network = Math.max(...a.cells.map((c) => c.network ?? 0))

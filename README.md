@@ -1,4 +1,4 @@
-# Compute Frontier · Advanced Edition 4.0
+# Compute Frontier · Advanced Edition 4.1
 
 **Made by DETECH × Codex GPT 6.3 Astra**
 
@@ -8,7 +8,19 @@
 
 Run an AI company from its first GPU to a worldwide network. Design four-view server halls, fund research, bid on jobs and compete with twelve offline rival labs. The Android game is free and works offline. The browser game needs a connection to load. The optional Playground service is separate and may have provider fees. No subscription, ads, sign-in or connected AI service is required to play.
 
+## What's new in 4.1
+
+Your company now opens on its waterfront campus. Pan, zoom or turn the campus, tap the office to run your company and tap a hall to open the floor. Select an empty lot for a construction quote. Select the city to travel between sites. Choose **Lab** for the original equipment bays and **Campus** to return outdoors. Mobile and laptop share the same controls.
+
+**Commissions** introduces three clients with their own projects. Help the ferry crew keep a passenger manifest available, index the observatory archive or support live radio broadcasts. These clients return with new assignments, and their work leaves landmarks around your campus. Check the setup cost before accepting. Details are in [the commission guide](src/commissions/README.md).
+
+On a keyboard, **L** switches between Lab and Campus, **B** opens Construction, **C** opens Commissions, **G** opens Global, **M** opens Models, **Space** toggles the clock and **1**, **2** and **5** set speed. **Esc** goes back. Scroll over the campus to zoom.
+
 ## Install and transfer on a phone
+
+**Already playing Advanced 4.0?** Keep the game installed, export a backup through Settings and open the signed [4.1 APK](https://compute-frontier.eggsyzac85545.chatgpt.site/#android) on that device. Choose Update, then Continue. A test build with the .debug suffix uses a separate app identity. Use a file backup if moving from a test build or another device.
+
+**Moving from Classic?**
 
 1. Keep Classic installed. In Classic, pause and choose **Settings → Export backup file**. Save the file to a private folder. No keyboard paste is necessary.
 2. Open [the game website](https://compute-frontier.eggsyzac85545.chatgpt.site/) and choose **Android APK**. In Downloads, open the signed APK. Allow this source to install apps only if you trust it. The Android 14 target supports Android 8 and newer with a compatible current Android System WebView. Revoke install permission afterward if you granted it temporarily.
@@ -20,8 +32,8 @@ Run an AI company from its first GPU to a worldwide network. Design four-view se
 
 Choose **New game → Career**. Name your company and CEO. Choose a logo, brand color, founding location and budget. Hard starts in a garage with $15,000. Founder challenge starts in a bedroom with $2,500. Normal starts in a rented office with $100,000. Easy starts with $500,000.
 
-- Open **Build → Compute** and install the $1,200 starter rig. In **Models**, name a 7B model, choose a dataset and start training. Press 1× to start time. Launch the finished model commercially. Check uptime before increasing subscription prices.
-- Tap **Construction** on the lab floor. Inspect the striped service rows, rotate, tap a bay or drag from the build handle. Zoom and pan to check lines. Tap **View campus** to add a building. The original lab inventory stays on the original floor.
+- Select **Install rig** on the shift panel to buy the $1,200 lab rig, or start a commission and follow its brief. In **Models**, name a 7B model, choose a dataset and start training. Press 1× to start time. Launch the finished model commercially. Check uptime before increasing subscription prices.
+- Open **Construction** from the bottom bar. Inspect the striped service rows, rotate, tap a bay or drag from the build handle. Zoom and pan to check lines. Tap **View campus** to add a building. The original lab inventory stays on the original floor.
 - New managers can spend up to 8% of opening cash in a 30-day cycle with 40% in reserve. These are adjustable defaults. They can expand and maintain existing sites. Only the player can approve land purchases, open campuses and borrow. Monthly bills continue independently.
 - Open **Global** for Career, Dispatch, World markets, Discovery, bulk data centers, chip fabrication, enterprise deals, products, the boardroom and AGI. The Career field guide works offline.
 - **Sandbox** offers custom money, market and rival settings. **Challenge** has six timed scenarios. **Endless** has no deadline. One day at 1× takes four seconds. Pause before switching away if you want to reopen at zero speed.
@@ -57,7 +69,7 @@ chmod +x gradlew
 
 The APK appears in `android/app/build/outputs/apk/debug/app-debug.apk`. For a release, set **CF_KEYSTORE** to the absolute file path of the owner key and **CF_PASSWORD** in the local environment. Run `./gradlew assembleRelease bundleRelease` in android. The outputs are `app/build/outputs/apk/release/app-release.apk` and `app/build/outputs/bundle/release/app-release.aab`. Verify them with the Android SDK's apksigner and JDK jarsigner. Do not distribute an unsigned build.
 
-Run `npm run dev` for local development. With Python Playwright and Chromium installed, run `python3 scripts/touch.py 844 390` after a build. Append an APK path to serve its bundled files in an isolated browser test. Set CF_GL=1 for SwiftShader WebGL. In Actions, **Test Android installation** accepts a build run ID or signed release tag.
+Run `npm run dev` for local development. With Python Playwright and Chromium installed, run `python3 scripts/touch.py 844 390` after a build. Append an APK path to serve its bundled files in an isolated browser test. Set CF_GL=1 for SwiftShader WebGL. Set CF_CAMPUS=1 to play through a commission and test the new shortcuts. In Actions, **Test Android installation** accepts a build run ID or signed release tag. To check upgrades enter v4.1.0 as build_run and v4.0.0 as previous_tag.
 
 ## Project guide
 

@@ -4,10 +4,10 @@ import type { DistrictProps } from './types'
 // A region is a visual motif, not the real zoning, climate or precise
 // geography of the city. Climate and grid economics live in the simulation.
 const regions = {
-  coast: { sky: '#bedfea', peak: '#8da6b7', land: ['#72a36d', '#76a373', '#709d6e'], shade: '#376a59' },
-  tropics: { sky: '#a8e7e2', peak: '#64978d', land: ['#6fba79', '#86b977', '#79b47d'], shade: '#26755b' },
+  coast: { sky: '#bedfea', peak: '#8da6b7', land: ['#849562', '#849262', '#859768'], shade: '#364e40' },
+  tropics: { sky: '#a8e7e2', peak: '#64978d', land: ['#6aa170', '#6ba271', '#7a9f73'], shade: '#26755b' },
   snow: { sky: '#d2e0f1', peak: '#9fbbce', land: ['#b4ccd5', '#c2d3d7', '#bed5db'], shade: '#719196' },
-  plateau: { sky: '#ddd7c5', peak: '#8f9e87', land: ['#90a35e', '#9aaa6f', '#859b62'], shade: '#4d7852' },
+  plateau: { sky: '#ddd7c5', peak: '#8f9e87', land: ['#899758', '#909d67', '#88935b'], shade: '#4d7852' },
   desert: { sky: '#f3d5ac', peak: '#b98d73', land: ['#c99965', '#d6a876', '#cfa16c'], shade: '#8a654c' },
 }
 export type Region = keyof typeof regions

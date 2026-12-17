@@ -1,3 +1,4 @@
+import {radioDemand} from '../commissions/terms'
 import {worksEffects} from '../works'
 import {discoveryEffects} from '../discovery'
 import {infraEffects} from '../infra'
@@ -177,6 +178,7 @@ export function stats(s: GameState): Stats {
   const stage = s.frontier?.stage ?? 0
   const clients = contracts.filter((c) => live.id && s.contracts.includes(c.id))
   const demand = Math.ceil(
+    radioDemand(s) +
     clients.reduce((sum, c) => sum + c.demand, 0) +
       s.users.free * 0.041 +
       s.users.pro * 0.18 +
@@ -311,7 +313,7 @@ export function stats(s: GameState): Stats {
     reservedCompute,
     throttle: round(100 * (1 - efficiency), 1),
     inferenceCompute,
-    fleetPower: round(fleet.mw+district.mw, 2),
+    fleetPower: round(fleet.mw+district.mw, 6),
     fleetSites: fleet.sites,
     fleetRacks: fleet.racks+district.racks,
     appUsers: products.users,

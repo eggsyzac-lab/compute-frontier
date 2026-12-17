@@ -14,7 +14,7 @@ apk=ZipFile(sys.argv[3]) if len(sys.argv)>3 else None
 with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path=os.getenv('CHROMIUM','/usr/bin/chromium'),headless=True,
       args=['--no-sandbox']+(['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader'] if os.getenv('CF_GL') else ['--disable-webgl','--disable-gpu']))
-    p=b.new_page(viewport={'width':w,'height':h},is_mobile=True,has_touch=True)
+    p=b.new_page(viewport={'width':w,'height':h},is_mobile=not bool(os.getenv('CF_DESKTOP')),has_touch=True)
     failures=[]
     p.set_default_timeout(7000)
     p.on('pageerror',lambda e:failures.append(str(e)))
@@ -95,8 +95,61 @@ with sync_playwright() as pw:
     p.get_by_placeholder('Your CEO name').fill('Mira')
     tap('Next');shot('location');tap('Found company')
     p.get_by_role('button',name='Construction',exact=True).wait_for()
-    shot('garage',800)
+    shot('home',800)
     assert slot()['state']['day']==1
+    if os.getenv('CF_CAMPUS'):
+        def inspect_layout():
+            for selector in ['.yard-head','.yard-foot nav','.yard-flow','.yard-scene']:
+                assert p.locator(selector).evaluate('e=>e.scrollWidth<=e.clientWidth+1'),selector
+        inspect_layout()
+        assert p.locator('.world canvas').count()==0
+        tap('Rotate view right')
+        tap('Zoom in')
+        p.keyboard.press('c')
+        shot('inbox',580)
+        p.locator('.cm-cta').tap()
+        assert slot()['state']['commissions']['order']['client']==0
+        p.locator('.cm-cta').tap()
+        p.locator('.wk-go').filter(has_text='Confirm').wait_for()
+        shot('quote')
+        p.locator('.wk-go').filter(has_text='Confirm').first.tap()
+        tap('Close Global')
+        p.get_by_label('View 2 of 4').wait_for()
+        tap('Fit site')
+        shot('linked')
+        p.keyboard.press('5')
+        p.wait_for_function("document.querySelector('.yard-request.ready')",timeout=12500)
+        tap('Pause')
+        settled=slot()
+        assert settled['state']['commissions']['order']['status']=='paid'
+        assert settled['state']['hardware']==[]
+        p.reload()
+        tap('Continue')
+        tap('Commissions')
+        shot('receipt')
+        tap('File report')
+        tap('Close commissions')
+        assert slot()['state']['cash']==settled['state']['cash']
+        p.keyboard.press('l')
+        p.locator('.world canvas').wait_for()
+        shot('lab',1250)
+        tap('Build')
+        shot('hardware')
+        tap('Close drawer')
+        tap('Campus')
+        p.locator('.yard-scene canvas').wait_for()
+        p.keyboard.press('m')
+        shot('model-drawer')
+        p.keyboard.press('Escape')
+        p.keyboard.press('g')
+        shot('regional')
+        tap('Close Global')
+        tap('Hide shift panel');tap('Show shift panel')
+        inspect_layout()
+        assert not failures,failures
+        print('Commission accepted and paid, prior camera restored, report reloaded and filed, lab and hotkeys passed.',flush=True)
+        b.close()
+        sys.exit(0)
     tap('Construction')
     p.get_by_label('Rotate view right').wait_for()
     shot('room',850)

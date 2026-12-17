@@ -15,7 +15,7 @@ copy('frontier.xml', res + '/drawable')
 copy('ic_launcher.xml', res + '/mipmap-anydpi-v26')
 copyFileSync('native/ic_launcher.xml', res + '/mipmap-anydpi-v26/ic_launcher_round.xml')
 writeFileSync(res + '/values/ic_launcher_background.xml',
-  '<resources><color name="ic_launcher_background">#08101e</color></resources>\n')
+  '<resources><color name="ic_launcher_background">#10181d</color></resources>\n')
 
 // API 26+ uses adaptive vector icons. Exclude all stock Capacitor artwork.
 for (const pattern of ['drawable*/splash.png', 'mipmap-*/ic_launcher*.png',
@@ -43,11 +43,17 @@ writeFileSync(wrapper, properties
   .trimEnd() + '\ndistributionSha256Sum=03ec176d388f2aa99defcadc3ac6adf8dd2bce5145a129659537c0874dea5ad1\n')
 
 // Use a separate package so a copy of v3.0 signed on another runner can stay
-// installed while the player transfers progress to v4.0.
+// installed while the player transfers progress to Advanced.
+const {version} = JSON.parse(readFileSync('package.json', 'utf8'))
+if (!/^\d{1,5}\.\d{1,2}\.\d{1,2}$/.test(version)) {
+  throw new Error('Android releases require major.minor.patch with minor and patch below 100')
+}
+const [major, minor, patch] = version.split('.').map(Number)
+const code = major * 10000 + minor * 100 + patch
 const appBuild = 'android/app/build.gradle'
 writeFileSync(appBuild, readFileSync(appBuild, 'utf8')
-  .replace(/versionCode \d+/, 'versionCode 40000')
-  .replace(/versionName "[^"]+"/, 'versionName "4.0.0"'))
+  .replace(/versionCode \d+/, `versionCode ${code}`)
+  .replace(/versionName "[^"]+"/, `versionName "${version}"`))
 
 // One stable owner-controlled signing identity for production upgrades. CI
 // still produces a separate side-by-side development app without these keys.

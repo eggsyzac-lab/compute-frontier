@@ -234,7 +234,7 @@ export function foundCompany(config: Founder): GameState {
   }
   refresh(s)
   news(s, 'A starter grant lowers the cost of your first 7B training run.')
-  news(s, founder.ceo + ' founded ' + founder.name + '. Install a consumer rig in Build to begin.', 'good')
+  news(s, founder.ceo + ' founded ' + founder.name + '. Check Commissions for your first client or install a rig.', 'good')
   return s
 }
 

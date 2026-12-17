@@ -5,7 +5,7 @@
 | Original | 1 | Legacy single save |
 | 2.0 and 2.1 | 2 and 3 | Four Classic slots |
 | 3.0 | 4 | Four Classic slots and checkpoints |
-| Advanced 4.0 | 5 | Four independent Advanced slots and checkpoints |
+| Advanced 4.0 and 4.1 | 5 | Four independent Advanced slots and checkpoints |
 
 The release Android application ID is **com.computefrontier.tycoon.advanced**. Classic uses **com.computefrontier.tycoon.empire**. Android isolates their storage. Use a private exported file to transfer. The debug ID ends with **.debug**. The signing certificate and package name must both match for in-place upgrades.
 
@@ -18,6 +18,10 @@ The release Android application ID is **com.computefrontier.tycoon.advanced**. C
 7. Use **Load game → Backups** to select an earlier company. Do not uninstall Classic until the copy has been verified. No cloud account restores cleared browser storage or an uninstalled app. A backup contains private game content. Never post it to a public repository.
 
 Migration is one-way. Classic cannot read a v5 company. Keep separate copies if playing both editions.
+
+## In-place Advanced 4.1 update
+
+The package, release certificate, web origin, slot names and schema remain unchanged. Install over the signed 4.0 APK without uninstalling. The clock, construction policy and cash reserve carry over. The optional commissions record is created on the first signed client order. A commissioned order is saved together with its progress and receipt, so reopening a settled order cannot issue a second payment. The new home view changes presentation only and does not buy a facility. Camera position is held only for the current session. Keep separate exported files when comparing versions. The 4.0 rules cannot settle a 4.1 commission correctly.
 
 ## Public site check
 

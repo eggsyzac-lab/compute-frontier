@@ -1,5 +1,7 @@
 # Compute Frontier · Advanced Edition 4.0.0
 
+For the current release see the [4.1 campus update](CAMPUS.md).
+
 This release keeps the Classic laboratory, social networks, hiring, commercial releases, marketing office, enterprise contracts, silicon and product design. Open Construction for the new four-view district and Global for dispatch, discovery, markets and career reporting.
 
 ## What changed

@@ -1,0 +1,1050 @@
+/* One continuous control console around the active, interactive world. */
+.app.plant {
+  --ink: #10181d;
+  --hi: #ff9250;
+  --soft: #a3b5bc;
+  --edge: #354248;
+  --mint: #70e0bd;
+  --line: var(--edge);
+  --head: clamp(54px, 7.7vh, 78px);
+  --bar: clamp(56px, 8.2vh, 84px);
+  --wire: clamp(32px, 4.8vh, 46px);
+  --bottom: calc(var(--bar) + var(--wire));
+  --rail: clamp(266px, 23.5vw, 370px);
+  --sheet: clamp(358px, 34vw, 494px);
+  --right: var(--rail);
+  --pad: clamp(12px, 1.28vw, 24px);
+  color: #f1f3ed;
+  background: radial-gradient(ellipse at 42% 45%, #273940 0%, #111d22 57%, #0d151b 100%);
+}
+.app.plant[data-wide='true'] {
+  --right: 0px;
+}
+.app.plant.in-panel {
+  --right: var(--sheet);
+}
+.yard-head,
+.yard-geometry,
+.yard-label,
+.yard-foot nav,
+.yard-wire,
+.yard-climate,
+.yard-request span,
+.yard-speed,
+.yard-links button,
+.yard-task button,
+.yard-urgent,
+.lab-ops,
+.lab-layers,
+.lab-zoom,
+.lab-placing {
+  display: flex;
+  align-items: center;
+}
+.yard-head,
+.yard-foot,
+.yard-desk {
+  position: absolute;
+  z-index: 3;
+  font-size: clamp(13px, 1.08vw, 17px);
+  font-variant-numeric: tabular-nums;
+}
+.yard-head,
+.yard-foot {
+  inset: 0 0 auto;
+  background: #10181d;
+}
+.yard-head {
+  height: var(--head);
+  background: linear-gradient(#202c31, #121b20);
+  border-bottom: 1px solid #3e484e;
+  box-shadow: 0 3px 10px #09121440;
+  white-space: nowrap;
+  gap: 1.15vw;
+  padding: 0 1.1vw;
+}
+.yard-head button,
+.yard-wire button,
+.yard-foot nav button,
+.yard-label button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  gap: 0.6em;
+}
+.yard-head .yard-company {
+  min-width: 0;
+  width: 18%;
+  text-align: left;
+  justify-content: start;
+  gap: 10px;
+}
+.yard-company > div {
+  min-width: 0;
+}
+.yard-company > svg {
+  margin-left: auto;
+  width: 16px;
+  color: var(--soft);
+  flex: none;
+}
+.yard-company b,
+.yard-head small,
+.yard-date b,
+.yard-links span,
+.yard-wire span,
+.yard-request span,
+.yard-task h2,
+.yard-label button:first-child {
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.yard-head b {
+  font:
+    700 1.18em/1.15 Space,
+    sans-serif;
+  letter-spacing: -0.015em;
+  color: #fffdf5;
+}
+.yard-head small,
+.yard-desk small,
+.yard-label button:first-child,
+.yard-request span,
+.yard-wire b {
+  font-size: 0.74em;
+  font-weight: 750;
+  line-height: 1.25;
+  text-transform: uppercase;
+  letter-spacing: 0.095em;
+  color: var(--soft);
+}
+.yard-company small {
+  margin-top: 4px;
+}
+.yard-meters {
+  display: flex;
+  justify-content: space-around;
+  align-items: stretch;
+  flex: 1;
+  height: 74%;
+  border-inline: 1px solid #3d474b;
+}
+.yard-meters button,
+.yard-date {
+  text-align: left;
+}
+.yard-head .yard-meters svg {
+  width: 1.37em;
+  color: var(--mint);
+}
+.yard-head .yard-meters button:nth-child(3) svg {
+  color: #dae9e6;
+}
+.yard-head .yard-meters button:nth-child(4) svg {
+  color: #ffb276;
+}
+.yard-head .yard-meters button:nth-child(5) svg {
+  color: #76cee7;
+}
+.yard-head .yard-meters button[data-alarm='true'] b {
+  color: #ff8969;
+}
+.yard-meters small,
+.yard-date small {
+  margin-bottom: 3px;
+}
+.yard-date b {
+  font-size: 1em;
+}
+.yard-date small {
+  color: #ffb57c;
+}
+.yard-speed {
+  height: 64%;
+  background: #091014;
+  gap: 2px;
+  border-radius: 5px;
+  padding: 2px;
+  border: 1px solid #364248;
+}
+.yard-speed button {
+  min-width: clamp(34px, 2.95vw, 54px);
+  font-size: 1em;
+  font-weight: 740;
+  border-radius: 3px;
+  color: #bccacf;
+}
+.yard-speed [aria-pressed='true'],
+.yard-foot nav [data-key='works'],
+.yard-primary,
+.plant .lab-ops .lab-shop {
+  background: linear-gradient(#ffac69, #ff8440);
+  color: #231509;
+  box-shadow:
+    inset 0 1px #ffd396,
+    inset 0 -2px #d96529;
+}
+.yard-head .yard-settings,
+.yard-head .yard-quiet {
+  width: 2.1em;
+  color: #c6d4d6;
+}
+.yard-head .yard-settings svg,
+.yard-head .yard-quiet svg {
+  width: 1.38em;
+}
+.yard-scene,
+.lab-window {
+  position: absolute;
+  inset: var(--head) var(--right) var(--bottom) 0;
+  isolation: isolate;
+  overflow: hidden;
+}
+.yard-location,
+.yard-climate,
+.lab-ops,
+.lab-zoom,
+.lab-layers,
+.lab-placing,
+.lab-key,
+.plant .dt-stage .dt-rotate,
+.plant .dt-stage .dt-camera {
+  color: #f2f5ef;
+  background: #101a20ef;
+  border: 1px solid #b6cacd55;
+  box-shadow: 0 3px 9px #10181d33;
+  border-radius: 6px;
+  font-weight: 650;
+}
+.yard-location,
+.yard-climate,
+.lab-key {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  right: 10px;
+  top: 10px;
+  padding: 0 0.86em;
+  height: 42px;
+  font-size: clamp(12px, 1vw, 16px);
+}
+.yard-location svg:first-child,
+.yard-climate svg {
+  color: #ffaf76;
+  flex: none;
+}
+.yard-location select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.yard-location:focus-within {
+  outline: 2px solid var(--hi);
+}
+.yard-climate {
+  top: auto;
+  bottom: 10px;
+  height: 38px;
+}
+.yard-climate span {
+  height: 16px;
+  width: 1px;
+  background: #667784;
+}
+.yard-climate svg:last-child {
+  color: #97daca;
+}
+.plant .dt-stage .dt-rotate span,
+.plant .dt-stage [aria-pressed='true'] {
+  color: var(--hi);
+}
+.plant .dt-stage .dt-camera button,
+.plant .dt-stage .dt-rotate button {
+  border-radius: 4px;
+}
+.yard-desk {
+  inset: var(--head) 0 var(--bottom) auto;
+  width: var(--right);
+  background: linear-gradient(130deg, #1a272d, #10191e 63%);
+  border-left: 1px solid #425156;
+  display: flex;
+  flex-direction: column;
+  box-shadow: -6px 0 20px #0002;
+}
+.yard-label {
+  flex: none;
+  justify-content: space-between;
+  height: clamp(39px, 5.4vh, 55px);
+  padding-left: var(--pad);
+  border-bottom: 1px solid var(--edge);
+  background: #131d22;
+}
+.yard-label button:first-child {
+  display: flex;
+  color: #daebe9;
+  font-size: 0.83em;
+}
+.yard-label button svg {
+  width: 1.44em;
+  color: var(--hi);
+}
+.yard-label button span {
+  color: #60777d;
+}
+.yard-label button:last-child {
+  width: 44px;
+  color: var(--soft);
+}
+.yard-label button:last-child svg {
+  color: inherit;
+  width: 18px;
+}
+.yard-flow {
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #506166 transparent;
+  min-height: 0;
+  overscroll-behavior: contain;
+}
+.yard-request,
+.yard-task {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: var(--pad);
+  border-bottom: 1px solid var(--edge);
+}
+.yard-request {
+  position: relative;
+  background: linear-gradient(110deg, #254047, #1a2f35);
+  overflow: hidden;
+}
+.yard-request:after {
+  content: '';
+  width: 24%;
+  height: 65%;
+  position: absolute;
+  right: -4%;
+  bottom: 0;
+  background: repeating-linear-gradient(120deg, transparent 0 7px, #91d7ce14 7px 11px);
+  transform: skewX(-24deg);
+  pointer-events: none;
+}
+.yard-request span {
+  display: flex;
+  color: #85e1cb;
+  gap: 7px;
+  align-items: center;
+  font-size: 0.8em;
+}
+.yard-request span svg {
+  width: 1.36em;
+  height: 1.36em;
+  flex: none;
+}
+.yard-request span svg:last-child {
+  margin-left: auto;
+  color: #afd3d1;
+}
+.yard-request b,
+.yard-task h2 {
+  display: block;
+  font:
+    700 1.5em/1.07 Space,
+    sans-serif;
+  letter-spacing: -0.034em;
+  margin: 10px 0 4px;
+  overflow-wrap: anywhere;
+}
+.yard-request p,
+.yard-task p {
+  font-size: 0.94em;
+  color: #bdd0d5;
+  line-height: 1.48;
+}
+.yard-request progress {
+  accent-color: var(--mint);
+  width: 100%;
+  height: 6px;
+}
+.yard-urgent {
+  background: #5c331f;
+  padding: 9px var(--pad);
+  font-weight: 650;
+  gap: 9px;
+  color: #ffc68e;
+  text-align: left;
+  width: 100%;
+  border-bottom: 1px solid #794a33;
+}
+.yard-urgent svg {
+  width: 18px;
+  flex: none;
+}
+.yard-request.ready {
+  background: #244d3c;
+}
+.yard-task {
+  position: relative;
+  isolation: isolate;
+  background: linear-gradient(#212f35, #1c282e);
+}
+.yard-task small {
+  display: block;
+  color: #ffaf77;
+  font-size: 0.8em;
+}
+.yard-task h2 {
+  margin: 8px 0;
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+.yard-task:has(.yard-parts) h2,
+.yard-task:has(.yard-parts) p {
+  max-width: 63%;
+  white-space: normal;
+  text-wrap: balance;
+}
+.yard-parts {
+  position: absolute;
+  z-index: -1;
+  right: 2%;
+  top: 13%;
+  width: 38%;
+}
+.yard-task .loss-chart {
+  height: clamp(38px, 7vh, 85px);
+  width: 100%;
+}
+.yard-task button {
+  margin-top: 1.05em;
+  width: 100%;
+  border-radius: 5px;
+  min-height: clamp(40px, 5.65vh, 52px);
+  justify-content: center;
+  gap: 7px;
+  font-weight: 750;
+  font-size: 1.04em;
+}
+.yard-task button svg {
+  width: 1.23em;
+}
+.yard-split {
+  margin-top: 1em;
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  font-size: 0.87em;
+  color: #c4d1d6;
+  font-weight: 590;
+}
+.yard-split b {
+  color: #ffaf77;
+}
+.yard-split span:nth-child(2) b {
+  color: var(--mint);
+}
+.yard-split input {
+  margin: 12px 0 6px;
+  width: 100%;
+  appearance: none;
+  border-radius: 4px;
+  height: 6px;
+  accent-color: white;
+  cursor: ew-resize;
+}
+.yard-split input::-webkit-slider-thumb {
+  appearance: none;
+  background: white;
+  border: 2px solid #2b3d46;
+  height: 19px;
+  width: 19px;
+  border-radius: 50%;
+}
+.yard-links button {
+  width: 100%;
+  gap: 0.7em;
+  padding: 0 var(--pad);
+  min-height: clamp(42px, 6.3vh, 68px);
+  border-bottom: 1px solid #2f4147;
+  text-align: left;
+  font-weight: 620;
+}
+.yard-links span {
+  flex: 1;
+}
+.yard-links svg {
+  width: 1.26em;
+  color: #afc0c5;
+}
+.yard-links b {
+  font-size: 0.91em;
+  font-weight: 660;
+  color: var(--mint);
+  text-transform: capitalize;
+}
+.yard-foot {
+  top: auto;
+  bottom: 0;
+  height: var(--bottom);
+  box-shadow: 0 -4px 14px #0b10162b;
+  border-top: 1px solid #506168;
+}
+.yard-foot nav {
+  height: var(--bar);
+  padding: 7px 0.8vw;
+  background: linear-gradient(#223037, #152025);
+  gap: 4px;
+}
+.yard-foot nav button {
+  flex: 1;
+  gap: 0.54em;
+  border-radius: 5px;
+  font-weight: 620;
+  position: relative;
+  color: #d1dcdf;
+  line-height: 1.1;
+}
+.yard-foot nav button svg {
+  width: 1.46em;
+  height: 1.46em;
+}
+.yard-foot nav [aria-pressed='true'] {
+  background: #38454a;
+  color: white;
+}
+.yard-foot nav [data-key='works'] {
+  color: #28180b;
+  flex: 1.42;
+}
+.yard-foot nav [data-key='expand'] {
+  flex: 0 0 var(--button);
+  color: #a0b3b8;
+}
+.yard-foot nav [data-key='global'] {
+  background: #264940;
+  color: #9af2d6;
+}
+.yard-foot nav i {
+  position: absolute;
+  top: 3px;
+  right: 6px;
+  border-radius: 50%;
+  width: 7px;
+  height: 7px;
+  background: #ff8249;
+  box-shadow: 0 0 0 2px #202d32;
+}
+.yard-wire {
+  background: #0c1418;
+  height: calc(var(--wire) - 1px);
+  border-top: 1px solid #2a383e;
+  padding: 0 1.1vw;
+  gap: 1.2vw;
+  font-size: 0.89em;
+  color: #b6c8cd;
+}
+.yard-wire svg {
+  width: 1.3em;
+  flex: none;
+}
+.yard-wire button {
+  white-space: nowrap;
+}
+.yard-wire button:not(:first-child) {
+  padding-left: 1.2vw;
+  border-left: 1px solid #2d383f;
+  color: #dfe4e2;
+  font-weight: 620;
+}
+.yard-wire button.yard-bulletin {
+  min-width: 0;
+  flex: 1;
+  justify-content: start;
+}
+.yard-wire b,
+.yard-wire .yard-bulletin svg {
+  color: var(--hi);
+  font-size: 0.94em;
+}
+.yard-wire .yard-bulletin b {
+  padding-right: 7px;
+}
+.yard-wire .yard-play svg {
+  color: var(--mint);
+  height: 1.2em;
+}
+.plant .panel.surface {
+  z-index: 5;
+  inset: var(--head) 0 var(--bottom) auto;
+  background: #10181d;
+  border-radius: 0;
+  border: none;
+  border-left: 1px solid var(--edge);
+  box-shadow: -6px 0 20px #0003;
+}
+.plant .panel-title {
+  background: #1b292f;
+  border-bottom-color: var(--edge);
+}
+.plant .panel-title .square {
+  background: #2c383d;
+  border-radius: 5px;
+}
+.plant .notice:not(.gx-notice) {
+  left: calc((100% - var(--right)) / 2);
+  max-width: calc(96% - var(--right));
+  background: #17262dfc;
+  border-radius: 6px;
+  border-color: #546268;
+}
+.plant .lab-window {
+  overflow: visible;
+  pointer-events: none;
+}
+.plant .lab-window .frame {
+  inset: 12% 7% 7%;
+  position: absolute;
+}
+.lab-ops,
+.lab-zoom,
+.lab-layers,
+.lab-placing,
+.lab-key {
+  position: absolute;
+  pointer-events: auto;
+  overflow: hidden;
+  gap: 1px;
+}
+.lab-ops,
+.lab-layers {
+  top: 8px;
+  left: 8px;
+}
+.lab-layers {
+  left: auto;
+  right: 8px;
+}
+.lab-zoom {
+  left: 8px;
+  bottom: 8px;
+}
+.lab-window button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--button);
+  min-width: var(--button);
+  padding: 0 8px;
+  gap: 6px;
+  font-size: 13px;
+  white-space: nowrap;
+  font-weight: 680;
+}
+.lab-window button svg {
+  width: 18px;
+}
+.lab-window button[aria-pressed='true'] {
+  background: #334243;
+  color: #ffae6d;
+}
+.lab-placing,
+.lab-key {
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 8px;
+  right: auto;
+  top: auto;
+}
+.lab-key {
+  left: auto;
+  right: 8px;
+  transform: none;
+}
+.plant .lab-window .cf-fps {
+  bottom: 58px;
+  left: 8px;
+}
+.plant .wk {
+  --wk-edge: #364a51;
+  --wk-panel: #19252b;
+  --wk-dark: #10181d;
+  --wk-ice: #a8d6e3;
+  --wk-note: #abbfc7;
+  --wk-bright: #ff9b56;
+}
+@media (hover: hover) {
+  .yard-head button:hover,
+  .yard-desk button:hover,
+  .yard-foot button:hover,
+  .lab-window button:hover {
+    filter: brightness(1.15);
+    background-color: #344850;
+  }
+  .yard-foot nav button:hover span,
+  .yard-wire button:hover span {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .yard-location:hover {
+    outline: 1px solid #ff9a53;
+  }
+}
+@media (max-width: 1120px), (max-height: 560px) {
+  .app.plant {
+    --head: 50px;
+    --rail: clamp(212px, 26.8vw, 282px);
+    --pad: 12px;
+    --bar: 56px;
+    --wire: 29px;
+    --sheet: clamp(304px, 39vw, 360px);
+  }
+  .yard-head,
+  .yard-desk,
+  .yard-foot {
+    font-size: 12px;
+  }
+  .yard-foot nav {
+    padding: 4px 6px;
+    gap: 3px;
+  }
+  .yard-foot nav button {
+    flex-direction: column;
+    font-size: 11px;
+    gap: 4px;
+  }
+  .yard-foot nav button svg {
+    width: 18px;
+    height: 18px;
+  }
+  .yard-head {
+    gap: 0.85vw;
+  }
+  .yard-head .yard-company {
+    gap: 6px;
+  }
+  .yard-company canvas {
+    max-width: 27px;
+    max-height: 27px;
+  }
+  .yard-company > svg,
+  .yard-head .yard-quiet {
+    display: none;
+  }
+  .yard-meters {
+    border: none;
+  }
+  .yard-head .yard-meters svg {
+    display: none;
+  }
+  .yard-meters small,
+  .yard-date small {
+    margin-bottom: 2px;
+  }
+  .yard-speed {
+    height: 39px;
+  }
+  .yard-speed button {
+    min-width: 31px;
+  }
+  .yard-location,
+  .yard-climate {
+    right: 6px;
+    top: 6px;
+    height: 36px;
+  }
+  .yard-climate {
+    top: auto;
+    bottom: 6px;
+    height: 33px;
+  }
+  .yard-task h2,
+  .yard-request b {
+    font-size: 1.42em;
+  }
+  .yard-label {
+    height: 35px;
+  }
+  .yard-label button:first-child {
+    font-size: 0.86em;
+  }
+  .yard-request b {
+    margin-top: 5px;
+  }
+  .yard-task button {
+    margin-top: 0.65em;
+    min-height: 37px;
+  }
+  .yard-parts {
+    width: 36%;
+    right: 1.4%;
+  }
+  .yard-split {
+    margin-top: 0.65em;
+  }
+  .yard-links button {
+    min-height: 40px;
+  }
+  .yard-urgent {
+    min-height: 36px;
+    padding: 6px 10px;
+  }
+}
+@media (max-height: 500px) {
+  .app.plant {
+    --head: 46px;
+    --pad: 10px;
+    --bar: 52px;
+    --wire: 27px;
+  }
+  .yard-label {
+    height: 32px;
+  }
+  .yard-task p {
+    display: none;
+  }
+  .yard-task h2 {
+    margin: 5px 0 7px;
+  }
+  .yard-parts {
+    width: 30%;
+    top: 3%;
+  }
+  .yard-task:has(.yard-parts) h2 {
+    max-width: 77%;
+  }
+  .yard-task button {
+    font-size: 12px;
+    margin-top: 0.5em;
+  }
+  .yard-request,
+  .yard-task {
+    padding-block: 9px;
+  }
+  .yard-request b {
+    font-size: 1.33em;
+  }
+  .yard-request p {
+    line-height: 1.25;
+  }
+  .yard-foot nav button {
+    font-size: 10.5px;
+    gap: 3px;
+  }
+  .yard-label button:last-child {
+    width: 34px;
+  }
+  .plant .lab-window .frame {
+    inset: 10% 3% 3%;
+  }
+  .lab-window button {
+    font-size: 11px;
+    min-width: 34px;
+    height: 35px;
+    padding: 0 6px;
+  }
+  .yard-head .yard-meters button {
+    min-width: 54px;
+  }
+}
+@media (max-width: 755px) {
+  .yard-meters button:nth-child(5),
+  .yard-head .yard-settings svg + span,
+  .yard-wire button:nth-child(3) {
+    display: none;
+  }
+  .yard-head .yard-company {
+    width: 19%;
+    max-width: 19vw;
+  }
+  .yard-head,
+  .yard-foot {
+    font-size: 11px;
+  }
+  .yard-foot nav button {
+    font-size: 10px;
+  }
+  .yard-foot nav [data-key='expand'] {
+    flex: 0 0 31px;
+  }
+  .yard-speed button {
+    min-width: 29px;
+  }
+  .yard-company canvas {
+    max-width: 24px;
+    max-height: 24px;
+  }
+  .yard-speed {
+    height: 37px;
+  }
+  .yard-date b {
+    font-size: 0.94em;
+  }
+  .yard-meters button:nth-child(2) {
+    display: none;
+  }
+  .app.plant {
+    --rail: 200px;
+    --sheet: clamp(283px, 45vw, 320px);
+  }
+  .yard-wire {
+    font-size: 10px;
+  }
+  .lab-layers {
+    top: auto;
+    bottom: 8px;
+  }
+  .lab-key {
+    top: 53px;
+    bottom: auto;
+    height: 25px;
+    font-size: 10px;
+  }
+}
+@media (max-height: 350px) {
+  .app.plant {
+    --bar: 46px;
+    --head: 42px;
+    --wire: 24px;
+    --pad: 8px;
+  }
+  .yard-label {
+    height: 28px;
+  }
+  .yard-task,
+  .yard-request {
+    padding-block: 7px;
+  }
+  .yard-request p {
+    display: none;
+  }
+  .yard-task button {
+    margin-top: 6px;
+    min-height: 34px;
+  }
+  .yard-urgent {
+    min-height: 32px;
+  }
+  .yard-parts {
+    width: 27%;
+  }
+  .yard-task h2,
+  .yard-request b {
+    font-size: 1.22em;
+  }
+  .yard-task small,
+  .yard-request span {
+    font-size: 9px;
+  }
+  .yard-links button {
+    min-height: 35px;
+  }
+}
+@media (orientation: portrait) {
+  .app.plant {
+    --right: 0px;
+    --bar: 93px;
+    --head: 86px;
+    --wire: 30px;
+    --rail: 190px;
+    --tray: 165px;
+    --sheet: 100%;
+  }
+  .plant.in-panel,
+  .plant[data-wide='true'] {
+    --tray: 0px;
+  }
+  .yard-head {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    padding: 0 10px;
+    gap: 0;
+  }
+  .yard-head .yard-company {
+    width: 33%;
+    max-width: 33%;
+    height: 45px;
+  }
+  .yard-head .yard-settings {
+    height: 40px;
+  }
+  .yard-head .yard-speed {
+    height: 35px;
+  }
+  .yard-head .yard-meters {
+    order: 9;
+    height: 36px;
+    flex-basis: 100%;
+    border-top: 1px solid var(--edge);
+  }
+  .yard-head .yard-meters button {
+    display: flex;
+  }
+  .yard-foot nav {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+  }
+  .yard-wire button:nth-child(2) {
+    display: none;
+  }
+  .plant .yard-desk {
+    inset: auto 0 var(--bottom);
+    height: var(--tray);
+    width: 100%;
+  }
+  .yard-scene,
+  .lab-window {
+    bottom: calc(var(--bottom) + var(--tray));
+  }
+  .yard-flow {
+    display: grid;
+    grid-template-columns: 1fr 1.35fr;
+    align-items: stretch;
+  }
+  .yard-flow .yard-links,
+  .yard-urgent {
+    grid-column: 1/-1;
+  }
+  .yard-request,
+  .yard-task {
+    padding: 8px;
+  }
+  .yard-task p {
+    display: none;
+  }
+  .yard-parts {
+    width: 26%;
+  }
+  .yard-task h2,
+  .yard-request b {
+    font-size: 15px;
+  }
+  .yard-label {
+    height: 32px;
+  }
+  .plant .panel.surface {
+    bottom: 0;
+    top: var(--head);
+  }
+  .plant .notice:not(.gx-notice) {
+    left: 50%;
+    max-width: 88%;
+  }
+}
+.yard-job-hint {
+  display: block;
+  color: #a5f4df;
+  font-size: 0.88em;
+  font-weight: 660;
+  margin: 0.35em 0 0;
+}
+.yard-request progress {
+  display: block;
+  margin-top: 8px;
+}

@@ -1,11 +1,11 @@
 import type { GlobalPage } from './Global'
 import { createContext, useContext, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import {
-  AlertTriangle, BatteryCharging, Bolt, BrainCircuit, BriefcaseBusiness,
+  AlertTriangle, BrainCircuit, BriefcaseBusiness, ChevronsUpDown, HardHat,
   ChartNoAxesCombined, Check, ChevronRight, CircleAlert, CircleCheck, Cpu,
-  Fan, FlaskConical, Gauge, GraduationCap, Handshake, Heart, MapPin, Megaphone, MemoryStick,
-  Microchip, Network, Newspaper, PackagePlus, RefreshCw, Server, ShieldCheck, Snowflake,
-  Sun, Rocket, Pencil, TrendingUp, Trophy, UsersRound, Wrench, Zap, type LucideIcon,
+  FlaskConical, Gauge, GraduationCap, Handshake, Heart, MapPin, Megaphone, MemoryStick,
+  Newspaper, PackagePlus, RefreshCw, Server, ShieldCheck,
+  Rocket, Pencil, TrendingUp, Trophy, UsersRound, Wrench, Zap, type LucideIcon,
 } from 'lucide-react'
 import {
   buildCost, catalog, contracts, counterCost, leaderboard, memoryNeed, planPrices, workloads, specialties, bayLimit, buildingStarter, rescueOffer, reason, repairCost,
@@ -13,6 +13,8 @@ import {
   type Action, type GameState, type HardwareKind, type Mix, type Launch, type Model, type Specialization, type ModelConfig, type Research,
   type Role, type Staff, type Stats, type Tier,
 } from '../sim'
+import { drawPerson } from '../game/people'
+import { drawEquipment } from '../game/equipment'
 import { dateLabel, LossChart, money } from './shared'
 import { audienceNotes } from '../playground/LaunchShow'
 import './drawers.css'
@@ -127,11 +129,36 @@ function Command({ action, children, confirm, variant = 'primary', after }: {
   </div>
 }
 
-const equipment: Record<HardwareKind,[LucideIcon,Tone]> = {
-  rig:[Server,'mint'], h100:[Cpu,'mint'], b200:[Microchip,'purple'], switch:[Network,'purple'],
-  crac:[Fan,'sky'], chiller:[Snowflake,'sky'], transformer:[Bolt,'gold'], solar:[Sun,'gold'], backup:[BatteryCharging,'gold'],
+// Reuse the exact cabinet and uniform art from the lab. Only repaint the
+// thumbnail when the machine or staff member changes, never on each game day.
+function Machine({kind}:{kind:HardwareKind}) {
+  const ref=useRef<HTMLCanvasElement>(null)
+  useLayoutEffect(()=>{
+    const brush=ref.current?.getContext('2d')
+    if(!brush)return
+    brush.setTransform(1,0,0,1,0,0)
+    brush.clearRect(0,0,176,176)
+    const tall=kind==='rig'||kind==='h100'||kind==='b200'||kind==='switch'
+    brush.translate(88,tall?133:kind==='solar'||kind==='backup'?113:124)
+    if(!tall)brush.scale(1.12,1.12)
+    drawEquipment(brush,kind,'idle')
+  },[kind])
+  return <span className="cf-machine" aria-hidden="true"><canvas ref={ref} width={176} height={176}/></span>
 }
-function Shop({ kinds }: {kinds:HardwareKind[]}) {
+function StaffPhoto({person,size}:{person:Staff;size:number}){
+  const ref=useRef<HTMLCanvasElement>(null)
+  const {id,role}=person
+  useLayoutEffect(()=>{
+    const brush=ref.current?.getContext('2d')
+    if(!brush)return
+    brush.setTransform(1,0,0,1,0,0)
+    brush.clearRect(0,0,120,120)
+    brush.setTransform(3.5,0,0,3.5,58,207)
+    drawPerson(brush,role,id%6,0,false)
+  },[role,id])
+  return <canvas aria-hidden="true" ref={ref} width={120} height={120} style={{width:size,height:size,flexShrink:0}}/>
+}
+function Shop({ kinds, links }: {kinds:HardwareKind[]; links?:ReactNode}) {
   const { state, metrics, dispatch, place, open } = useLab()
   return <>
     <Metrics items={[
@@ -141,38 +168,44 @@ function Shop({ kinds }: {kinds:HardwareKind[]}) {
     ]}/>
     {kinds.includes('rig')&&metrics.compute>0&&!state.models.length&&!state.training&&
       <button className="primary" onClick={()=>open('models')}><BrainCircuit size={17}/>Train your first model</button>}
-    {kinds.map(kind=>{
+    {kinds.map((kind,i)=>{
       const starter=kind==='rig'&&buildingStarter(state)
       const item = starter?{...catalog[kind],power:.003}:catalog[kind]
-      const [icon,tone] = equipment[kind]
       const action:Action = {type:'build',kind}
       const error = reason(state,action)
       const projected = error ? null : stats({
         ...state,
         hardware: [...state.hardware,{id:state.nextId,slot:0,kind,starter,health:100,fault:null}],
       })
-      return <section key={kind} className="cf-card">
-        <div className="cf-pair">
-          <div className="cf-row"><Mark icon={icon} tone={tone}/><h4>{item.name}</h4></div>
-          <b className="cf-strong">{money(buildCost(state,kind))}</b>
-        </div>
-        <p>{starter?'First GPU · Founder grant · 48 GB':item.description}</p>
-        <div className="cf-row flex-wrap">
-          {item.compute>0 && <Tag>{item.compute} CU</Tag>}
-          {item.cooling>0 && <Tag tone="sky">{mw(item.cooling)} cooling</Tag>}
-          {item.capacity>0 && <Tag tone="gold">+{mw(item.capacity)}</Tag>}
-          {item.power>0 && <Tag tone="gold"><Zap size={12}/>{mw(item.power)}</Tag>}
-        </div>
-        {projected && projected.temp > 47 && projected.temp > metrics.temp &&
-          <p className="cf-alert">Projected {projected.temp.toFixed(1)} °C. Add cooling first to avoid throttling{projected.temp>68?' and GPU damage':''}.</p>}
-        {projected && projected.power > projected.powerCap && projected.power > metrics.power &&
-          <p className="cf-alert">This would exceed power capacity by {mw(projected.power-projected.powerCap)}.</p>}
-        <div className="cf-actions">
-          <button className="primary" disabled={!!error} onClick={()=>dispatch(action)}><PackagePlus size={16}/>Install</button>
-          <button disabled={!!error} onClick={()=>place(kind)}><MapPin size={15}/>Place</button>
-        </div>
-        {error && <p>{error}</p>}
-      </section>
+      return <div key={kind} className="cf-stack">
+        <section className="cf-card cf-product">
+          <div className="cf-equipment">
+            <Machine kind={kind}/>
+            <div>
+              <div className="cf-pair"><h4>{item.name}</h4>
+                <b className="cf-price">{money(buildCost(state,kind))}</b>
+              </div>
+              <p>{starter?'Founder grant · 48 GB':item.description}</p>
+              <div className="cf-row flex-wrap">
+                {item.compute>0 && <Tag>{item.compute} CU</Tag>}
+                {item.cooling>0 && <Tag tone="sky">{mw(item.cooling)} cooling</Tag>}
+                {item.capacity>0 && <Tag tone="gold">+{mw(item.capacity)}</Tag>}
+                {item.power>0 && <Tag tone="gold"><Zap size={12}/>{mw(item.power)}</Tag>}
+              </div>
+            </div>
+          </div>
+          {projected && projected.temp > 47 && projected.temp > metrics.temp &&
+            <p className="cf-alert">Projected {projected.temp.toFixed(1)} °C. Add cooling first to avoid throttling{projected.temp>68?' and GPU damage':''}.</p>}
+          {projected && projected.power > projected.powerCap && projected.power > metrics.power &&
+            <p className="cf-alert">This would exceed power capacity by {mw(projected.power-projected.powerCap)}.</p>}
+          <div className="cf-actions">
+            <button className="primary" disabled={!!error} onClick={()=>dispatch(action)}><PackagePlus size={16}/>Install</button>
+            <button disabled={!!error} onClick={()=>place(kind)}><MapPin size={15}/>Place</button>
+          </div>
+          {error && <p>{error}</p>}
+        </section>
+        {i===0&&links}
+      </div>
     })}
   </>
 }
@@ -181,11 +214,11 @@ function Inventory(){
   return <>
     <Metrics items={[['Power use',mw(metrics.power)],['Capacity',mw(metrics.powerCap)],['PUE',metrics.pue.toFixed(2)]]}/>
     <p>Inspect a bay to check its condition, repair equipment or sell it.</p>
-    {!state.hardware.length&&<p>Install your first GPU in Compute to get started.</p>}
+    {!state.hardware.length&&<p>{metrics.fleetRacks?'This lab has no equipment. Manage remote racks and compute hall layouts in Construction.':'Install a lab GPU in Compute to get started.'}</p>}
+    {metrics.fleetRacks>0&&<Gateway page="works" title="Construction" caption="Manage campus halls and remote racks"/>}
     {state.hardware.slice().sort((a,b)=>a.health-b.health || a.slot-b.slot).map(h=>{
-      const [icon,tone]=equipment[h.kind]
       return <button className="cf-list" key={h.id} onClick={()=>open('asset',h.id)}>
-        <span className="cf-row"><Mark icon={icon} tone={tone}/>
+        <span className="cf-row"><Machine kind={h.kind}/>
           <span>{catalog[h.kind].name}<small>Bay {h.slot+1} · {h.fault || 'Online'}</small></span>
         </span>
         <span className="cf-row"><Tag tone={h.fault?'coral':h.health<80?'gold':'mint'}>{pct(h.health)}</Tag><ChevronRight size={16}/></span>
@@ -198,12 +231,11 @@ function Asset(){
   const h = state.hardware.find(h=>h.id===selectedId)
   if (!h) return <button onClick={()=>open('build')}>Back to equipment</button>
   const item = h.starter?{...catalog[h.kind],power:.003}:catalog[h.kind]
-  const [icon,tone]=equipment[h.kind]
   const id = h.id
   return <>
     <section className="cf-card">
       <div className="cf-row">
-        <Mark icon={icon} tone={tone}/>
+        <Machine kind={h.kind}/>
         <div><h3>{item.name}</h3><small>Bay {h.slot+1}</small></div>
       </div>
       <p>{item.description}</p>
@@ -224,16 +256,20 @@ function Asset(){
     <button onClick={()=>open('build')}>Build equipment</button>
   </>
 }
+const links:Partial<Record<GlobalPage,LucideIcon>>={enterprise:Handshake,fleet:Server,works:HardHat,infra:Zap}
 function Gateway({page,title,caption,initial}:{page:GlobalPage;title:string;caption:string;initial?:string}){
   const lab=useLab()
-  return <button className="cf-list" onClick={()=>lab.global(page,initial)}><Mark icon={page==='enterprise'?Handshake:page==='fleet'?Server:BrainCircuit}/><span><b>{title}</b><small>{caption}</small></span><ChevronRight size={17}/></button>
+  return <button className="cf-list cf-link" onClick={()=>lab.global(page,initial)}><Mark icon={links[page]??BrainCircuit}/><span><b>{title}</b><small>{caption}</small></span><ChevronRight size={17}/></button>
 }
 
 function Build(){
   return <Tabs items={[
-    ['Compute',<><Gateway page="works" title="Construction" caption="Design rooms · Construction manager"/><Gateway page="fleet"  title="Global data centers" caption="B300 to Feynman · Bulk orders · Cloud"/><Shop kinds={['rig','h100','b200','switch']}/></>],
+    ['Compute',<Shop kinds={['rig','h100','b200','switch']} links={<div className="cf-destinations">
+      <Gateway page="works" title="Construction" caption="Add a hall rack" initial="rack"/>
+      <Gateway page="fleet" title="Global data centers" caption="Bulk GPU orders"/>
+    </div>}/>],
     ['Cooling',<Shop kinds={['crac','chiller']}/>],
-    ['Power',<><Gateway page="infra" title="Dispatch power" caption="Storage · Renewable contracts · Utilities" initial="power"/><Shop kinds={['transformer','solar','backup']}/></>],
+    ['Power',<Shop kinds={['transformer','solar','backup']} links={<Gateway page="infra" title="Dispatch power" caption="Storage · Renewable contracts · Utilities" initial="power"/>}/>],
     ['Installed',<Inventory/>],
   ]}/>
 }
@@ -369,7 +405,7 @@ const bySpecialty:Record<Specialization,string>={
   Agents:'Multi-step work and tools',
 }
 function NewRun(){
-  const {state,metrics,open}=useLab()
+  const {state,metrics,open,global}=useLab()
   const latest=state.models[state.models.length-1]
   const families=[...new Set(state.models.map(m=>m.family||m.name))]
   const [config, setConfig] = useState<ModelConfig>(()=>({
@@ -379,7 +415,8 @@ function NewRun(){
   const original = useRef(config.mix)
   function edit(changes:Partial<ModelConfig>){ setConfig(last=>({...last,...changes})) }
   const cost = money(trainCost(config,state))
-  const days = duration(trainDays(state,config))
+  const estimate=trainDays(state,config)
+  const days = duration(estimate)
   const need = memoryNeed(state,config)
   const specialty=config.specialty??'Language'
   const workload=workloads[specialty]
@@ -397,70 +434,81 @@ function NewRun(){
     <LaunchStatus/>
     {!metrics.compute&&<section className="cf-card cf-warning">
       <h4>Compute required</h4>
-      <p>Install a GPU or repair a unit to begin training.</p>
-      <button onClick={()=>open('build')}><Server size={16}/>Build equipment</button>
+      <p>{metrics.reservedCompute>0?'Dispatch is using the shared GPU pool. Reduce the reservation or add capacity.':'Install a rig here or connect a rack in a compute hall.'}</p>
+      <div className="cf-actions">
+        <button onClick={()=>open('build')}><Server size={16}/>Build equipment</button>
+        {metrics.reservedCompute>0?<button onClick={()=>global('infra')}>Dispatch</button>:
+          <button onClick={()=>global('works','rack')}><HardHat size={16}/>Add hall rack</button>}
+      </div>
     </section>}
     <section className="cf-card">
-      <div className="cf-pair"><h3>New training run</h3><Tag>{cost} · {days}</Tag></div>
-      <label className="cf-stack cf-gap">Model name
-        <input type="text" value={config.name} maxLength={32} autoComplete="off"
-          onChange={e=>edit({name:e.currentTarget.value})} placeholder="Name your model"/>
-      </label>
-      <div className="cf-family">
-        <label>Family<input type="text" maxLength={24} value={config.family} placeholder={config.name||'Model name'} onChange={e=>edit({family:e.currentTarget.value})}/></label>
-        <label>Version<input type="text" maxLength={12} value={config.version} onChange={e=>edit({version:e.currentTarget.value})}/></label>
+      <div className="cf-pair"><h3>New training run</h3><Tag tone="gold">{config.size} · {config.architecture}</Tag></div>
+      <div className="cf-model-fields">
+        <label className="cf-stack cf-gap">Model name
+          <input type="text" value={config.name} maxLength={32} autoComplete="off"
+            onChange={e=>edit({name:e.currentTarget.value})} placeholder="Name your model"/>
+        </label>
+        <label className="cf-stack cf-gap">Specialization
+          <select value={specialty} onChange={e=>edit({specialty:e.currentTarget.value as Specialization})}>
+            {specialties.map(sp=><option key={sp} value={sp}>{sp}</option>)}
+          </select>
+        </label>
       </div>
-      {families.length>0&&<label className="cf-stack cf-gap">Continue a model family
-        <select value={families.includes(config.family||'')?config.family:''} onChange={e=>edit({family:e.currentTarget.value.slice(0,24)})}>
-          <option value="">New family</option>
-          {families.map(f=><option key={f}>{f}</option>)}
-        </select>
-        <p>Playground feedback from this family helps the next version.</p>
-      </label>}
-      <label className="cf-stack cf-gap">Specialization
-        <select value={specialty} onChange={e=>edit({specialty:e.currentTarget.value as Specialization})}>
-          {specialties.map(sp=><option key={sp} value={sp}>{sp} · {bySpecialty[sp]}</option>)}
-        </select>
-      </label>
-      <div className="cf-row flex-wrap">
-        <Tag tone="purple">{workload.reach}× reach</Tag>
-        <Tag tone="sky">{workload.demand}× inference load</Tag>
+      <Command action={action}><BrainCircuit size={17}/>Start training · {cost}{days==='Paused'?'':' · '+days}</Command>
+      <div className="cf-training-spec">
+        <Metrics items={[['Reach',workload.reach+'×'],['Serving VRAM',count(need)+' GB'],['Demand',workload.demand+'×']]} />
+        {need>metrics.memory && <p className="cf-alert">Serving this model will exceed available VRAM and reduce throughput.</p>}
       </div>
-      {!state.models.length && config.size==='7B' && <p className="cf-strong">Your first 7B run uses a discounted base checkpoint. No staff required.</p>}
-      <b>Parameters</b>
-      <Options label="Parameter count" choices={sizes} value={config.size}
-        change={size=>edit(parameters[size]>=1800?{size,architecture:'MoE'}:{size})}/>
-      <p className={science[config.size]>metrics.skill.research?'cf-alert':''}>
-        {science[config.size] ? 'Research skill '+metrics.skill.research+' / '+science[config.size]+' required' : '7B is available at any research skill level.'}
-      </p>
-      <b>Architecture</b>
-      {parameters[config.size]>=1800?<p>Mixture of experts (MoE) required for {config.size}.</p>:
-        <Options label="Architecture" choices={['Dense','MoE'] as const} value={config.architecture}
-          change={architecture=>edit({architecture})}/>}
-      <p>Mixture of experts uses a subset of parameters per token. MoE and models above 7B need an InfiniBand switch or a global rack.</p>
+      {!state.models.length && config.size==='7B' && <p className="cf-strong">Discounted first 7B run. No staff required.</p>}
+      {!Number.isFinite(estimate)&&metrics.compute>0&&<p className="cf-alert">Check the training allocation below.</p>}
+      <p>{bySpecialty[specialty]} · {config.rlhf?'RLHF on':'RLHF off'}</p>
     </section>
-    <section className="cf-card">
-      <div className="cf-pair"><h4>Dataset mix</h4><Tag tone="sky">100%</Tag></div>
-      <div className="cf-mix">{mixFields.map(([key,,tone])=>
-        <span key={key} style={{...accent(tone),width:config.mix[key]+'%'}}/>)}</div>
-      <div className="cf-stack cf-gap" onPointerDown={()=>{original.current=config.mix}} onKeyDown={()=>{original.current=config.mix}}>
-        {mixFields.map(([key,label,tone])=>
-        <Range key={key} label={label} tone={tone} value={config.mix[key]}
-          onChange={value=>edit({mix:rebalance(original.current,key,value)})}/>)}</div>
-      <p>Code improves programming scores. Licensed text limits copyright risk. Too much synthetic data can cause model collapse.</p>
-      {config.mix.synthetic>40 && <p className="cf-alert">Model collapse risk. Lower synthetic data to 40% or less.</p>}
-      <div className="cf-rule"/>
-      <Switch label="Post-training RLHF" hint="Fine-tune with human feedback to improve safety."
-        on={config.rlhf} change={()=>edit({rlhf:!config.rlhf})}/>
-    </section>
-    <section className="cf-card">
-      <LearningRate value={config.lr} change={lr=>edit({lr})}/>
-      <div className="cf-rule"/>
-      <Row label="Estimated training time">{days}</Row>
-      <Row label="Serving VRAM">{count(need)} GB</Row>
-      {need>metrics.memory && <p className="cf-alert">Serving this model will exceed available VRAM and reduce throughput.</p>}
-      <Command action={action}><BrainCircuit size={17}/>Start training · {cost}</Command>
-    </section>
+    <details className="cf-tune">
+      <summary><ChevronsUpDown size={16}/>Family &amp; architecture <b>{config.size}</b></summary>
+      <section className="cf-card">
+        <div className="cf-family">
+          <label>Family<input type="text" maxLength={24} value={config.family} placeholder={config.name||'Model name'} onChange={e=>edit({family:e.currentTarget.value})}/></label>
+          <label>Version<input type="text" maxLength={12} value={config.version} onChange={e=>edit({version:e.currentTarget.value})}/></label>
+        </div>
+        {families.length>0&&<label className="cf-stack cf-gap">Continue a model family
+          <select value={families.includes(config.family||'')?config.family:''} onChange={e=>edit({family:e.currentTarget.value.slice(0,24)})}>
+            <option value="">New family</option>
+            {families.map(f=><option key={f}>{f}</option>)}
+          </select>
+          <p>Playground feedback from this family helps the next version.</p>
+        </label>}
+        <b>Parameters</b>
+        <Options label="Parameter count" choices={sizes} value={config.size}
+          change={size=>edit(parameters[size]>=1800?{size,architecture:'MoE'}:{size})}/>
+        <p className={science[config.size]>metrics.skill.research?'cf-alert':''}>
+          {science[config.size] ? 'Research skill '+metrics.skill.research+' / '+science[config.size]+' required' : '7B is available at any research skill level.'}
+        </p>
+        <b>Architecture</b>
+        {parameters[config.size]>=1800?<p>Mixture of experts (MoE) required for {config.size}.</p>:
+          <Options label="Architecture" choices={['Dense','MoE'] as const} value={config.architecture}
+            change={architecture=>edit({architecture})}/>}
+        <p>Mixture of experts uses a subset of parameters per token. MoE and models above 7B need an InfiniBand switch or a global rack.</p>
+      </section>
+    </details>
+    <details className="cf-tune">
+      <summary><ChevronsUpDown size={16}/>Dataset mix &amp; learning rate <b>{config.lr}×</b></summary>
+      <section className="cf-card">
+        <div className="cf-mix">{mixFields.map(([key,,tone])=>
+          <span key={key} style={{...accent(tone),width:config.mix[key]+'%'}}/>)}</div>
+        <div className="cf-stack cf-gap" onPointerDown={()=>{original.current=config.mix}} onKeyDown={()=>{original.current=config.mix}}>
+          {mixFields.map(([key,label,tone])=>
+          <Range key={key} label={label} tone={tone} value={config.mix[key]}
+            onChange={value=>edit({mix:rebalance(original.current,key,value)})}/>)}</div>
+        <p>Code improves programming scores. Licensed text limits copyright risk. Too much synthetic data can cause model collapse.</p>
+        {config.mix.synthetic>40 && <p className="cf-alert">Model collapse risk. Lower synthetic data to 40% or less.</p>}
+        <div className="cf-rule"/>
+        <Switch label="Post-training RLHF" hint="Fine-tune with human feedback to improve safety."
+          on={config.rlhf} change={()=>edit({rlhf:!config.rlhf})}/>
+      </section>
+      <section className="cf-card">
+        <LearningRate value={config.lr} change={lr=>edit({lr})}/>
+      </section>
+    </details>
   </>
 }
 function Allocation(){
@@ -610,16 +658,19 @@ function Person({ person, candidate=false }: {person:Staff; candidate?:boolean})
   const [icon,tone,description]=roles[role]
   const grant = state.computeGrants[id]
   return <section className="cf-card">
-    <div className="cf-pair">
-      <div className="cf-row"><Mark icon={icon} tone={tone}/>
+    <div className="cf-pair cf-applicant">
+      <div className="cf-row">
+        <StaffPhoto person={person} size={50}/>
         <div><h4>{name}</h4><small>{roleNames[role]}</small></div>
       </div>
-      <Tag tone={tone}>Skill {skill}</Tag>
+      <div className="cf-ability" style={accent(tone)}>
+        <small>Skill</small><b>{skill}</b>
+        <Meter tone={tone} value={skill}/>
+      </div>
     </div>
     <p>{resume}</p>
     <div className="cf-row"><Tag tone={tone}>{trait}</Tag><small>{traitEffect[trait]}</small></div>
-    <div className="cf-rule"/>
-    <p>{description}</p>
+    <p className="cf-role"><Mark icon={icon} tone={tone}/>{description}</p>
     <Metrics items={[['Salary / mo',money(salary)],['Morale',pct(morale)],['Team skill',metrics.skill[role]]]}/>
     {grant>state.day && <p className="cf-strong">5% compute grant until {dateLabel(grant)}</p>}
     {candidate?
@@ -660,7 +711,7 @@ function Recruit(){
         {(Object.keys(roleNames) as Role[]).map(key=><option key={key} value={key}>{roleNames[key]}</option>)}
       </select>
     </label>
-    <button className="cf-list" onClick={marketing}><span className="cf-row"><Mark icon={Megaphone} tone="gold"/><span>Hire marketing team<small>Social manager &amp; five more roles</small></span></span><ChevronRight size={16}/></button>
+    <button className="cf-marketing" onClick={marketing}><Megaphone size={16}/>Hire marketing team<ChevronRight size={16}/></button>
     {market.map(person=><Person key={person.id} person={person} candidate/>)}
     {!market.length && <p>No candidates available for this selection. Refresh the market to see new résumés.</p>}
     <Command variant="" action={{type:'refresh'}}><RefreshCw size={15}/>Refresh market · $8K</Command>
@@ -675,9 +726,8 @@ function Roster(){
     <button onClick={marketing}><Megaphone size={16}/>Marketing team · {state.marketing?.staff.length??0}</button>
     <p>Select a specialist to manage pay. Higher morale boosts effective skill.</p>
     {state.staff.map(person=>{
-      const [icon,tone]=roles[person.role]
       return <button className="cf-list" key={person.id} onClick={()=>open('staff',person.id)}>
-        <span className="cf-row"><Mark icon={icon} tone={tone}/>
+        <span className="cf-row"><StaffPhoto person={person} size={38}/>
           <span>{person.name}<small>{roleNames[person.role]} · {person.skill}</small></span>
         </span>
         <span className="cf-row"><Tag tone={person.morale<60?'gold':'mint'}><Heart size={12}/>{pct(person.morale)}</Tag><ChevronRight size={16}/></span>
@@ -764,6 +814,27 @@ function ApiContracts(){
   </>
 }
 
+function CashTrend(){
+  const {state:s}=useLab()
+  const snapshots=s.campaign?.history.filter(row=>row.day<s.day).slice(-12)??[]
+  const history=[...snapshots,{cash:s.cash,day:s.day}]
+  const low=Math.min(...history.map(r=>r.cash)),high=Math.max(...history.map(r=>r.cash))
+  const first=history[0]
+  const span=high-low
+  if(!snapshots.length)return null
+  // Use actual day offsets: the last interval may cover less than a full week.
+  const points=history.map(r=>[4+272*(r.day-first.day)/(s.day-first.day),span?5+51*(high-r.cash)/span:30])
+  const gain=s.cash-first.cash
+  return <section className="cf-card cf-history">
+    <div className="cf-pair"><h4>Cash history</h4><b className={gain<0?'cf-loss':'cf-strong'}>{gain>0?'+':''}{money(gain)}</b></div>
+    <svg viewBox="0 0 280 61" role="img" aria-label={'Cash from '+money(first.cash)+' to '+money(s.cash)} style={accent(gain<0?'coral':'mint')}>
+      {[5,30,56].map(y=><path d={'M4 '+y+'h272'} key={y} stroke="#42535b" strokeDasharray="3 4"/>)}
+      <polyline fill="none" stroke="currentColor" strokeWidth="2" points={points.join(' ')}/>
+      {points.map(([x,y],i)=><circle key={i} cx={x} cy={y} r={i===points.length-1?3.5:2} fill="currentColor"/>)}
+    </svg>
+    <div className="cf-pair"><small>{dateLabel(first.day)} · {money(first.cash)}</small><small>Now · {money(s.cash)}</small></div>
+  </section>
+}
 function Overview(){
   const { state,metrics:m }=useLab()
   const rescue=rescueOffer(state)
@@ -778,13 +849,19 @@ function Overview(){
       </div>
       <Metrics items={[['Cash',money(state.cash)],['Revenue',money(m.mrr)],['Net income',
         <span className={m.net<0?'cf-loss':'cf-strong'}>{m.net>0?'+':''}{money(m.net)}</span>]]}/>
-      {m.net<0 && <p className="cf-alert">Cash runway · {Math.max(0,Math.floor(30*state.cash/-m.net))} days</p>}
+      {!state.campaign?.unlimited&&<>
+        <div className="cf-rule"/>
+        <Row label="Cash in 30 days"><span className={state.cash+m.net<0?'cf-loss':''}>{money(state.cash+m.net)}</span></Row>
+        {m.net<0 && <p className="cf-alert">Cash runway · {count(Math.max(0,Math.floor(30*state.cash/-m.net)))} days</p>}
+        <p>Excludes one-time payments.</p>
+      </>}
     </section>
     {state.cash<rescue.threshold && <section className="cf-card cf-warning">
       <h4>Emergency funding</h4>
       <p>Clear debt and receive {money(rescue.amount)} in exchange for losing 20% of subscribers. Available once every 30 days.</p>
       <Command action={{type:'rescue'}} confirm="Proceed with restructuring?">Restructure lab</Command>
     </section>}
+    <CashTrend/>
     <section className="cf-card">
       <h4>Recurring revenue</h4>
       {m.mrr>0 && <div className="cf-mix">{revenue.map(([name,value,tone])=>
@@ -831,12 +908,13 @@ function Feed(){
       <div className="cf-row"><Zap size={16} className="cf-alert"/><h4>Market conditions</h4></div>
       {active.map(k=><Row key={k} label={effectLabels[k]}>{state.effects[k]!-state.day}d left</Row>)}
     </section>}
+    <div className="cf-pair cf-bulletin"><h3>Daily brief</h3><small>{dateLabel(state.day)}</small></div>
     <Options label="News filter" choices={['All','Alerts','Good news'] as const} value={filter} change={setFilter}/>
     {news.length===0 && <p>No updates in this category yet.</p>}
-    {news.map(n=><article className="cf-news" key={n.id}>
+    {news.map(n=><article className="cf-news" key={n.id} data-tone={n.kind}>
       <Mark icon={n.kind==='bad'?CircleAlert:n.kind==='good'?TrendingUp:Newspaper}
         tone={n.kind==='bad'?'gold':n.kind==='good'?'mint':'sky'}/>
-      <div className="cf-stack cf-gap"><small>{dateLabel(n.day)}</small><p>{n.title}</p></div>
+      <div className="cf-stack cf-gap"><small>{n.kind==='good'?'Good news':n.kind==='bad'?'Alert':'Update'} · {n.day===state.day?'Today':dateLabel(n.day)}</small><p>{n.title}</p></div>
     </article>)}
   </>
 }

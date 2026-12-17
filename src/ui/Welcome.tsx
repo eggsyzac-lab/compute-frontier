@@ -1,11 +1,12 @@
 import { readBackup } from '../backup'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { ArrowLeft, ArrowRight, Building2, Check, ChevronRight, CircleHelp, FileInput, FolderOpen, History, ShieldCheck, Play, Plus, Settings2, Volume2, VolumeX } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Building2, Check, ChevronLeft, ChevronRight, CircleHelp, FileInput, FolderOpen, History, ShieldCheck, Play, Plus, Settings2, Volume2, VolumeX } from 'lucide-react'
 import { App as NativeApp } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
 import { difficulties, type Difficulty, type Founder } from '../expansion'
-import { countries, countryById } from '../business'
-import { defaultMode,startCompany,upgradeSave } from '../campaign'
+import { countries, countryById, type Country } from '../business'
+import { land } from '../business/atlas'
+import { defaultMode,scenarios,startCompany,upgradeSave } from '../campaign'
 import { Modes } from '../campaign/Setup'
 import SoundControls from '../sound/SoundControls'
 import { symbols } from '../logo'
@@ -14,7 +15,7 @@ import { readClassicSlots,exportSave,parseSave, readBackups, saveGame, checkpoin
 import { Avatar, Logo } from './Identity'
 import { Performance } from './Performance'
 import { readGraphics, safeGraphics, setGraphics } from '../graphics'
-import { Title } from './Title'
+import { Title, Emblem } from './Title'
 import { money, dateLabel } from './shared'
 import './welcome.css'
 
@@ -27,6 +28,25 @@ const pages:Record<Page,string>={
   settings:'Settings',import:'Import a save',replace:'Choose a slot to replace'
 }
 const previous:Record<Page,Page>={backups:'load',home:'home',profile:'mode',mode:'home',start:'profile',load:'home',settings:'home',import:'load',replace:'home'}
+function SiteMap({base,select}:{base:Country;select:(id:string)=>void}) {
+  const x=360+base.lon*2, y=180-base.lat*2
+  const move=(by:number)=>select(countries[(countries.indexOf(base)+by+countries.length)%countries.length].id)
+  return <div className="cf-site-map">
+    <button aria-label="Previous headquarters" onClick={()=>move(-1)}><ChevronLeft size={20}/></button>
+    <svg viewBox="0 12 720 298" aria-hidden="true">
+      <defs><pattern id="cf-map-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+        <path d="M0 0H24V24" fill="none" stroke="#708b94" strokeOpacity=".3"/>
+      </pattern></defs>
+      <rect width="720" height="314" fill="url(#cf-map-grid)"/>
+      {Object.entries(land).map(([key,path])=><path key={key} d={path} fill={key===base.id?'#b76b3f':'#445c66'} stroke="#1e2c33"/>)}
+      {countries.map(c=><circle key={c.id} cx={360+c.lon*2} cy={180-c.lat*2} r="4" fill="#9ab3bb"/>)}
+      <path d={`M0 ${y}h720M${x} 0v310`} stroke="#ffae68" strokeWidth="1.5" opacity=".6" strokeDasharray="6 6"/>
+      <circle cx={x} cy={y} r="20" stroke="#ff9049" strokeWidth="3" fill="#ff8b484d"/>
+      <circle cx={x} cy={y} r="9" stroke="#211d16" strokeWidth="3" fill="#fff2c9"/>
+    </svg>
+    <button aria-label="Next headquarters" onClick={()=>move(1)}><ChevronRight size={20}/></button>
+  </div>
+}
 type Props={start:(slot:Slot,save:Save)=>void; initial:Page; initialAudio:boolean; recovery:Slot|null}
 export function Welcome({start,initial,initialAudio,recovery}:Props) {
   const [games,setGames]=useState<Saves>([])
@@ -45,6 +65,7 @@ export function Welcome({start,initial,initialAudio,recovery}:Props) {
   const [busy,setBusy]=useState(false)
   const target=useRef<Slot|null>(null)
   const returnTo=useRef<Page>('start')
+  const parent=useRef({...previous})
   useEffect(()=>{
     if(page==='backups')void Promise.all(slotIds.map(readBackups)).then(results=>archivesChanged(results.flat().sort((a,b)=>b.data.savedAt-a.data.savedAt))).catch(()=>setError('Could not access device storage.'))
   },[page])
@@ -58,13 +79,17 @@ export function Welcome({start,initial,initialAudio,recovery}:Props) {
     setAudio(!audio)
     try {localStorage.setItem('cf.advanced.sound',String(!audio))}catch{}
   }
-  function goto(next:Page){setPage(next);setError('');setOver(null)}
+  function goto(next:Page){
+    if((next==='import'||next==='backups')&&page!=='replace')parent.current[next]=page
+    if(next==='mode'&&(page==='home'||page==='load'))parent.current.mode=page
+    setPage(next);setError('');setOver(null)
+  }
   function back(){
     if(busy)return
     if(page==='home'){
       if(Capacitor.isNativePlatform()) void NativeApp.minimizeApp()
     }else if(page==='replace')goto(returnTo.current)
-    else goto(previous[page])
+    else goto(parent.current[page])
   }
   const onBack=useRef(back);onBack.current=back
   useEffect(()=>{
@@ -79,6 +104,8 @@ export function Welcome({start,initial,initialAudio,recovery}:Props) {
   const update=(change:Partial<Founder>)=>setProfile(p=>({...p,...change}))
   const base=countryById(profile.country)
   const diff=difficulties[profile.difficulty]
+  const step=['mode','profile','start'].indexOf(page)
+  const resume=current!==undefined?games[current]!.state:null
   const canStart=profile.name.trim()&&profile.ceo.trim()&&profile.mission.trim()
   const enter=(slot:Slot)=>{
     const data=games[slot]
@@ -118,29 +145,40 @@ export function Welcome({start,initial,initialAudio,recovery}:Props) {
     onClickCapture={e=>{if((e.target as Element).closest('button'))sound.click()}}>
     <div className="sunset" aria-hidden="true"/>
     {page==='home'?<>
-      <div className="stars" aria-hidden="true">{Array.from({length:22},(_,i)=><i key={i} style={{
-        left:(33+(i*13.9)%64)+'%',top:(12+(i*53)%83)+'%',animationDelay:-(i%9)+'s',animationDuration:(6+i%10)+'s'
-      }}/>)}</div>
+      {!graphics.battery&&graphics.quality!=='low'&&!graphics.noParticles&&
+        <div className="cf-beacons" aria-hidden="true"><i/><i/><i/></div>}
       <button className="menu-audio" aria-label={audio?'Mute':'Enable sound'} onClick={toggleSound}>{audio?<Volume2/>:<VolumeX/>}</button>
       {crash!==null?<aside className="cf-recover"><ShieldCheck size={20}/><div><b>Autosave available</b><span>Continue to open slot {crash+1} paused with safe graphics.</span></div></aside>:
-        current===undefined&&games.length>0?<button className="cf-import21" onClick={()=>goto('import')}><FileInput size={17}/>Import company</button>:null}
+        games.length>0?<button className="cf-import21" onClick={()=>goto('import')}><FileInput size={17}/>Import company</button>:null}
       {storage&&<p role="alert" className="cf-recover">{storage}</p>}
-      <div className="title-screen">
+      <div className="title-screen" data-resume={!!resume}>
         <Title/>
-        <nav aria-label="Main menu" className="title-actions">
-          {current!==undefined&&<button onClick={()=>enter(current)} className="primary" aria-label="Continue">
-            <Play fill="currentColor"/><span>Continue<small>{games[current]!.state.founder.name}</small></span><ChevronRight/></button>}
+        <nav aria-label="Main menu" className="title-actions" onKeyDown={e=>{
+          const keys=['ArrowUp','ArrowDown','Home','End']
+          if(!keys.includes(e.key))return
+          const items=Array.from(e.currentTarget.querySelectorAll('button'))
+          const i=items.indexOf(e.target as HTMLButtonElement)
+          const to=e.key==='Home'?0:e.key==='End'?items.length-1:(i+(e.key==='ArrowDown'?1:-1)+items.length)%items.length
+          e.preventDefault()
+          items[to]?.focus()
+        }}>
+          {current!==undefined&&resume&&<button onClick={()=>enter(current)} className="primary" aria-label="Continue">
+            <Play fill="currentColor"/><span>Continue<small><span>{resume.founder.name}</span> · Day {resume.day}</small></span><ChevronRight/></button>}
           <button className={current===undefined?'primary':''} onClick={()=>{target.current=null;goto('mode')}}><Plus/>New game<ChevronRight/></button>
           <button onClick={()=>goto('load')}><FolderOpen/>Load game<ChevronRight/></button>
           <button onClick={()=>goto('settings')}><Settings2/>Settings<ChevronRight/></button>
         </nav>
       </div>
-      <span className="menu-build">v4.0.0 · DETECH × Codex GPT 6.3 Astra</span>
+      <span className="menu-build"><b>4.1.0</b> DETECH × Codex GPT 6.3 Astra</span>
     </>:<section className="setup-window">
       <header>
         <button aria-label="Back" onClick={back}><ArrowLeft/></button>
         <h2>{pages[page]}</h2>
-        {(page==='mode'||page==='profile'||page==='start')&&<span>{page==='mode'?'01':page==='profile'?'02':'03'} / 03</span>}
+        {step>=0?<ol className="cf-steps" aria-label="New company">
+          {['Mode','Identity','Location'].map((name,i)=><li key={name} aria-current={step===i?'step':undefined} data-done={step>i}>
+            {step>i?<Check size={14}/>:'0'+(i+1)} <span>{name}</span>
+          </li>)}
+        </ol>:<Emblem size={30}/>}
       </header>
       <div className="setup-scroll" inert={busy} key={page}>
         {page==='mode'&&<Modes o={mode} change={chooseMode}/>}
@@ -162,11 +200,17 @@ export function Welcome({start,initial,initialAudio,recovery}:Props) {
             </fieldset>
           </div>
         </form>}
-        {page==='start'&&<div className="setup-grid">
-          {mode.mode==='challenge'||mode.mode==='sandbox'?<div className="difficulty"><h3>{mode.mode==='challenge'?'Scenario start':'Sandbox start'}</h3><div className="headquarters"><div>{mode.mode==='challenge'?['Brownout','One last rig','Restructuring','Inference race','Clean current','The incumbent'][mode.scenario]:mode.funds?money(mode.funds):'Unlimited capital'}</div><p>Review your setup with Back or choose a headquarters to begin.</p></div></div>:<div className="difficulty">
+        {page==='start'&&<div className="setup-grid cf-start-grid">
+          {mode.mode==='challenge'||mode.mode==='sandbox'?<div className="difficulty">
+            <h3>{mode.mode==='challenge'?'Scenario start':'Sandbox start'}</h3>
+            <div className="headquarters">
+              <div>{mode.mode==='challenge'?scenarios[mode.scenario].name:mode.funds?money(mode.funds):'Unlimited capital'}</div>
+              <p>{mode.mode==='challenge'?scenarios[mode.scenario].brief:'Use the arrows to compare local rates before choosing a headquarters.'}</p>
+            </div>
+          </div>:<div className="difficulty">
             <h3>Difficulty</h3>
             {(Object.keys(difficulties) as Difficulty[]).filter(k=>k!=='sandbox').map(k=><button key={k} aria-pressed={k===profile.difficulty} onClick={()=>update({difficulty:k})}>
-              <span>{difficulties[k].label}</span><b>{money(difficulties[k].cash)}</b>
+              <span>{difficulties[k].label}</span><small>{difficulties[k].room}</small><b>{money(difficulties[k].cash)}</b>
             </button>)}
           </div>}
           <div>
@@ -175,24 +219,22 @@ export function Welcome({start,initial,initialAudio,recovery}:Props) {
                 {countries.map(c=><option key={c.id} value={c.id}>{c.city}, {c.name}</option>)}
               </select>
             </label>
-            <div className="setup-facts">
-              <div><b>{base.power}×</b>Power</div><div><b>{base.salary}×</b>Pay</div><div><b>{base.tax}%</b>Tax</div><div><b>{base.regulation}×</b>Rules</div>
+            <SiteMap base={base} select={country=>update({country})}/>
+            <div className="setup-facts" aria-live="polite">
+              <div><b>{base.power}×</b>Power</div><div><b>{base.salary}×</b>Payroll</div><div><b>{base.tax}%</b>Tax</div><div><b>{base.regulation}×</b>Rules</div>
             </div>
-            <div className="headquarters">
-              <div><Building2/>{mode.mode==='challenge'?'Scenario headquarters':mode.mode==='sandbox'?'Private campus':diff.room}</div>
-              <p>{mode.mode==='challenge'?'Your goal and remaining days appear under Global → Career.':'Start on day one with no employees, equipment or customers.'} Choose a speed to start the clock.</p>
-            </div>
+
           </div>
         </div>}
-        {(page==='load'||page==='replace')&&<div className="company-list">
-          {page==='replace'&&<p>All four slots are in use. Choose which company to replace. You can go back without losing progress.</p>}
+        {(page==='load'||page==='replace')&&<div className="company-list" data-replace={page==='replace'}>
+          {page==='replace'&&<p>All slots are full. Choose one to replace, or go back to keep every company.</p>}
           {slotIds.map(id=>{
             const data=games[id]
             if(!data)return <button key={id} className="slot empty" onClick={()=>{target.current=id;goto('mode')}}><Plus/>Empty slot {id+1}<span>New game</span></button>
             const {founder,day,cash}=data.state
             return <button className="slot" key={id} aria-pressed={over===id} onClick={()=>page==='replace'?setOver(id):enter(id)}>
               <Logo logo={founder.logo} color={founder.color} size={34}/>
-              <div><strong>{founder.name}</strong><small>{'recovered' in data?'Recovered · ':''}{founder.ceo} · {data.state.campaign?.mode??difficulties[founder.difficulty].label}</small></div>
+              <div><strong>{founder.name}</strong><small>{'recovered' in data?'Recovered · ':''}Slot {id+1} · {founder.ceo} · {data.state.campaign?.mode??difficulties[founder.difficulty].label}</small></div>
               <div><b>{data.state.campaign?.unlimited?'Unlimited':money(cash)}</b><small>{dateLabel(day)}</small></div>
               <ChevronRight/>
             </button>
@@ -207,7 +249,7 @@ export function Welcome({start,initial,initialAudio,recovery}:Props) {
             </button>)}
         </div>}
         {page==='import'&&<div className="from-v1">
-          <p><b>Keep Classic installed.</b> Pause your old company and choose <b>Settings → Export backup file</b>. Save it to your phone, then choose it here. The company opens paused.</p>
+          <p><b>Keep your original game installed.</b> Pause the company and choose <b>Settings → Export backup file</b>. Choose that file here to open a paused copy.</p>
           {classic.map((save,slot)=>save&&<button key={slot} className="cf-openfile" onClick={()=>{setCode(exportSave(save));setError('')}}>Copy from Classic · {save.state.founder.name} · Day {save.state.day}</button>)}
           <label className="cf-openfile">Choose backup file · JSON or GZ<input type="file" onChange={async e=>{
             const file=e.currentTarget.files?.[0]
@@ -226,17 +268,23 @@ export function Welcome({start,initial,initialAudio,recovery}:Props) {
           {ready&&<p>Ready to import <b>{ready.state.founder.name}</b> · Day {ready.state.day} · {ready.state.models.length} models · {money(ready.state.cash)}</p>}
         </div>}
         {page==='settings'&&<div className="home-settings">
+          <div className="cf-audio-settings">
           <button onClick={toggleSound}>{audio?<Volume2/>:<VolumeX/>}Sound & music <b>{audio?'On':'Off'}</b></button>
           <SoundControls/>
-          <Performance value={graphics} onChange={graphicsChanged}/>
-          <article><h3><CircleHelp/>How to play</h3><p>Found a company and use Build to install your first consumer rig. Name and train a model in Models, test it in the Playground, then announce your release on Social.</p><p>Tap a person or object to inspect it. Tap empty floor to walk, drag to pan and pinch to zoom. Open the company menu to manage your founder, visit the world map, meet employees and raise funding. Use Global to buy advanced racks, bid for phone integrations or launch products.</p></article>
+          <article><h3><CircleHelp/>How to play</h3><p>Start on Campus. Choose a customer in Commissions, or open the Lab to install a rig. Train a model in Models and try it in the Playground before announcing it on Social.</p><p>Drag to pan and pinch to zoom. Use Construction to design server halls and set your manager’s budget. Visit Global to order advanced hardware and compete for enterprise contracts.</p></article>
           <article><h3>Offline by default</h3><p>Your four saves and social accounts live on this device. In-game AI is simulated. An optional service in the Playground only connects when you choose to send a prompt.</p></article>
+          </div>
+          <Performance value={graphics} onChange={graphicsChanged}/>
         </div>}
       </div>
       <footer>
         {error&&<p role="alert">{error}</p>}
         {busy?<p>Securing your company…</p>:page==='mode'?<button className="setup-go" onClick={()=>goto('profile')}>Next <ArrowRight/></button>:page==='backups'?<button className="setup-go" onClick={()=>goto('load')}>Back to saves</button>:page==='profile'||page==='start'?<>
-          <div className="setup-sign"><Logo logo={profile.logo} color={profile.color} size={26}/><span>{profile.name.trim()||'Your company'}</span></div>
+          <div className="setup-sign">
+            <Logo logo={profile.logo} color={profile.color} size={26}/>
+            <span>{profile.name.trim()||'Your company'}</span>
+            {page==='start'&&<small><Building2 size={16}/>{mode.mode==='challenge'?'Scenario HQ':mode.mode==='sandbox'?'Private campus':diff.room} · {base.city}</small>}
+          </div>
           {page==='profile'?<button className="setup-go" type="submit" form="profile-form" disabled={!canStart}>Next <ArrowRight/></button>:
             <button className="setup-go" disabled={!games.length} onClick={()=>begin({state:startCompany(profile,mode),speed:0,audio},'start')}>Found company <ArrowRight/></button>}
         </>:page==='load'||page==='settings'?<><button className="setup-go cf-backups" onClick={()=>goto('backups')}><History/>Backups</button><button className="setup-go" onClick={()=>goto('import')}><FileInput/>Import save</button></>:

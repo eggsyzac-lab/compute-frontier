@@ -2,6 +2,7 @@ export type Cell = {
   kind: string
   grade?: number
   quantity?: number
+  hallNumber?: number
   reserved?: boolean
   orientation?: number
   disabled?: boolean
@@ -16,7 +17,9 @@ export type Cell = {
   pipe?: boolean
   fiber?: boolean
 }
+export type CameraMemory = { turn:number; scale:number; dx:number; dy:number; daylight:boolean; time:number }
 export type DistrictProps = {
+  camera?: { current?: CameraMemory }
   cells: Cell[]
   width: number
   height: number
@@ -30,6 +33,9 @@ export type DistrictProps = {
   onSelect?: (index: number) => void
   day: number
   campus: boolean
+  overview?: boolean
+  clients?: number
+  suspended?: boolean
   city?: string
   country?: string
   level?: number

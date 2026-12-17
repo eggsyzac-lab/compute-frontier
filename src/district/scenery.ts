@@ -1,3 +1,4 @@
+import { harbor } from './harbor'
 import { colors, hinterland, region } from './regions'
 import { bar, glow, hash, label, linear, oval, polygon, prism, random, segment, type Ctx } from './brush'
 import { project, U, V } from './plan'
@@ -26,44 +27,59 @@ export function horizon(c: Ctx, p: DistrictProps, turn: number) {
   c.scale(h / 900, h / 900)
   c.translate(0, 241)
   const biome = region(p)
-  const hue =
-    p.style === 'birch' && biome === 'coast'
-      ? '#eddfbe'
-      : p.style === 'graphite'
-        ? '#aec3d9'
-        : colors(biome).sky
-  bar(c, linear(c, 0, -243, 0, 243, '#5d9bc6', hue, '#f5e4ca'), 0, -243, a, 243)
-  glow(c, '#fff1c9bb', a * 0.18, -94, 202, 0.7)
-  oval(c, '#fff3d8', a * 0.18, -93, 30, 30)
-  for (let i = 0; i < 52; i++) {
+  // Copper-toned afternoon over the city. The horizon is cached separately
+  // from the site so that zooming never stretches a distant building.
+  const sky = biome === 'snow' ? '#85aaca' : biome === 'tropics' ? '#6998aa' : '#6885a1'
+  bar(c, linear(c, 0, -245, 0, 260, sky, colors(biome).sky, '#ffd7a5', '#eeb77d'), 0, -245, a, 260)
+  const sun = a * 0.17
+  for (let i = 0; i < 30; i++) {
     const x = rnd() * a,
-      y = -53 - rnd() * 166
-    oval(c, '#fff9f22b', x, y, 24 + rnd() * 125, 1 + rnd() * 9)
-    oval(c, '#fff9f237', x - 27, y + 6, 15 + rnd() * 94, 1 + rnd() * 5)
+      y = -93 - rnd() * 159,
+      size = 134 * rnd()
+    const cloud = linear(c, 0, y - 15, 0, 27, '#fff9f100', '#fff6ec43', '#ffd4ac6b')
+    for (let j = 0; j < 6; j++)
+      oval(c, cloud, x + rnd() * size, y - 11 * rnd(), 10 + rnd() * size, 1 + rnd() * 6)
   }
+  glow(c, '#ffb67091', sun, -145, 500, 0.67)
+  glow(c, '#fff8dbea', sun, -145, 135)
+  oval(c, '#fffbed', sun, -145, 26, 26)
   for (let i = 0; i < 3; i++) {
-    const amp = 42 - i * 11
+    const amp = 39 - i * 8
     let n = rnd()
     c.beginPath()
     c.moveTo(0, 0)
-    for (let x = 0; x <= a + 14; x += 14) {
-      n = n * 0.7 + rnd() * 0.3
-      c.lineTo(x, -amp * (1.5 + Math.sin(x * 0.006 + i * 1.5 + turn * 2) + n) + rnd() * 5)
+    for (let x = 0; x <= a + 12; x += 6) {
+      n = n * 0.85 + rnd() * 0.15
+      const d = Math.min(1, Math.abs(x - sun) / 440)
+      c.lineTo(
+        x,
+        -amp *
+          (1.7 +
+            d * 1.7 +
+            Math.sin(x * 0.009 + i * 1.5 + turn * 2) * 0.55 +
+            Math.cos(x * 0.027 - i) * 0.32 +
+            n) +
+          rnd() * 5,
+      )
     }
-    c.lineTo(a + 14, 0)
-    c.fillStyle = ['#adbfc8', colors(biome).peak, biome === 'desert' ? '#b0805d' : '#6f8ca4'][i]
+    c.lineTo(a + 12, 0)
+    c.fillStyle = ['#cca092', colors(biome).peak, biome === 'desert' ? '#b0805d' : '#587289'][i]
     c.fill()
   }
   const level = p.level || 0
   for (let band = 0; band < 3; band++) {
     for (let x = 0; x < a; x += 11 + rnd() * 39) {
       const bw = 18 + rnd() * 35,
-        bh = 15 + Math.pow(rnd(), 3) * (124 - 27 * band + level * 5)
+        bh =
+          16 +
+          Math.pow(rnd(), 2.3) * (185 - 36 * band + level * 5) * Math.min(1, 0.35 + Math.abs(x - sun) / 245)
       const y = -bh + band * 9
-      const front = ['#8fa9ba', '#6e8ba2', '#435f78'][band]
-      const flank = ['#7791a5', '#58748d', '#324d65'][band]
+      const front = ['#949da8', '#6e8093', '#374e61'][band]
+      const flank = ['#737f92', '#4b627a', '#223848'][band]
       bar(c, front, x, y, bw, bh)
       bar(c, flank, x + bw * 0.62, y, bw * 0.38, bh)
+      bar(c, '#ffcb9388', x, y, 2.7, bh)
+      bar(c, '#fff2ca8b', x, y, bw * 0.6, 1.5)
       if (bh > 47) {
         bar(c, front, x + 3, y - 7, bw * 0.55, 7)
         if (rnd() < 0.6) {
@@ -81,7 +97,8 @@ export function horizon(c: Ctx, p: DistrictProps, turn: number) {
       }
     }
   }
-  bar(c, linear(c, 0, -132, 0, 156, '#ffe9cf00', '#d3e3e664'), 0, -132, a, 156)
+  glow(c, '#ffcc88a0', sun, -86, 395, 0.84)
+  bar(c, linear(c, 0, -160, 0, 181, '#ffcf9c00', '#ebad7b54'), 0, -160, a, 181)
   for (let i = 0; i < a; i += 7) {
     const y = 19 - rnd() * 8
     oval(c, rnd() < 0.35 ? '#34616a' : '#457170', i, y, 7 + rnd() * 7, 5 + rnd() * 9)
@@ -94,32 +111,33 @@ export function horizon(c: Ctx, p: DistrictProps, turn: number) {
   }
   const water =
     biome === 'tropics'
-      ? ['#6cbab2', '#48a6a0', '#267a7d', '#166377']
-      : ['#80b1bc', '#4a94a6', '#357c91', '#195b73']
+      ? ['#7badb0', '#378786', '#13575c', '#082f3f']
+      : ['#77939c', '#387589', '#1a5167', '#0e2f43']
   bar(c, linear(c, 0, 28, 0, 630, ...water), 0, 28, a, 640)
+  glow(c, '#f6c58393', sun, 40, 170, 2.25)
   for (let x = 0; x < a; x += 4) {
     const ht = 23 + rnd() * 125
-    bar(c, linear(c, x, 28, 0, ht, '#18415447', '#0a364700'), x, 28, 4, ht)
+    bar(c, linear(c, x, 28, 0, ht, '#24314763', '#0a364700'), x, 28, 4, ht)
   }
-  for (let i = 0; i < 1300; i++) {
+  for (let i = 0; i < 2150; i++) {
     const x = rnd() * a,
       y = 28 + Math.pow(rnd(), 1.4) * 654
     bar(
       c,
-      Math.abs(a * 0.18 - x) < 147 * rnd() ? '#ffe7c855' : '#e3ffff2e',
+      Math.abs(sun - x) < 139 * rnd() ? '#ffdfac99' : '#c1e9f324',
       x,
       y,
-      rnd() * 49 + 2,
+      rnd() * 34 + 2,
       0.7 + rnd() * 1.4,
     )
   }
   // A cable-stayed freight crossing on the far shore.
-  const span = 370
+  const span = 545
   for (let x = 88; x < a + span; x += span) {
-    const ht = x < 172 || x > a - 295 ? 94 : 70
+    const ht = x < 172 || x > a - 295 ? 126 : 99
     polygon(c, '#39566c', x - 7, 90, x - 3, 45 - ht, x + 3, 45 - ht, x + 7, 90)
     bar(c, '#e4ded0', x - 4, 43 - ht, 4, ht + 44)
-    for (let j = -5; j <= 5; j++) if (j !== 0) segment(c, '#e3e4debd', 1.4, x, 48 - ht, x + 29 * j, 73)
+    for (let j = -5; j <= 5; j++) if (j !== 0) segment(c, '#e3e4debd', 1.4, x, 48 - ht, x + 36 * j, 73)
     bar(c, '#fb9765', x - 2, 41 - ht, 4, 4)
     oval(c, '#28526266', x, 91, 24, 3)
   }
@@ -127,12 +145,11 @@ export function horizon(c: Ctx, p: DistrictProps, turn: number) {
   bar(c, '#d3d7d6', 0, 72, a, 2)
   for (let i = 0; i < 44; i++) bar(c, '#ffcb83', rnd() * a, 69, 6 + rnd() * 6, 3)
   // Container ships and hull reflections.
-  for (const [x, y, k] of [
-    [a * 0.09, 162, 0.9],
-    [a * 0.89, 181, 0.64],
-    [a * 0.78, 461, 1.45],
-    [a * 0.032, 447, 1.32],
+  for (const [x, y, k, owner] of [
+    [a * 0.09, 162, 0.9, 1],
+    [a * 0.89, 181, 0.64, 2],
   ]) {
+    if (p.overview && ((p.clients ?? 0) & owner)) continue
     c.save()
     c.translate(x, y)
     c.scale(k, k)
@@ -178,7 +195,36 @@ export function pine(c: Ctx, x: number, y: number, k: number, tint: number) {
   c.restore()
 }
 
-function stacks(c: Ctx, x: number, y: number, scale: number) {
+export function grove(c: Ctx, x: number, y: number, k: number, tint: number) {
+  c.save()
+  c.translate(x, y)
+  c.scale(k, k)
+  const [shadow, shade, sun, rim] = [
+    ['#253e39', '#486649', '#809044', '#b6b05b'],
+    ['#173a35', '#2e6255', '#57835c', '#a6a65a'],
+    ['#583c30', '#a45125', '#db802c', '#fbb74b'],
+  ][tint]
+  oval(c, '#10222e60', 7, 1, 17, 5)
+  bar(c, '#4d4338', -2, -18, 4, 18)
+  const rnd = random((x * 166303 + y * 67541) | 0)
+  for (const [dx, dy, r] of [
+    [9, -14, 9],
+    [-7, -13, 11],
+    [1, -21, 14],
+    [-4, -24, 10],
+  ]) {
+    oval(c, shadow, dx, dy, r, r * 0.91)
+    oval(c, shade, dx - 2, dy - 2, r * 0.83, r * 0.91)
+    for (let j = 0; j < 8; j++) {
+      const cx = dx - rnd() * r,
+        cy = dy - rnd() * r
+      oval(c, j % 5 ? sun : rim, cx, cy, 2 + rnd() * r * 0.27, 2 + rnd() * r * 0.21)
+    }
+  }
+  c.restore()
+}
+
+export function stacks(c: Ctx, x: number, y: number, scale: number) {
   c.save()
   c.translate(x, y)
   c.scale(scale, scale)
@@ -233,9 +279,7 @@ export function crane(c: Ctx, x: number, y: number, t: number, k = 1) {
 }
 
 // Port paving and roads outside the buildable footprint, viewed in camera space.
-export function island(c: Ctx, w: number, h: number, seed: number) {
-  const rnd = random(seed)
-  const center = { x: 0, y: 0 }
+export function island(c: Ctx, w: number, h: number) {
   // Piling, concrete retaining walls, waterline, highlights.
   for (let i = 0; i < 9; i++)
     prism(
@@ -252,21 +296,6 @@ export function island(c: Ctx, w: number, h: number, seed: number) {
   prism(c, 0, 40, (w + 0.7) * U, (h + 0.7) * U, 33, '#9baaae', '#5a7680', '#344f64')
   prism(c, 0, 10, (w + 0.74) * U, (h + 0.74) * U, 9, '#acb9b5', '#8a9596', '#657985')
   prism(c, 0, 2, (w + 0.56) * U, (h + 0.56) * U, 2, '#596b73', '#48585f', '#37454e')
-  const bridge = project(w / 2, 1.35)
-  c.save()
-  c.translate(bridge.x, bridge.y)
-  c.transform(1, 0.5, -1, 0.5, 0, 0)
-  bar(c, '#142c3d59', 48, -34, 985, 78)
-  bar(c, '#203746', 13, -44, 1024, 87)
-  bar(c, '#a4a7a3', 13, -44, 1024, 76)
-  bar(c, '#465461', 13, -34, 1024, 59)
-  for (const y of [-29, -4, 19]) segment(c, y === -4 ? '#edd484' : '#b9c1c6', 1.4, 13, y, 1033, y)
-  for (let x = 38; x < 1024; x += 29) {
-    bar(c, '#b5bcc2', x, -16, 15, 1)
-    bar(c, '#b5bcc2', x, 8, 15, 1)
-    if (rnd() < 0.25) bar(c, rnd() < 0.4 ? '#edd69d' : '#e3e9e8', x + 4, 9, 16, 7)
-  }
-  c.restore()
   for (const side of [1, -1]) {
     c.save()
     c.scale(side, 1)
@@ -285,19 +314,42 @@ export function island(c: Ctx, w: number, h: number, seed: number) {
       }
       if (i % 2 === 0) segment(c, '#ffffff99', 1.7, x - 12, y + 68, x + 5, y + 61)
     }
-    for (let i = 0; i < n; i++) {
-      const x = (i + 0.5) * U,
-        y = -x / 2
-      if (side === 1 && i < 3) continue
-      if (i === 1 || i === n - 1) stacks(c, x, y + 14, 0.71)
-      else {
-        for (let j = -2; j <= 2; j++)
-          pine(c, x + j * 13, y + 16 - j * 6.5, 0.48 + rnd() * 0.45, rnd() > 0.42 ? 0 : 1)
-      }
+    c.transform(1, -0.5, 0, 1, 0, 0)
+    bar(c, '#293d41', 0, 5, U * n, 23)
+    bar(c, '#58666b', 0, 6, U * n, 2)
+    for (let j = 0; j < 3; j++) {
+      const v = 9 + j * 6
+      bar(c, j === 1 ? '#cc6b39' : '#8c9792', 0, v, U * n, 5)
+      bar(c, '#fff7df70', 0, v, U * n, 1.6)
+    }
+    for (let j = 0; j < U * n; j += 28) {
+      bar(c, '#324453', j, 5, 4, 24)
+      bar(c, '#ffdf9960', j + 1, 5, 1.4, 24)
+      segment(c, '#a07537', 2, j, 3, j, -7, j + 28, -7)
+      segment(c, '#efbc6e', 1.8, j, 3, j + 28, 3)
     }
     c.restore()
   }
-  prism(c, center.x, center.y + 5, w * U, h * U, 4, '#5c7966', '#405957', '#294e50')
+  prism(c, 0, 5, w * U, h * U, 4, '#5c7966', '#405957', '#294e50')
+}
+
+export function wharf(c: Ctx, w: number, h: number, seed: number, p: DistrictProps) {
+  harbor(c, w, h, seed, p)
+  const x = (w + h) * U * 0.275,
+    bridge = { x, y: w * V - x * 0.5 }
+  c.save()
+  c.translate(bridge.x, bridge.y)
+  c.transform(1, 0.5, -1, 0.5, 0, 0)
+  bar(c, '#142c3d59', 48, -34, 432, 78)
+  bar(c, '#203746', 13, -44, 484, 87)
+  bar(c, '#a4a7a3', 13, -44, 484, 76)
+  bar(c, '#465461', 13, -34, 484, 59)
+  for (const y of [-29, -4, 19]) segment(c, y === -4 ? '#edd484' : '#b9c1c6', 1.4, 13, y, 494, y)
+  for (let x = 38; x < 484; x += 29) {
+    bar(c, '#b5bcc2', x, -16, 15, 1)
+    bar(c, '#b5bcc2', x, 8, 15, 1)
+  }
+  c.restore()
 }
 
 // Steel, ducts and the undercroft remain visible around the cutaway.

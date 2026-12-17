@@ -86,6 +86,7 @@ import {
   type Rollback,
 } from './index'
 import './works.css'
+import { constructionTarget } from '../campus/route'
 
 const icons: Partial<Record<Kind, LucideIcon>> = {
   rack: Server,
@@ -174,13 +175,13 @@ function ToolIcon({ kind }: { kind: Kind }) {
   return <Icon size={17} />
 }
 export default function Works({ s, update, initial }: Control & { initial?: string }) {
-  const startId = initial?.startsWith('site:') ? Number(initial.slice(5)) : 0
-  const [site, setSite] = useState(siteExists(s, startId) ? startId : 0)
-  const [hall, setHall] = useState<number | null>(initial === 'campus' ? null : starterAt)
-  const [tab, setTab] = useState<Panel>(initial === 'manager' ? 'manager' : 'inspect')
+  const [start] = useState(() => constructionTarget(s,initial))
+  const [site, setSite] = useState(start.site)
+  const [hall, setHall] = useState<number | null>(start.hall)
+  const [tab, setTab] = useState<Panel>(initial === 'manager' ? 'manager' : initial==='rack'?'build':'inspect')
   const [closed, setClosed] = useState(false)
-  const [path, setPath] = useState<number[]>([])
-  const [tool, setTool] = useState<Kind>('inspect')
+  const [path, setPath] = useState<number[]>(start.path)
+  const [tool, setTool] = useState<Kind>(initial==='rack'?'rack':'inspect')
   const [from, setFrom] = useState<number>()
   const [dir, setDir] = useState(0)
   const [layer, setLayer] = useState<Layer>('none')

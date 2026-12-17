@@ -1,7 +1,7 @@
 import { colors, localTree, region } from './regions'
 import { bar, buffer, diamond, glow, hash, linear, oval, polygon, random, segment, type Ctx } from './brush'
 import { U, V, project, openKinds, type Plot } from './plan'
-import { backWall, island, pine, undercroft } from './scenery'
+import { backWall, island, pine, grove, stacks, wharf, undercroft } from './scenery'
 import type { Cell, DistrictProps } from './types'
 
 const offerings: Record<string, { color: string; deck: string; light: string; shade: string }> = {
@@ -55,46 +55,93 @@ function soil(c: Ctx, kind: string, id: number, p: DistrictProps, turn: number, 
   const rnd = random(seed + id * 2953)
   const locked = kind === 'locked'
   const biome = region(p)
+  const paved = !openKinds.has(kind)
   const palette =
-    p.style === 'birch' && biome === 'coast' ? ['#869956', '#9aaa6f', '#859b62'] : colors(biome).land
+    p.style === 'birch' && biome === 'coast' ? ['#8d965f', '#939967', '#8e995d'] : colors(biome).land
   const color = palette[Math.floor(rnd() * 3)]
-  diamond(c, locked ? colors(biome).shade : color, 0, 0, 1.003, locked ? '#173c3859' : '#e7edc78a', 1.8)
+  diamond(c, locked ? colors(biome).shade : color, 0, 0, 1.02)
   c.save()
   c.transform(U, V, -U, V, 0, 0)
-  for (let j = 0; j < 64; j++) {
-    const x = rnd() * 0.9 - 0.45,
-      y = rnd() * 0.9 - 0.45
-    bar(c, rnd() < 0.5 ? '#223c3825' : '#ecfdd32e', x, y, 0.023 + rnd() * 0.04, 0.015 + rnd() * 0.019)
-  }
-  if (!locked) {
-    for (let i = 0; i < 4; i++) {
-      segment(c, '#d8ede9c2', 0.021, -0.41, -0.32, -0.41, -0.41, -0.32, -0.41)
-      c.rotate(Math.PI / 2)
+  c.rotate((turn * Math.PI) / 2)
+  // Grade the road frontage and pour concrete foundation slabs only where
+  // a structure actually stands. The remaining plots are buildable meadow.
+  for (let i = 0; i < 4; i++) {
+    const near = neighbor(p, id, i)
+    if (paved || near?.kind === 'road') {
+      bar(c, '#717a76', -0.5, -0.5, 1.01, 0.163)
+      bar(c, '#b5ae99', -0.5, -0.5, 1.01, 0.128)
+      bar(c, '#e5dabd', -0.5, -0.488, 1.01, 0.018)
+      for (let j = 0; j < 5; j++) bar(c, '#54595285', -0.49 + j * 0.2, -0.49, 0.01, 0.117)
     }
-    if (!openKinds.has(kind)) {
-      bar(c, '#82988a', -0.453, -0.453, 0.906, 0.906)
+    if (near?.kind === 'locked' && !locked) {
+      bar(c, '#28393670', -0.5, -0.5, 1, 0.077)
+      bar(c, '#edd2a3', -0.5, -0.49, 1, 0.018)
+      for (let j = 0; j < 6; j++) bar(c, '#293b3e', -0.5 + j / 6, -0.49, 0.066, 0.018)
+    }
+    c.rotate(Math.PI / 2)
+  }
+  if (paved) {
+    bar(c, '#818b87', -0.43, -0.43, 0.86, 0.86)
+    bar(c, '#545f60', -0.4, -0.4, 0.8, 0.8)
+  }
+  // Two scales of grain so a zoomed site still has footprints and cracks.
+  for (let j = 0; j < 91; j++) {
+    const x = rnd() * 0.93 - 0.48,
+      y = rnd() * 0.93 - 0.48
+    const k = j < 12 ? 2.8 : 0.64
+    bar(
+      c,
+      rnd() < 0.55 ? '#112b3321' : '#fff7ce25',
+      x,
+      y,
+      (0.023 + rnd() * 0.06) * k,
+      (0.018 + rnd() * 0.04) * k,
+    )
+  }
+  if (!locked && !paved && kind !== 'road') {
+    for (let i = 0; i < 4; i++) {
+      bar(c, '#493d2836', -0.5, -0.5, 1, 0.018)
+      segment(c, p.overview ? '#fff4d078' : '#f8f2cfe0', 0.021, -0.415, -0.31, -0.415, -0.415, -0.31, -0.415)
+      c.rotate(Math.PI / 2)
     }
   }
   c.restore()
   if (kind === 'road') pavement(c, p, id, turn)
   if (locked) {
-    for (let i = 0; i < 6; i++) {
-      const x = (rnd() - 0.5) * 104,
-        y = (rnd() - 0.5) * (52 - Math.abs(x) * 0.75)
-      const scale = 0.35 + rnd() * 0.53,
-        variant = p.style === 'birch' && rnd() > 0.5 ? 2 : Math.floor(rnd() * 2)
-      if (!localTree(c, biome, x, y, scale, variant)) pine(c, x, y, scale, variant)
+    // A planted perimeter marks unowned parcels. Trees are ordered from
+    // back to front and follow the local geography, including winter snow.
+    for (let j = 0; j < 11; j++) {
+      const x = (rnd() - 0.5) * 114
+      const y = (j / 10 - 0.5) * (65 - Math.abs(x) * 0.8)
+      const scale = 0.42 + rnd() * 0.86
+      const tint = rnd() > 0.85 ? 2 : Math.floor(rnd() * 2)
+      if (!localTree(c, biome, x, y, scale, tint)) {
+        if (rnd() > 0.47) pine(c, x, y, scale, tint)
+        else grove(c, x, y, scale, tint)
+      }
     }
-    // Survey marker. Uses a path instead of an emoji so WebView fonts never
-    // substitute a platform symbol.
-    oval(c, '#172f37cb', 0, -3, 13, 13)
-    c.beginPath()
-    c.arc(0, -6, 4, Math.PI, 2 * Math.PI)
-    c.strokeStyle = '#cbd6ca'
-    c.lineWidth = 2.4
-    c.stroke()
-    bar(c, '#ccd6c9', -6, -6, 12, 9)
-    bar(c, '#436266', -1, -3, 2, 4)
+  } else if (kind === 'road' && id % 2 === 1) {
+    const pt = project(-0.22, -0.43, turn)
+    segment(c, '#10273571', 2.5, pt.x, pt.y, pt.x + 33, pt.y + 5)
+    segment(c, '#273b48', 3, pt.x, pt.y, pt.x, pt.y - 29, pt.x - 6, pt.y - 31)
+    segment(c, '#fce2a5', 2.3, pt.x - 8, pt.y - 30, pt.x - 4, pt.y - 30)
+    glow(c, '#ffc370be', pt.x - 5, pt.y - 30, 8)
+  } else if (kind === 'grass') {
+    // Surveyed plots near an active entrance serve as staging areas. All
+    // props disappear as soon as a build order claims the underlying tile.
+    const near = dirs.findIndex((_, i) => neighbor(p, id, i)?.kind === 'road')
+    if (near >= 0 && id % 4 === 1) {
+      const pt = project(dirs[near][0] * 0.08, dirs[near][1] * 0.08, turn)
+      stacks(c, pt.x, pt.y, 0.45)
+    } else {
+      for (let j = 0; j < 3; j++) {
+        const x = (rnd() - 0.5) * 99,
+          y = (rnd() - 0.5) * (58 - Math.abs(x) * 0.8)
+        oval(c, '#22372c50', x, y, 5, 2.5)
+        oval(c, '#576742', x, y - 1, 4, 3)
+        oval(c, '#8f9e54', x - 1, y - 2, 3, 2)
+      }
+    }
   }
 }
 
@@ -182,7 +229,7 @@ export function terrain(p: DistrictProps, turn: number, plots: Plot[], ratio: nu
   c.translate(W / 2, H / 2)
   const seed = hash(p.city || 'HQ')
   const accent = (offerings[p.style || ''] || offerings.original).color
-  if (p.campus) island(c, w, h, seed)
+  if (p.campus) island(c, w, h)
   else undercroft(c, w, h, accent)
   for (const item of plots) {
     c.save()
@@ -190,6 +237,13 @@ export function terrain(p: DistrictProps, turn: number, plots: Plot[], ratio: nu
     if (p.campus) soil(c, item.cell.kind, item.id, p, turn, seed)
     else floor(c, item.cell, item.id, p, turn, seed)
     c.restore()
+  }
+  if (p.campus) {
+    c.save()
+    c.transform(U, V, -U, V, 0, 0)
+    bar(c, linear(c, -w / 2, -h / 2, w, h, '#ffb35126', '#fffed000', '#1930484e'), -w / 2, -h / 2, w, h)
+    c.restore()
+    wharf(c, w, h, seed, p)
   }
   if (!p.campus) {
     if (shadows) {

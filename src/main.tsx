@@ -16,7 +16,7 @@ class RecoveryBoundary extends Component<{children:ReactNode},{failed:boolean}>{
   render(){
     if(!this.state.failed)return this.props.children
     return <section className="loading">
-      <strong>The lab stopped unexpectedly.</strong>
+      <strong>The game stopped unexpectedly.</strong>
       <span>Reopen your last autosave paused or choose a backup.</span>
       <button className="setting-button" onClick={()=>{setGraphics(safeGraphics);location.reload()}}>Restart with safe graphics</button>
     </section>
@@ -27,7 +27,7 @@ function App() {
   const [page,setPage]=useState<'home'|'profile'|'load'>('home')
   const [audio,setAudio]=useState(preferences)
   const [recovery,setRecovery]=useState(interruptedSlot)
-  return active?<RecoveryBoundary><Suspense fallback={<div className="loading"><img src="./mark.svg" width="52" alt=""/>OPENING LAB</div>}>
+  return active?<RecoveryBoundary><Suspense fallback={<div className="loading"><img src="./mark.svg" width="52" alt=""/>OPENING CAMPUS</div>}>
     <Game slot={active.slot} initial={active.initial} exit={(target,audio)=>{
       running(null);setRecovery(null);setPage(target);setAudio(audio);activate(null)
     }}/>

@@ -1,3 +1,6 @@
+import { customers } from './customers'
+import { hitSign, drawSigns, wayfinding, type Sign } from './wayfinding'
+import { causeway, shoreline } from './harbor'
 import { Crew } from './activity'
 import { sound } from '../audio'
 import { readGraphics } from '../graphics'
@@ -55,6 +58,9 @@ export class Stage {
   private ghost = -1
   private moving = false
   private suppress = false
+  private signs: Sign[] = []
+  private signView?: View
+  private hoverId = -1
   private crew = new Crew()
   private c: Ctx
   private resize: ResizeObserver
@@ -64,6 +70,9 @@ export class Stage {
   private destroyed = false
   private transition?: { sheet: HTMLCanvasElement; at: number; dir: number }
   private build?: { at: number; id: number }
+  private frames = 0
+  private windowStart = -1
+  fps = 0
   daylight = false
 
   constructor(
@@ -71,12 +80,24 @@ export class Stage {
     private props: DistrictProps,
   ) {
     this.c = canvas.getContext('2d', { alpha: false })!
-    this.camera = { w: props.width, h: props.height, turn: 0, scale: 1, cx: 0, cy: 0 }
+    const saved = props.camera?.current
+    this.camera = { w: props.width, h: props.height, turn: saved?.turn ?? 0, scale: 1, cx: 0, cy: 0 }
     this.resize = new ResizeObserver(this.measure)
     this.measure()
+    if (saved) {
+      this.daylight = saved.daylight
+      this.t = saved.time
+      this.camera = this.bound({
+        ...this.camera,
+        scale: this.base * saved.scale,
+        cx: this.width / 2 + this.base * saved.dx,
+        cy: this.height / 2 + this.base * saved.dy,
+      })
+    }
     this.refresh(props)
     this.resize.observe(this.canvas)
     canvas.addEventListener('pointerdown', this.down)
+    canvas.addEventListener('pointerleave', this.leave)
     canvas.addEventListener('pointermove', this.move)
     canvas.addEventListener('pointerup', this.up)
     canvas.addEventListener('pointercancel', this.cancel)
@@ -86,11 +107,25 @@ export class Stage {
     this.raf = requestAnimationFrame(this.frame)
   }
   destroy() {
+    // Keep only six scalars while this site is offscreen. Textures and
+    // animation loops can be released even when returning to the same view.
+    if (this.props.camera) {
+      const v = this.target ?? this.camera
+      this.props.camera.current = {
+        turn: v.turn,
+        scale: v.scale / this.base,
+        dx: (v.cx - this.width / 2) / this.base,
+        dy: (v.cy - this.height / 2) / this.base,
+        time: this.t,
+        daylight: this.daylight,
+      }
+    }
     this.destroyed = true
     this.resize.disconnect()
     cancelAnimationFrame(this.raf)
     const canvas = this.canvas
     canvas.removeEventListener('pointerdown', this.down)
+    canvas.removeEventListener('pointerleave', this.leave)
     canvas.removeEventListener('pointermove', this.move)
     canvas.removeEventListener('pointerup', this.up)
     canvas.removeEventListener('pointercancel', this.cancel)
@@ -104,6 +139,7 @@ export class Stage {
   }
   refresh(p: DistrictProps) {
     const old = this.props
+    this.signView = undefined
     if (old.preview !== p.preview) {
       this.path = []
       this.ghost = -1
@@ -118,14 +154,15 @@ export class Stage {
     if (['clear', 'rain', 'storm', 'fog'].includes(p.weather || ''))
       sound.weather(p.weather as 'clear' | 'rain' | 'storm' | 'fog')
     const turn = this.camera.turn
-    const key = [p.width, p.height, turn, p.country, p.city, p.style, p.level, p.campus].join(':')
+    const key = [p.width, p.height, turn, p.country, p.city, p.style, p.level, p.campus, p.overview].join(':')
     const terrainKey =
       key +
       p.cells
         .map((a) => a.kind + Number(!!a.fiber) + Number(!!a.pipe) + Number(!!a.cable) + Number(!!a.reserved))
         .join(',')
-    if (this.horizonKey !== key) {
-      this.horizonKey = key
+    const skylineKey = key + ':' + (p.clients ?? 0)
+    if (this.horizonKey !== skylineKey) {
+      this.horizonKey = skylineKey
       horizon(this.sky.getContext('2d')!, p, turn)
     }
     if (terrainKey !== this.groundKey) {
@@ -148,7 +185,7 @@ export class Stage {
     const a = this.canvas.getBoundingClientRect()
     const w = Math.max(1, a.width),
       h = Math.max(1, a.height)
-    const d = pixelRatio(this.budget, w, h, devicePixelRatio) * (this.g.scale || 1)
+    const d = pixelRatio(this.budget, w, h, devicePixelRatio)
     const before = { width: this.width, height: this.height }
     this.width = w
     this.height = h
@@ -165,15 +202,15 @@ export class Stage {
     const factor = this.base > 0 ? this.camera.scale / this.base : 1
     const ox = (this.camera.cx - before.width / 2) / this.base
     const oy = (this.camera.cy - before.height / 2) / this.base
-    this.base = Math.max(0.001, scale)
+    this.base = Math.max(0.001, scale) * (this.props.overview && this.props.campus ? 1.15 : 1)
     this.target = undefined
     this.camera =
       factor > 1.03
         ? this.bound({
             ...this.camera,
-            scale: scale * factor,
-            cx: w / 2 + ox * scale,
-            cy: h / 2 + oy * scale,
+            scale: this.base * factor,
+            cx: w / 2 + ox * this.base,
+            cy: h / 2 + oy * this.base,
           })
         : this.home()
     this.transition = undefined
@@ -245,16 +282,12 @@ export class Stage {
   private wheel = (e: WheelEvent) => {
     e.preventDefault()
     const p = this.position(e)
-    this.target = this.zoomAt(
-      this.target || this.camera,
-      Math.exp(-clamp(e.deltaY * 0.0025, -0.6, 0.6)),
-      p,
-      p,
-    )
+    this.target = this.zoomAt(this.target || this.camera, Math.exp(-clamp(e.deltaY * 0.0025, -0.6, 0.6)), p, p)
     this.dirty = true
   }
   private down = (e: PointerEvent) => {
     if (e.button !== 0 || this.touches.size >= 2) return
+    this.leave()
     this.canvas.setPointerCapture(e.pointerId)
     const p = this.position(e)
     this.touches.set(e.pointerId, { ...p, start: p })
@@ -277,9 +310,27 @@ export class Stage {
     if (id !== -1 && buildPaths.has(this.props.preview || '')) extendPath(this.path, id, this.props.width)
     this.dirty = true
   }
+  private leave = () => {
+    this.hoverId = -1
+    this.canvas.style.cursor = ''
+  }
+  private pointAt(p: Point) {
+    const v = this.camera
+    const q = { x: (p.x - v.cx) / v.scale, y: (p.y - v.cy) / v.scale }
+    const label = hitSign(this.signs, p.x, p.y)
+    if (label !== undefined) return label
+    const hit = hitModel(q, this.area)
+    return hit >= 0 ? hit : plotAt(p, v)
+  }
   private move = (e: PointerEvent) => {
     const last = this.touches.get(e.pointerId)
-    if (!last) return
+    if (!last) {
+      if (this.props.overview && e.pointerType === 'mouse') {
+        this.hoverId = this.pointAt(this.position(e))
+        this.canvas.style.cursor = this.hoverId >= 0 ? 'pointer' : 'grab'
+      }
+      return
+    }
     const p = this.position(e)
     if (distance(p, last.start) > 6) this.moving = true
     this.touches.set(e.pointerId, { ...p, start: last.start })
@@ -332,7 +383,7 @@ export class Stage {
     if (this.inspector) {
       const q = { x: (p.x - v.cx) / v.scale, y: (p.y - v.cy) / v.scale }
       actor = this.crew.hit(q)
-      id = actor?.id ?? hitModel(q, this.area)
+      id = hitSign(this.signs, p.x, p.y) ?? actor?.id ?? hitModel(q, this.area)
     }
     if (id === -1) id = plotAt(p, v)
     const trace = buildPaths.has(this.props.preview || '')
@@ -362,6 +413,11 @@ export class Stage {
   private frame = (now: number) => {
     if (this.destroyed) return
     this.raf = requestAnimationFrame(this.frame)
+    if (this.props.suspended) {
+      this.windowStart = -1
+      this.last = -1
+      return
+    }
     const delta = this.last < 0 ? 0 : Math.min(90, now - this.last)
     if (!this.dirty && this.last >= 0 && delta + 1 < 1000 / this.budget.fps) return
     this.dirty = false
@@ -383,6 +439,18 @@ export class Stage {
         }
     }
     this.paint()
+    if (this.g.monitor) {
+      if (this.windowStart < 0) {
+        this.frames = 0
+        this.windowStart = now
+      }
+      this.frames++
+      if (now - this.windowStart >= 1000) {
+        this.fps = Math.round((this.frames * 1000) / (now - this.windowStart))
+        this.windowStart = now
+        this.frames = 0
+      }
+    }
   }
   private paint() {
     const c = this.c,
@@ -403,6 +471,8 @@ export class Stage {
     const particles = !this.low && !this.g.noParticles
     c.setTransform(1, 0, 0, 1, 0, 0)
     c.drawImage(this.sky, 0, 0)
+    if (p.campus && particles && p.weather !== 'storm') shoreline(c, W * D, H * D, t, p, night)
+    customers(c, W * D, H * D, H, p, t, particles)
     c.setTransform(v.scale * D, 0, 0, v.scale * D, v.cx * D, v.cy * D)
     c.drawImage(scene.canvas, -scene.W / 2, -scene.H / 2, scene.W, scene.H)
     if (overlay) heatmap(c, this.area, p.overlay, t, !this.low)
@@ -410,7 +480,8 @@ export class Stage {
       const n = v.turn & 1 ? p.height : p.width,
         m = v.turn & 1 ? p.width : p.height
       const a = project(n / 2 + 0.05, m / 2 - 0.94)
-      crane(c, a.x, a.y + 14, t, 0.74)
+      if (!this.low) causeway(c, n, m, t, night)
+      crane(c, a.x, a.y + 14, t, 0.9)
     }
     const show = this.ghost >= 0 ? this.ghost : p.selected
     const route = this.path.length ? this.path : p.path
@@ -426,6 +497,7 @@ export class Stage {
       if (x < x0 - U || x > x1 + U || y < y0 - 62 || y > y1 + 163) continue
       const active = id === show
       const open = openKinds.has(cell.kind)
+      if (!active && id === this.hoverId) diamond(c, '#ffe7ac3e', x, y, 1, '#ffbf78', 3)
       if (active) tileFocus(c, x, y, !!p.blocked && this.ghost < 0)
       if (open) {
         if (cell.kind === 'corridor' && cell.fiber && !overlay) {
@@ -457,10 +529,14 @@ export class Stage {
     }
     if (!overlay) this.crew.drawBefore(c, this.art, Infinity)
     if (p.campus && night > 0) bar(c, 'rgba(5,19,49,' + night * 0.51 + ')', x0, y0, W / v.scale, H / v.scale)
-    if (!p.campus && night > 0)
-      bar(c, 'rgba(10,26,54,' + night * 0.255 + ')', x0, y0, W / v.scale, H / v.scale)
+    if (!p.campus && night > 0) bar(c, 'rgba(10,26,54,' + night * 0.255 + ')', x0, y0, W / v.scale, H / v.scale)
     if (!overlay && night > 0.02)
       for (const { cell, x, y } of this.area) {
+        if (p.campus && cell.kind === 'road' && !this.low) {
+          const marker = project(-0.22, -0.43, v.turn)
+          glow(c, '#ffd18b61', x + marker.x, y + marker.y, 57, 0.45)
+          continue
+        }
         if (openKinds.has(cell.kind)) continue
         c.save()
         c.globalAlpha = night
@@ -487,8 +563,7 @@ export class Stage {
         const h = height(cell)
         if (cell.disabled || (cell.health ?? 100) < 30)
           tag(c, '!', '#ff8a7a', x, y - h - 9, clamp(12 / v.scale, 16, 25))
-        else if ((cell.temperature || 0) >= 49)
-          tag(c, Math.round(cell.temperature!) + '°', hue, x, y - h - 8, 16)
+        else if ((cell.temperature || 0) >= 49) tag(c, Math.round(cell.temperature!) + '°', hue, x, y - h - 8, 16)
         else if ((cell.quantity || 0) > 1) tag(c, '×' + cell.quantity, '#b7f6ed', x, y - h - 4, 16)
         else if ((cell.grade || 0) > 1 && v.scale > 0.41)
           tag(c, cell.grade === 2 ? 'II' : 'III', '#ffe1a7', x, y - h - 6, 14)
@@ -514,8 +589,7 @@ export class Stage {
     }
     c.setTransform(D, 0, 0, D, 0, 0)
     if (p.campus && p.weather !== 'clear') {
-      if (p.weather === 'fog')
-        bar(c, linear(c, 0, 0, 0, H, '#d1e3e692', '#d6e3e517', '#c2d2d53e'), 0, 0, W, H)
+      if (p.weather === 'fog') bar(c, linear(c, 0, 0, 0, H, '#d1e3e692', '#d6e3e517', '#c2d2d53e'), 0, 0, W, H)
       if (p.weather === 'rain' || p.weather === 'storm') {
         const storm = p.weather === 'storm'
         bar(c, storm ? '#172b4950' : '#253c5929', 0, 0, W, H)
@@ -529,6 +603,13 @@ export class Stage {
         }
       }
     }
+    if (p.overview && p.campus && p.selected === null && !p.preview && !overlay) {
+      if (this.signView !== v) {
+        this.signs = wayfinding(this.area, v, W, H)
+        this.signView = v
+      }
+      drawSigns(c, this.signs, this.hoverId)
+    } else this.signs = []
     if (this.transition) {
       const elapsed = (t - this.transition.at) / 0.25
       if (elapsed >= 1) this.transition = undefined

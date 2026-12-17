@@ -14,13 +14,13 @@ for(const f of paths('public').sort()){
  if(f.startsWith('public/sound/'))add(f,'scripts/music',original,'Adaptive instrumental score','Original synthesized stereo master encoded as Ogg Opus')
  else if(f.startsWith('public/district/'))add(f,'scripts/art',original,'Directional industrial sprite atlas',f.includes('-low')?'Cycles render, reduced 50%, WebP':'Cycles render, WebP')
  else if(f.endsWith('advanced.png'))add(f,'Created for the game with OpenAI image generation',original,'Menu and public introduction','Unmodified original. UI text is separate.')
- else if(f.endsWith('mark.svg'))add(f,'Classic identity',original,'Application mark','Unchanged vector')
+ else if(f.endsWith('mark.svg'))add(f,'DETECH Advanced identity',original,'Application mark','Isometric CF monogram shared with the launcher and title')
  else if(f.startsWith('public/licenses'))add(f,'Fontsource','SIL Open Font License 1.1','License notice','Unmodified')
  else throw Error('Missing provenance '+f)
 }
 for(const f of paths('dist/assets').filter(f=>f.endsWith('.woff2')).sort())add(f,'@fontsource-variable/'+(f.includes('inter-')?'inter':'space-grotesk'),'SIL OFL 1.1, see public/licenses','Latin user interface font','Packaged WOFF2')
 add('src/business/atlas.ts','Natural Earth via QGIS','Public domain','Operating region map','Simplified and projected to SVG paths')
-for(const f of ['native/frontier.xml','native/ic_launcher.xml','src/logo.ts','src/game/people.ts',...paths('src/district').filter(f=>f.endsWith('.ts')&&!f.endsWith('.test.ts'))]){
+for(const f of ['native/frontier.xml','native/ic_launcher.xml','src/logo.ts','src/ui/Title.tsx','src/campus/Desk.tsx','src/commissions/Illustration.tsx','src/campaign/Setup.tsx','src/game/people.ts',...paths('src/district').filter(f=>f.endsWith('.ts')&&!f.endsWith('.test.ts'))]){
  if(existsSync(f))add(f,'Compute Frontier project sources',original,'Procedural or vector art source','Generated or rendered at runtime')
 }
 writeFileSync('docs/ASSETS.json',JSON.stringify(assets,null,2)+'\n')

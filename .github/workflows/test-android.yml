@@ -4,9 +4,14 @@ on:
   workflow_dispatch:
     inputs:
       build_run:
-        description: 'Run ID for debug artifact, or a release tag such as v4.0.0 for the signed build'
+        description: 'Run ID for debug artifact, or a release tag such as v4.1.0 for the signed build'
         required: true
         type: string
+      previous_tag:
+        description: 'Optional signed release, e.g. v4.0.0, to install and play before an in-place upgrade'
+        required: false
+        type: string
+        default: ''
 
 permissions:
   actions: read
@@ -16,15 +21,39 @@ jobs:
   phone:
     runs-on: ubuntu-latest
     timeout-minutes: 12
+    env:
+      PREVIOUS_TAG: ${{ inputs.previous_tag }}
+      TARGET: ${{ inputs.build_run }}
     steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/android-tap.py
+          sparse-checkout-cone-mode: false
+
+      - name: Check release pair
+        if: inputs.previous_tag != ''
+        shell: bash
+        run: |
+          version='^v[0-9]+[.][0-9]+[.][0-9]+$'
+          if [[ ! "$PREVIOUS_TAG" =~ $version || ! "$TARGET" =~ $version || "$PREVIOUS_TAG" == "$TARGET" ]]; then
+            echo 'For in-place upgrades choose two different signed release tags.'
+            exit 1
+          fi
+
       - name: Download signed APK
         if: startsWith(inputs.build_run, 'v')
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.build_run }}
           GH_REPO: ${{ github.repository }}
         run: |
-          gh release download "$TAG" -p 'Compute-Frontier*.apk' --output app-debug.apk
+          gh release download "$TARGET" -p 'Compute-Frontier*.apk' --output app-debug.apk
+          if [[ -n "$PREVIOUS_TAG" ]]; then
+            gh release download "$PREVIOUS_TAG" -p 'Compute-Frontier*.apk' --output previous.apk
+            if [[ "$PREVIOUS_TAG" == 'v4.0.0' ]]; then
+              echo '3a02b19e9896bc1c7fc56cbc5028e1b45991de99e68318e5fba1a91cc2980df8  previous.apk' | sha256sum -c -
+            fi
+          fi
           echo "APP=com.computefrontier.tycoon.advanced" >> "$GITHUB_ENV"
       - uses: actions/download-artifact@v7
         if: "!startsWith(inputs.build_run, 'v')"
@@ -40,14 +69,32 @@ jobs:
 
       - uses: android-actions/setup-android@v4
         with:
-          packages: 'platform-tools emulator system-images;android-34;default;x86_64'
+          packages: 'platform-tools build-tools;34.0.0 emulator system-images;android-34;default;x86_64'
 
       - name: Install, launch and open company transfer on Android 14
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p checks
-          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/build-tools/34.0.0:$PATH"
+          app=${APP:-com.computefrontier.tycoon.advanced.debug}
+          first=app-debug.apk
+          if [[ -n "$PREVIOUS_TAG" ]]; then
+            first=previous.apk
+            # No debug keys, downgrades or alternate package IDs in this test.
+            release_code() {
+              local file="$1" tag="$2" info
+              apksigner verify --print-certs "$file" > "checks/$file.certificate"
+              grep -Fxq 'Signer #1 certificate SHA-256 digest: 65aa1aa624fa6d8ea23e3726fc7b67e0e672e5678832964ca64308c0ad592ae2' "checks/$file.certificate"
+              info=$(aapt dump badging "$file" | sed -n '1p')
+              echo "$info" > "checks/$file.info"
+              [[ "$info" == "package: name='$app' "* && "$info" == *" versionName='${tag#v}' "* ]]
+              sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" "checks/$file.info"
+            }
+            old_code=$(set -e; release_code previous.apk "$PREVIOUS_TAG")
+            new_code=$(set -e; release_code app-debug.apk "$TARGET")
+            test "$old_code" -lt "$new_code"
+          fi
           sudo chgrp "$(id -gn)" /dev/kvm
           sudo chmod g+rw /dev/kvm
           emulator -accel-check
@@ -76,29 +123,38 @@ jobs:
           adb shell settings put global animator_duration_scale 0
           adb shell input keyevent KEYCODE_WAKEUP
           adb shell wm dismiss-keyguard
-          adb install app-debug.apk
-          app=${APP:-com.computefrontier.tycoon.advanced.debug}
           adb shell cmd connectivity airplane-mode enable
           adb shell svc wifi disable
           adb shell svc data disable
-          adb shell settings get global airplane_mode_on | grep -q 1
-          adb shell pm path "$app" | tee checks/install.txt
-          apkpath=$(sed -n '1s/^package://p' checks/install.txt | tr -d '\r')
-          # A release installation can contain an ART directory unreadable by
-          # the shell. Measure the installed APK itself on every build.
-          adb shell du -k "$apkpath" >> checks/install.txt
-          if adb shell du -sk "$(dirname "$apkpath")" > checks/package-dir.txt; then
-            cat checks/package-dir.txt >> checks/install.txt
-          else
-            echo "Full package directory unavailable to Android shell" >> checks/install.txt
-          fi
-          adb shell sha256sum "$apkpath" | tee checks/on-device.sha256
-          grep -F "$(sha256sum app-debug.apk | cut -d' ' -f1)" checks/on-device.sha256
-          adb logcat -c
-          adb shell am start -W -n "$app/com.computefrontier.tycoon.advanced.MainActivity" | tee checks/startup.txt
-          original_pid=$(adb shell pidof "$app" | tr -d '\r')
-          echo "Game PID $original_pid"
-          cat checks/install.txt
+          install_and_launch() {
+            local file="$1" prefix="$2" apkpath expected
+            local -a flags=()
+            if [[ "$file" == app-debug.apk && -n "$PREVIOUS_TAG" ]]; then flags=(-r); fi
+            adb shell settings get global airplane_mode_on | grep -q 1
+            adb install "${flags[@]}" "$file"
+            adb shell pm path "$app" | tee "checks/${prefix}install.txt"
+            apkpath=$(sed -n '1s/^package://p' "checks/${prefix}install.txt" | tr -d '\r')
+            test -n "$apkpath"
+            adb shell pm list packages -U "$app" | tr -d '\r' | grep -F "package:$app uid:" | tee "checks/${prefix}uid.txt"
+            # Optimized ART code may be unreadable to the Android shell.
+            adb shell du -k "$apkpath" >> "checks/${prefix}install.txt"
+            if adb shell du -sk "$(dirname "$apkpath")" > "checks/${prefix}package-dir.txt"; then
+              cat "checks/${prefix}package-dir.txt" >> "checks/${prefix}install.txt"
+            else
+              echo "Full package directory unavailable to Android shell" >> "checks/${prefix}install.txt"
+            fi
+            adb shell sha256sum "$apkpath" | tee "checks/${prefix}on-device.sha256"
+            expected=$(sha256sum "$file" | cut -d' ' -f1)
+            grep -F "$expected" "checks/${prefix}on-device.sha256"
+            adb logcat -c
+            adb shell am start -W -n "$app/com.computefrontier.tycoon.advanced.MainActivity" | tee "checks/${prefix}startup.txt"
+            original_pid=$(adb shell pidof "$app" | tr -d '\r')
+            echo "Game PID $original_pid"
+            cat "checks/${prefix}install.txt"
+          }
+          prefix=''
+          if [[ -n "$PREVIOUS_TAG" ]]; then prefix=previous-; fi
+          install_and_launch "$first" "$prefix"
           # The activity starts before a new Android WebView has painted its first page.
           for _ in {1..24}; do
             sleep 3
@@ -110,8 +166,9 @@ jobs:
           adb shell uiautomator dump /sdcard/title.xml || true
           adb pull /sdcard/title.xml checks/title.xml || true
           grep -oE '(text|content-desc)="[^"]+"' checks/title.xml | cut -c1-100 || true
-          adb shell dumpsys meminfo "$app" > checks/memory-menu.txt
-          adb shell input tap 708 348
+          adb shell dumpsys meminfo "$app" > "checks/${prefix}memory-menu.txt"
+          tap() { python3 scripts/android-tap.py "checks/$1.xml" "$2"; }
+          tap title 'Import company'
           for _ in {1..4}; do
             sleep 3
             adb shell uiautomator dump /sdcard/transfer.xml || true
@@ -125,7 +182,7 @@ jobs:
           grep -E 'FATAL EXCEPTION|Process: |Fatal signal| >>> ' checks/system-crashes.log || true
           adb logcat -d -s AndroidRuntime:E chromium:E ActivityManager:E > checks/errors.log
           adb shell pidof "$app"
-          adb shell dumpsys meminfo "$app" > checks/memory-import.txt
+          adb shell dumpsys meminfo "$app" > "checks/${prefix}memory-import.txt"
           wc -c checks/*.png
           tail -10 checks/errors.log
           test "$(wc -c <checks/title.png)" -gt 100000
@@ -149,7 +206,7 @@ jobs:
             fi
           }
           check_crashes "$original_pid" checks/launch-game.log
-          # Coordinates use the 844x392 mdpi landscape AVD created above.
+          # Capture every layout before locating its active buttons or fields.
           inspect() {
             local label="$1"
             sleep 2
@@ -158,33 +215,64 @@ jobs:
             adb pull /sdcard/screen.xml "checks/$label.xml"
             grep -oE '(text|content-desc)="[^"]+"' "checks/$label.xml" | cut -c1-100 || true
           }
-          adb shell input tap 65 36
-          sleep 1
-          adb shell input tap 166 217
-          sleep 1
-          adb shell input tap 740 350
+          check_company() {
+            # WebView can split the founder, separator and role into three
+            # accessibility nodes. Confirm this is the open company profile.
+            grep -qi 'Valuation' "$1"
+            grep -qi 'AstraCampus' "$1"
+            grep -qiE '(^|[[:space:]"])Det([[:space:]"]|$)' "$1"
+          }
+          tap transfer Back
+          inspect home
+          tap home 'New game'
+          inspect mode
+          tap mode Next
           inspect profile
-          adb shell input tap 140 133
+          tap profile field:1
           sleep 1
           adb shell input text AstraCampus
           if adb shell dumpsys input_method | grep 'mInputShown=true'; then adb shell input keyevent BACK; fi
           sleep 1
-          adb shell input tap 140 204
+          tap profile field:2
           sleep 1
           adb shell input text Det
           if adb shell dumpsys input_method | grep 'mInputShown=true'; then adb shell input keyevent BACK; fi
           inspect names
-          adb shell input tap 738 351
+          tap names Next
           inspect budget
-          adb shell input tap 695 348
+          tap budget 'Found company'
           sleep 7
-          inspect lab
-          grep -i 'AstraCampus' checks/lab.xml
-          grep -E 'Construction|Build a rig|Start clock' checks/lab.xml
-          adb shell input tap 225 74
+          grep -qi 'AstraCampus' checks/names.xml
+          if [[ -n "$PREVIOUS_TAG" ]]; then
+            # The previous release completed its own normal new-game and
+            # autosave path. Keep every byte of its app data for the upgrade.
+            inspect before-upgrade
+            grep -qi 'Construction' checks/before-upgrade.xml
+            tap before-upgrade 'Company menu'
+            inspect previous-company
+            check_company checks/previous-company.xml
+            check_crashes "$original_pid" checks/previous-gameplay.log
+            adb shell am force-stop "$app"
+            install_and_launch app-debug.apk ''
+            cmp checks/previous-uid.txt checks/uid.txt
+            sleep 6
+            for _ in {1..6}; do
+              inspect upgraded
+              if grep -qi 'Continue' checks/upgraded.xml; then break; fi
+            done
+            adb shell dumpsys meminfo "$app" > checks/memory-menu.txt
+            tap upgraded Continue
+            sleep 4
+          fi
+          inspect campus
+          grep -qiE 'Campus construction map|Commissions|Campus location' checks/campus.xml
+          tap campus Construction
           sleep 3
           inspect district
-          grep -E 'Rotate view right|Hall 01|Campus or hall|Fit site' checks/district.xml
+          grep -qiE 'Hall 01|Campus or hall' checks/district.xml
+          tap district 'Rotate view right'
+          inspect rotated
+          grep -qi 'View 2 of 4' checks/rotated.xml
           adb shell dumpsys meminfo "$app" > checks/memory-district.txt
           grep 'TOTAL PSS' checks/memory-*.txt || true
           test "$(adb shell pidof "$app" | tr -d '\r')" = "$original_pid"
@@ -194,7 +282,14 @@ jobs:
           sleep 6
           inspect restored
           if ! grep -qiE 'Continue|AstraCampus' checks/restored.xml; then inspect restored; fi
-          grep -qiE 'Continue|AstraCampus' checks/restored.xml
+          tap restored Continue
+          sleep 3
+          inspect reopened
+          grep -qiE 'Campus construction map|Commissions|Campus location' checks/reopened.xml
+          tap reopened 'Company menu'
+          inspect saved-company
+          check_company checks/saved-company.xml
+          adb shell settings get global airplane_mode_on | grep -q 1
           check_crashes "$(adb shell pidof "$app" | tr -d '\r')" checks/restart.log
 
       - uses: actions/upload-artifact@v6

@@ -5,9 +5,9 @@ const config: CapacitorConfig = {
   appName: 'Compute Frontier Advanced',
   webDir: 'dist',
   loggingBehavior: 'none',
-  backgroundColor: '#08101e',
+  backgroundColor: '#10181d',
   android: {
-    backgroundColor: '#08101e',
+    backgroundColor: '#10181d',
     allowMixedContent: false,
     // Keep the debug APK playable without exposing the WebView inspector.
     webContentsDebuggingEnabled: false,

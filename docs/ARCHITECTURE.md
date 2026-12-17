@@ -4,7 +4,7 @@ Advanced extends the Classic game. The TypeScript state model and Phaser lab rem
 
 ## Execution
 
-- React owns the current immutable company snapshot, routing, menus and tablet or phone layouts. Phaser renders the original floor. Global lazily imports the industrial district and management pages. The covered Phaser scene stops drawing while a full-screen app owns the view.
+- React owns the current immutable company snapshot, routing, menus and tablet or phone layouts. The initial campus is a Canvas district. Phaser loads on demand inside Lab and releases its renderer when the player leaves. Six camera values per visited campus survive a trip indoors or to a department, and expire on company exit. Global lazily imports the construction editor and management pages. The covered Phaser scene stops drawing while a full-screen app owns the view.
 - A day is a fixed simulation step. The clock posts one snapshot to a module worker every four, two or 0.8 seconds at 1×, 2× or 5×. It does not enqueue more work while busy. UI edits invalidate late results. Worker creation failure falls back to a main-thread step. Hidden devices stop advancing and do not bill missed time on resume.
 - The clock pauses on new incidents and challenge resolution. The Construction, Discovery, Career, Markets and Dispatch pages have their own speed control. Settings, the phone, other full-screen Classic apps and the Global overview freeze time.
 - The simulation clones mutable structures, preserves pseudorandom generator state and commits one complete day. Validating saves and serialization use the main JS thread. Android storage writes run on a single native I/O executor. Most large maps are bounded. Models and player-authored content still require space as play continues.

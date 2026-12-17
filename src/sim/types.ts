@@ -117,6 +117,7 @@ export interface Contract {
   skill: number
 }
 export interface GameState {
+  commissions?: import('../commissions/terms').Commissions
   campaign?: import('../campaign/types').Campaign
   works?: import('../works').WorksState
   infra?: import('../infra').InfraState

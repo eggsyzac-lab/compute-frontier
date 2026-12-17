@@ -134,8 +134,8 @@ function route(a: string, b: string) {
   return 'M' + x + ' ' + y + ' Q' + (x + u) / 2 + ' ' + midY + ' ' + u + ' ' + v
 }
 
-function World({ s, ask }: Pane) {
-  const [id, setId] = useState(s.founder.country)
+function World({ s, ask, region }: Pane & { region?: string }) {
+  const [id, setId] = useState(region && places.has(region) ? region : s.founder.country)
   const actions = useRef<HTMLDivElement>(null)
   const [zoom, setZoom] = useState(false)
   const [layer, setLayer] = useState(0)
@@ -1046,7 +1046,7 @@ export default function Economy({ s, update, initial }: Props) {
         <strong>{pct(s.economy.rate)}% rate</strong>
       </div>
       {tab === 'world' ? (
-        <World s={s} ask={ask} />
+        <World s={s} ask={ask} region={initial?.startsWith('region:') ? initial.slice(7) : undefined} />
       ) : tab === 'treasury' ? (
         <Treasury s={s} ask={ask} />
       ) : (

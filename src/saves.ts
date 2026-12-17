@@ -1,3 +1,4 @@
+import {validCommissions} from './commissions'
 import {validCampaign} from './campaign'
 import {validWorks} from './works'
 import {validInfra} from './infra'
@@ -131,6 +132,7 @@ function valid({ state: s, speed, audio }: Save): boolean {
     const table=inventory(s)
     if(s.fleet.sites.some(site=>site.lots.some(l=>!table.has(l.id))))return false
   }
+  if(s.commissions!==undefined&&(!s.campaign||!validCommissions(s.commissions,s)))return false
   if(s.campaign!==undefined&&(!validCampaign(s.campaign,s)||!s.works||!s.economy||!s.discovery))return false
   if((s.works!==undefined&&!validWorks(s.works,s))||(s.infra!==undefined&&!validInfra(s.infra,s))||
      (s.discovery!==undefined&&!validDiscovery(s.discovery,s))||(s.economy!==undefined&&!validEconomy(s.economy,s)))return false

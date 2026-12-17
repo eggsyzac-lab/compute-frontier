@@ -83,3 +83,8 @@
     bottom: 5px;
   }
 }
+.dt-stage .cf-fps {
+  left: 9px;
+  bottom: 60px;
+  top: auto;
+}

@@ -21,7 +21,7 @@ function plan(p: DistrictProps, low: boolean): Route[] {
     const start = site('road')
     if (start === -1) return route
     const lastRoad = cells.map((c) => c.kind).lastIndexOf('road')
-    to('van', start, lastRoad, 1.5)
+    to('van', start, lastRoad, 3.1)
     if (!low && lastRoad !== start) to('service', lastRoad, start, 1.5)
     to('security', start, Math.max(0, site('checkpoint')), 2)
   } else {
@@ -119,7 +119,8 @@ export class Crew {
       c.translate(x, y)
       if (role === 'van' || role === 'service' || role === 'lift') {
         const row = role === 'van' ? 0 : role === 'service' ? 1 : 2
-        if (role === 'lift') c.scale(0.85, 0.85)
+        const scale = role === 'lift' ? 0.85 : 0.73
+        c.scale(scale, scale)
         oval(c, '#04172a54', 1, 2, 29, 11)
         if (!art.draw(c, 'traffic', 0, row * 4 + heading)) {
           prism(c, 0, 0, 48, 19, 16, '#cbdfdf', '#82929b', '#53657a')
