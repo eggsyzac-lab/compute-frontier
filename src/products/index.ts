@@ -1,3 +1,4 @@
+import {locked} from '../progression'
 import { parameters, workloads } from '../sim/data'
 import { news } from '../sim/world'
 import type { GameState, Model, Specialization, Stats } from '../sim/types'
@@ -336,6 +337,7 @@ export function productEffects(s: GameState) {
   return total
 }
 export function productError(s: GameState, draft: ProductDraft, existing?: number): string {
+  if(draft.kind==='robotics'&&locked(s,'robotics'))return locked(s,'robotics')!
   if (!s.liveId) return 'Launch your first model in Models before developing an app.'
   if (!productKinds.includes(draft.kind)) return 'Select a product category.'
   if (!named(draft.name)) return 'Choose a product name, up to 32 characters.'

@@ -1,3 +1,14 @@
+import type { Point, View } from './plan'
+
+// Optional player layer. The renderer owns time and projection, while the
+// walking scene owns pathfinding and the founder sprite.
+export type Walker = {
+  frame: (view: View, time: number) => Point
+  floor: (ctx: CanvasRenderingContext2D, view: View, time: number) => void
+  draw: (ctx: CanvasRenderingContext2D, view: View, time: number) => void
+  marker: (ctx: CanvasRenderingContext2D, view: View, time: number) => void
+  follow: boolean
+}
 export type Cell = {
   kind: string
   grade?: number
@@ -19,6 +30,7 @@ export type Cell = {
 }
 export type CameraMemory = { turn:number; scale:number; dx:number; dy:number; daylight:boolean; time:number }
 export type DistrictProps = {
+  walker?: Walker
   camera?: { current?: CameraMemory }
   cells: Cell[]
   width: number

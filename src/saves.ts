@@ -1,3 +1,5 @@
+import {validDevices} from './devices'
+import {validJourney} from './progression'
 import {validCommissions} from './commissions'
 import {validCampaign} from './campaign'
 import {validWorks} from './works'
@@ -5,7 +7,7 @@ import {validInfra} from './infra'
 import {validEconomy} from './economy'
 import {validDiscovery} from './discovery'
 import {inventory} from './fleet'
-import {getSnapshot,putSnapshot,hasVault,snapshotKeys,eraseSnapshots} from './vault'
+import {getSnapshot,putSnapshot,hasVault,snapshotKeys,eraseSnapshots,pinUpgradeSnapshot} from './vault'
 import {interruptedSlot,running} from './recovery'
 import { validFleet } from './fleet'
 import { validProducts } from './products'
@@ -29,7 +31,7 @@ export type Save = {
   audio: boolean
 }
 
-type Snapshot = Save & { version: number; savedAt: number; recovered?:boolean }
+type Snapshot = Save & { version: number; savedAt: number; writer?: string; recovered?:boolean }
 
 export const slotIds = [0,1,2,3] as const
 export type Slot = (typeof slotIds)[number]
@@ -39,9 +41,13 @@ const classicKey = (id:Slot) => 'compute-frontier.save.v4.' + id
 const legacyKey = (id:Slot) => 'compute-frontier.save.v2.' + id
 const previousKey = (id:Slot) => 'compute-frontier.save.v3.' + id
 const version = 5
+const writer = '4.3.0'
 export const checkpoints = ['start','weekA','weekB','replaced'] as const
 type Checkpoint = typeof checkpoints[number]
-const checkpointKey = (slot:Slot, point:Checkpoint) => keyFor(slot)+'.'+point
+// Read-only in the normal checkpoint API. Neither the weekly rotation nor a
+// subsequent Restore / Replace action can overwrite this slot's upgrade copy.
+const allPoints = [...checkpoints, 'upgrade43'] as const
+const checkpointKey = (slot:Slot, point:typeof allPoints[number]) => keyFor(slot)+'.'+point
 let latestTime = 0
 let pending = Promise.resolve(true)
 
@@ -134,6 +140,7 @@ function valid({ state: s, speed, audio }: Save): boolean {
     if(s.fleet.sites.some(site=>site.lots.some(l=>!table.has(l.id))))return false
   }
   if(s.commissions!==undefined&&(!s.campaign||!validCommissions(s.commissions,s)))return false
+  if(!validJourney(s)||!validDevices(s.devices,s)) return false
   if(s.campaign!==undefined&&(!validCampaign(s.campaign,s)||!s.works||!s.economy||!s.discovery))return false
   if((s.works!==undefined&&!validWorks(s.works,s))||(s.infra!==undefined&&!validInfra(s.infra,s))||
      (s.discovery!==undefined&&!validDiscovery(s.discovery,s))||(s.economy!==undefined&&!validEconomy(s.economy,s)))return false
@@ -170,7 +177,7 @@ function decode(value: string | null): Snapshot | null {
 }
 
 export function exportSave(save: Save): string {
-  return JSON.stringify({ ...save, version, savedAt: Date.now() })
+  return JSON.stringify({ ...save, version, writer, savedAt: Date.now() })
 }
 
 export function parseSave(value: string): Save | null {
@@ -203,7 +210,7 @@ async function readKey(key: string): Promise<Snapshot | null> {
 }
 
 export async function readBackups(slot:Slot) {
-  const copies=await Promise.all(checkpoints.map(async point=>{
+  const copies=await Promise.all(allPoints.map(async point=>{
     const data=await readKey(checkpointKey(slot,point))
     return data?{slot,point,data}:null
   }))
@@ -237,31 +244,68 @@ export function readSlots() {
 }
 
 function fallbackKeys(slot:Slot) {
-  return [keyFor(slot),...checkpoints.map(point=>checkpointKey(slot,point))]
+  return [keyFor(slot),...allPoints.map(point=>checkpointKey(slot,point))]
+}
+
+async function occupiedSlots() {
+  const keys = new Set(hasVault() ? await snapshotKeys() : [])
+  try {for(const k of (await Preferences.keys()).keys) keys.add(k)} catch { /* optional fallback */ }
+  return slotIds.filter(slot => {
+    const root = keyFor(slot)
+    if (Array.from(keys).some(key => key === root || key.startsWith(root+'.'))) return true
+    try {return fallbackKeys(slot).some(k => localStorage.getItem(k) != null)}
+    catch {return false} // Browser storage may be disabled.
+  })
 }
 
 // Preserve slots with unrecognized or corrupt data until the player chooses
 // to clear them. The normal recovery path still tries both generations first.
 export async function saveDirectory() {
-  const games=await readSlots()
-  const damaged:Slot[]=[]
-  if(games.includes(null)){
-    const keys=new Set(hasVault()?await snapshotKeys():[])
-    try {for(const k of (await Preferences.keys()).keys)keys.add(k)} catch { /* optional fallback */ }
-    for(const slot of slotIds){
-      if(games[slot])continue
-      const root=keyFor(slot)
-      let occupied=Array.from(keys).some(key=>key===root||key.startsWith(root+'.'))
-      try {
-        if(!occupied)occupied=fallbackKeys(slot).some(k=>localStorage.getItem(k)!=null)
-      } catch { /* browser storage disabled */ }
-      if(occupied)damaged.push(slot)
-    }
-  }
+  const games = await readSlots()
+  const damaged = games.includes(null) ? (await occupiedSlots()).filter(id => !games[id]) : []
   return {games,damaged}
 }
 
 const erasing=new Set<Slot>()
+
+// The title screen calls this before mounting the autosaving game or replacing
+// a company. Validate the disk snapshot again rather than backing up an old
+// menu selection. Keep the original savedAt so archiving never changes which
+// company Continue opens. A verified archive is required before proceeding.
+export async function secureSlot(slot: Slot, expected: Snapshot|null) {
+  if (!slotIds.includes(slot) || erasing.has(slot)) throw new Error('Save changed')
+  const data = await readSlot(slot)
+  if (data?.savedAt !== expected?.savedAt || data?.state.founder.name !== expected?.state.founder.name)
+    throw new Error('Save changed')
+  if (!data) {
+    if ((await occupiedSlots()).includes(slot)) throw new Error('Save changed')
+    return
+  }
+  if (data.writer === writer) return
+  const key = checkpointKey(slot,'upgrade43')
+  if (await readKey(key)) return
+  const value = JSON.stringify(data)
+  if (hasVault()) {
+    await pinUpgradeSnapshot(key,value)
+  } else {
+    // A browser without IndexedDB may only support one of these stores.
+    let verified = false
+    try {
+      if (localStorage.getItem(key) == null) {
+        localStorage.setItem(key,value)
+        verified = localStorage.getItem(key) === value
+      }
+    } catch { /* Try Preferences below. */ }
+    try {
+      if ((await Preferences.get({key})).value == null) {
+        await Preferences.set({key,value})
+        verified ||= (await Preferences.get({key})).value === value
+      }
+    } catch { /* A verified local copy is sufficient. */ }
+    if (!verified) throw new Error('Could not verify upgrade backup')
+  }
+}
+
 export async function deleteSlot(slot:Slot,expected:Snapshot|null) {
   if(!slotIds.includes(slot)||erasing.has(slot))throw new Error('Invalid save slot')
   erasing.add(slot)
@@ -316,7 +360,7 @@ function storeSave(save:Save,key:string):Promise<boolean>{
   try{
     if(!valid(save))return Promise.resolve(false)
     latestTime=Math.max(Date.now(),latestTime+1)
-    value=JSON.stringify({state:save.state,speed:save.speed,audio:save.audio,version,savedAt:latestTime})
+    value=JSON.stringify({state:save.state,speed:save.speed,audio:save.audio,version,writer,savedAt:latestTime})
   }catch{return Promise.resolve(false)}
   let local=false
   if(!hasVault())try{localStorage.setItem(key,value);local=true}catch{}

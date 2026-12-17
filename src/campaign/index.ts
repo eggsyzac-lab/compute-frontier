@@ -24,7 +24,7 @@ export const scenarios=[
  {name:'Clean current',days:180,goal:7,brief:'Complete a dispatch job. Power a nonempty dispatch room with 100% renewable electricity for 7 days without shortages.'},
  {name:'The incumbent',days:540,goal:10,brief:'Beat the incumbent in Arena. Hold first place and 250,000 paying subscribers for 10 days.'},
 ] as const
-export type Options={mode:GameMode;scenario:number;funds:number;cycle:number;competition:number;unlock:boolean}
+export type Options={guidance?:import('../progression').Guidance;mode:GameMode;scenario:number;funds:number;cycle:number;competition:number;unlock:boolean}
 export const defaultMode:Options={mode:'career',scenario:0,funds:0,cycle:0,competition:1,unlock:false}
 export function regions(s:GameState){
  return new Set([s.founder.country,...s.business.centers,...s.fleet?.sites.map(x=>x.country)??[],...s.economy?.branches.filter(b=>s.day>=b.start+b.build&&(s.business.offices.includes(b.id)||b.id===s.founder.country)).map(b=>b.id)??[]]).size
@@ -75,6 +75,7 @@ export function startCompany(profile:Founder,o:Options=defaultMode){
  }
  if(o.mode==='sandbox'&&o.funds)s.cash=o.funds
  initialize(s,o)
+ s.journey={career:o.mode==='career',mode:o.guidance??(o.mode==='career'?'Guided':'Experienced'),peak:s.users.free+s.users.pro+s.users.ultra}
  if(mission>=0){
    if(mission===0){s.effects.outage=s.day+15;s.effects.heatwave=s.day+10;s.economy!.cycle=2}
    if(mission===5){

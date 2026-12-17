@@ -1,4 +1,4 @@
-# Compute Frontier · Advanced Edition 4.2.0
+# Compute Frontier · Advanced Edition 4.3.0
 
 **Made by DETECH × Codex GPT 6.3 Astra**
 
@@ -8,7 +8,15 @@
 
 Run an AI company from its first GPU to a worldwide network. Design four-view server halls, fund research, bid on jobs and compete with twelve offline rival labs. The Android game is free and works offline. The browser game needs a connection to load. The optional Playground service is separate and may have provider fees. No subscription, ads, sign-in or connected AI service is required to play.
 
-## What’s new in 4.2
+## What’s new in 4.3
+
+[Read the complete illustrated guide](https://compute-frontier.eggsyzac85545.chatgpt.site/academy/index.html#guide) · [Changes, mechanics, tests and package hashes](docs/ADVANCED-43.md)
+
+Start at **Frontier Academy** on the title screen, or choose **Academy** while playing. Open **Menu** to change coaching, find a department or read its lesson. Walk the server halls as CEO, ask ARIA for offline advice and grow a consumer electronics business. Compare valuations against twelve rivals.
+
+**Updating a company?** First export a backup file in Settings. Keep Advanced installed and choose Update when opening the signed APK. We protect a copy before upgrading an old slot. Check **Load game → Backups → Before 4.3**. Existing companies keep their access. Only new Careers use the audience unlocks.
+
+## Changes in 4.2
 
 [Release notes and package hashes](docs/DATA-CENTER.md)
 
@@ -28,7 +36,7 @@ On a keyboard, **L** switches between Lab and Campus, **B** opens Data center, *
 
 ## Install and transfer on a phone
 
-**Already playing Advanced 4.0 or 4.1?** Keep the game installed, export a backup through Settings and open the signed [4.2.0 APK](https://compute-frontier.eggsyzac85545.chatgpt.site/#android) on that device. Choose Update, then Continue. A test build with the .debug suffix uses a separate app identity. Use a file backup if moving from a test build or another device.
+**Already playing Advanced 4.0, 4.1 or 4.2?** Keep the game installed, export a backup through Settings and open the signed [4.3.0 APK](https://compute-frontier.eggsyzac85545.chatgpt.site/#android) on that device. Choose Update, then Continue. A test build with the .debug suffix uses a separate app identity. Use a file backup if moving from a test build or another device.
 
 **Moving from Classic?**
 

@@ -1,3 +1,4 @@
+import {locked} from '../progression'
 import type { GameState, Stats } from '../sim/types'
 import { countryById, valuation } from '../business'
 import { market } from '../empire/market'
@@ -209,6 +210,7 @@ export function order(s: GameState, a: Order, m?: Stats): void | string {
   const insufficient = 'Insufficient company cash.'
   switch (a.kind) {
     case 'open': {
+      if(a.id!==s.founder.country&&locked(s,'international'))return locked(s,'international')
       if (!places.has(a.id)) return 'Select a region.'
       const q = regionalQuote(s, a.id)
       if (q.branch) return 'You already own this subsidiary.'

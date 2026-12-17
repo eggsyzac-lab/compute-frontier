@@ -1,3 +1,4 @@
+import {deviceDemand} from '../devices/load'
 import {radioDemand} from '../commissions/terms'
 import {worksEffects} from '../works'
 import {discoveryEffects} from '../discovery'
@@ -178,7 +179,7 @@ export function stats(s: GameState): Stats {
   const stage = s.frontier?.stage ?? 0
   const clients = contracts.filter((c) => live.id && s.contracts.includes(c.id))
   const demand = Math.ceil(
-    radioDemand(s) +
+    radioDemand(s) + deviceDemand(s) +
     clients.reduce((sum, c) => sum + c.demand, 0) +
       s.users.free * 0.041 +
       s.users.pro * 0.18 +

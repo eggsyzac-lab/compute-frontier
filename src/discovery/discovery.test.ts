@@ -114,6 +114,7 @@ describe('Discovery research programs', () => {
   })
   it('makes every branch attainable and every unlock effective', () => {
     const s = game()
+    s.users.free=100000 // Advanced nodes become available at this audience in a new Career.
     const d = s.discovery!
     addLabs(s)
     manageTeam(s, 3, 'hire')

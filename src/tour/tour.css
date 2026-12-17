@@ -1,0 +1,440 @@
+.tr43 {
+  --tr-gold: #ffa960;
+  --tr-mint: #7de9cd;
+  --tr-line: #364955;
+  --tr-dark: #111d24;
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) clamp(276px, 30vw, 364px);
+  z-index: 110;
+  background: var(--tr-dark);
+  color: #f6f7ef;
+  text-align: left;
+  isolation: isolate;
+  font:
+    500 14px/1.42 Inter,
+    system-ui,
+    sans-serif;
+}
+.tr43 > header,
+.tr43 > aside nav,
+.tr43-controls,
+.tr43-loc,
+.tr43 > header button,
+.tr43 > aside button,
+.tr43-pad button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.tr43 > header {
+  grid-column: 1/-1;
+  justify-content: flex-start;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--tr-line);
+  background: linear-gradient(115deg, #233943, #101e26 70%);
+}
+.tr43 > header canvas {
+  border-radius: 50%;
+  background: #0e1924;
+}
+.tr43-name {
+  min-width: 0;
+  max-width: 26vw;
+}
+.tr43-name b {
+  display: block;
+  font:
+    700 18px/1.17 Space,
+    system-ui;
+  white-space: nowrap;
+}
+.tr43-name small,
+.tr43-loc span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tr43-name small {
+  color: #c7d3d7;
+  font-size: 12px;
+}
+.tr43-loc {
+  margin-left: auto;
+  min-width: 0;
+  color: #c6dcdd;
+  font-size: 13px;
+}
+.tr43-loc span {
+  max-width: 22vw;
+}
+.tr43 > header button,
+.tr43 > aside button,
+.tr43 select,
+.tr43-pad button {
+  min-height: 42px;
+  border-radius: 8px;
+  border: 1px solid #3a505a;
+  padding: 0 12px;
+  background: #20323b;
+  color: #ecf6fa;
+  font:
+    650 14px/1.2 Inter,
+    system-ui,
+    sans-serif;
+}
+.tr43 > header button svg,
+.tr43 > aside button svg,
+.tr43-pad button svg,
+.tr43-loc svg {
+  flex-shrink: 0;
+}
+.tr43 select {
+  padding: 0 9px;
+  max-width: 152px;
+  cursor: pointer;
+  appearance: auto;
+  outline-offset: 0;
+}
+.tr43 > header button.tr43-close {
+  width: 42px;
+  padding: 0;
+}
+.tr43 > header button:hover,
+.tr43 > aside button:hover,
+.tr43-pad button:hover {
+  border-color: #8eabaf;
+}
+.tr43 > aside button:disabled {
+  opacity: 0.69;
+}
+.tr43-view {
+  position: relative;
+  overflow: hidden;
+}
+.tr43-weather,
+.tr43 select.tr43-overlay {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  background: #0b202de8;
+  color: #cde7e7;
+  max-width: 58%;
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 13px;
+  border: 1px solid #52738670;
+  cursor: default;
+}
+.tr43 select.tr43-overlay {
+  cursor: pointer;
+}
+.tr43-weather {
+  pointer-events: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tr43-pad {
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 2px;
+  background: #0b202dd9;
+  padding: 3px;
+  border-radius: 14px;
+}
+.tr43-pad button {
+  width: 45px;
+  height: 45px;
+  padding: 0;
+  background: #16293491;
+  border: 1px solid #57747e8c;
+  color: #fff1d8;
+}
+.tr43-pad button:nth-child(1) {
+  grid-area: 2/2;
+}
+.tr43-pad button:nth-child(2) {
+  grid-area: 2/1;
+}
+.tr43 > aside {
+  display: flex;
+  flex-direction: column;
+  background: var(--tr-dark);
+  border-left: 1px solid var(--tr-line);
+  min-height: 0;
+  overflow: hidden;
+}
+.tr43 > aside nav {
+  flex: none;
+  gap: 0;
+  border-bottom: 1px solid var(--tr-line);
+}
+.tr43 > aside nav button {
+  border: 0;
+  border-radius: 0;
+  flex: 1;
+  color: #a4b7c0;
+  padding: 0 4px;
+  background: #182730;
+}
+.tr43 > aside button[aria-pressed='true'] {
+  background: #293640;
+  color: var(--tr-gold);
+  box-shadow: inset 0 -2px var(--tr-gold);
+}
+.tr43-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #44575d transparent;
+  padding: 16px 16px 24px;
+}
+.tr43-kicker {
+  font:
+    750 11px/1.3 Inter,
+    system-ui,
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--tr-gold);
+}
+.tr43-kicker:not(:first-child) {
+  margin-top: 16px;
+}
+.tr43 h2 {
+  font:
+    700 22px/1.14 Space,
+    system-ui;
+  letter-spacing: -0.03em;
+  margin: 6px 0 10px;
+  overflow-wrap: anywhere;
+  color: #fff9f1;
+}
+.tr43 p {
+  font:
+    470 14px/1.43 Inter,
+    system-ui;
+  color: #beccd3;
+  margin: 9px 0 14px;
+}
+.tr43 p.tr43-help {
+  font-size: 12px;
+  color: #9cb3be;
+}
+.tr43 p.tr43-warning {
+  color: #ffbd97;
+  border-left: 3px solid #ff9356;
+  background: #53362a61;
+  padding: 7px 9px;
+}
+.tr43 > aside .tr43-main,
+.tr43 > aside .tr43-link {
+  width: 100%;
+}
+.tr43 > aside .tr43-main {
+  background: linear-gradient(180deg, #ffb96f, #ff9149);
+  color: #371c08;
+  font-weight: 750;
+  border-color: #ffc080;
+}
+.tr43 > aside .tr43-link {
+  font-size: 13px;
+  color: #aee8dc;
+  justify-content: space-between;
+}
+.tr43 dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 8px;
+  padding: 12px 0;
+  margin: 12px 0 8px;
+  border-block: 1px solid var(--tr-line);
+}
+.tr43 dt {
+  font-size: 12px;
+  color: #a5b9c1;
+}
+.tr43 dd {
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.tr43-stops {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin: 8px 0 12px;
+}
+.tr43 > aside .tr43-stops button {
+  padding: 0 6px;
+  font-size: 13px;
+  gap: 4px;
+}
+.tr43-stops small {
+  color: var(--tr-mint);
+  font-size: 11px;
+}
+.tr43-stops svg {
+  color: var(--tr-mint);
+}
+.tr43-lane {
+  display: flex;
+  justify-content: space-between;
+  position: relative;
+  gap: 2px;
+  margin: 12px 0;
+}
+.tr43-lane:before,
+.tr43-lane[data-playing='true']:after {
+  position: absolute;
+  content: '';
+  height: 2px;
+  left: 7%;
+  right: 7%;
+  top: 50%;
+  background: #597686;
+}
+.tr43-lane[data-playing='true']:after {
+  width: 8px;
+  height: 4px;
+  background: #ffe5b6;
+  top: calc(50% - 1px);
+  animation: tr43-pulse 2s infinite linear;
+}
+@keyframes tr43-pulse {
+  to {
+    left: 90%;
+  }
+}
+.tr43 > aside .tr43-lane button {
+  position: relative;
+  z-index: 1;
+  padding: 0;
+  flex: 1;
+  max-width: 42px;
+}
+.tr43-flow b {
+  color: var(--tr-mint);
+  overflow-wrap: anywhere;
+}
+.tr43-flow h2 {
+  margin-bottom: 5px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tr43-lane[data-playing='true']:after {
+    display: none;
+  }
+}
+@media (max-height: 500px), (max-width: 790px) {
+  .tr43 {
+    grid-template-columns: minmax(0, 1fr) clamp(222px, 35vw, 272px);
+  }
+  .tr43 > header {
+    padding: 4px 7px;
+    gap: 6px;
+  }
+  .tr43 > header button,
+  .tr43 > aside button,
+  .tr43 select {
+    min-height: 37px;
+    font-size: 13px;
+  }
+  .tr43 > aside .tr43-stops button {
+    font-size: 12px;
+    padding-inline: 2px;
+    gap: 2px;
+  }
+  .tr43 > header button.tr43-close {
+    width: 37px;
+  }
+  .tr43 > header .tr43-guide {
+    width: 37px;
+    padding: 0;
+  }
+  .tr43-guide span {
+    display: none;
+  }
+  .tr43-name b {
+    font-size: 16px;
+  }
+  .tr43-pad {
+    bottom: 5px;
+    right: 5px;
+    gap: 2px;
+  }
+  .tr43-pad button {
+    width: 37px;
+    height: 37px;
+    min-height: 37px;
+  }
+  .tr43-weather,
+  .tr43 select.tr43-overlay {
+    right: 5px;
+    top: 5px;
+    font-size: 12px;
+  }
+  .tr43-scroll {
+    padding: 10px 11px 16px;
+  }
+  .tr43 h2 {
+    font-size: 18px;
+    margin: 4px 0 6px;
+  }
+  .tr43 p {
+    font-size: 12px;
+    line-height: 1.4;
+    margin: 6px 0 10px;
+  }
+  .tr43 dl {
+    margin: 8px 0;
+    padding: 8px 0;
+    gap: 8px 5px;
+  }
+  .tr43 dt {
+    font-size: 11px;
+  }
+  .tr43 dd {
+    font-size: 13px;
+  }
+  .tr43-kicker {
+    font-size: 10px;
+  }
+  .tr43-lane {
+    margin: 8px 0;
+  }
+  .tr43-flow b {
+    font-size: 13px;
+  }
+}
+@media (max-width: 565px) and (orientation: portrait) {
+  .tr43 {
+    grid-template-columns: 100%;
+    grid-template-rows: auto minmax(0, 55fr) minmax(0, 45fr);
+  }
+  .tr43 > aside {
+    border-top: 1px solid var(--tr-line);
+    border-left: 0;
+  }
+  .tr43-loc {
+    visibility: hidden;
+  }
+  .tr43 > aside .tr43-lane button {
+    max-width: 52px;
+  }
+  .tr43 dl {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}

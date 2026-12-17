@@ -6,6 +6,7 @@ import { running, interruptedSlot } from './recovery'
 import { safeGraphics, setGraphics } from './graphics'
 import './styles.css'
 
+const Academy=lazy(()=>import('./academy/Academy'))
 const Game = lazy(()=>import('./Game'))
 function preferences(){
   try {return localStorage.getItem('cf.advanced.sound')==='true'} catch {return false}
@@ -23,6 +24,7 @@ class RecoveryBoundary extends Component<{children:ReactNode},{failed:boolean}>{
   }
 }
 function App() {
+  const [guide,showGuide]=useState(false)
   const [active,activate]=useState<{slot:Slot;initial:Save}|null>(null)
   const [page,setPage]=useState<'home'|'profile'|'load'>('home')
   const [audio,setAudio]=useState(preferences)
@@ -31,9 +33,11 @@ function App() {
     <Game slot={active.slot} initial={active.initial} exit={(target,audio)=>{
       running(null);setRecovery(null);setPage(target);setAudio(audio);activate(null)
     }}/>
-  </Suspense></RecoveryBoundary>:<Welcome initial={page} initialAudio={audio} recovery={recovery} start={(slot,initial)=>{
+  </Suspense></RecoveryBoundary>:<>
+    {guide&&<Suspense fallback={<div className="loading">OPENING ACADEMY</div>}><Academy close={()=>showGuide(false)}/></Suspense>}
+    <div style={{display:'contents'}} inert={guide}><Welcome onAcademy={()=>showGuide(true)} initial={page} initialAudio={audio} recovery={recovery} start={(slot,initial)=>{
     running(slot)
     activate({slot,initial})
-  }}/>
+  }}/></div></>
 }
 createRoot(document.getElementById('root')!).render(<App/>)

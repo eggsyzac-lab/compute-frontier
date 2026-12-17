@@ -1,3 +1,4 @@
+import {locked} from '../progression'
 import type { GameState, Stats } from './types'
 import { stats, autoAllocation } from './metrics'
 import { news } from './world'
@@ -63,6 +64,7 @@ export function studyGate(s: GameState, m: Stats) {
   const f = s.frontier ?? emptyFrontier()
   const project = studies[f.stage]
   if (!project) return 'Research complete.'
+  if(f.stage>=2 && locked(s,'trials'))return locked(s,'trials')
   if (m.skill.safety < project.safety || m.skill.research < project.research)
     return 'Needs ' + project.research + ' research and ' + project.safety + ' safety skill.'
   if (f.remaining) return

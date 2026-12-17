@@ -1,3 +1,4 @@
+import {modes as guidance, type Guidance} from '../progression'
 import { Trophy, Infinity as Loop, SlidersHorizontal, Flag, Check } from 'lucide-react'
 import { scenarios, type Options } from '.'
 import { modes } from './types'
@@ -57,9 +58,10 @@ export function Modes({o,change}:{o:Options;change:(v:Options)=>void}){
       <option value="0">Standard</option><option value="1">Advanced start</option></select></label>
     <p>Advanced start unlocks inference optimizations and the AGI program from day one.</p>
    </div>:<div className="cf-mode-intro">
-     <Elevation endless={o.mode==='endless'}/>
+     <label className="start-guidance">Coaching<select value={o.guidance??(o.mode==='career'?'Guided':'Experienced')} onChange={e=>change({...o,guidance:e.target.value as Guidance})}>{guidance.map(t=><option key={t} value={t}>{t}</option>)}</select></label>
+     <p>{{Guided:'Follow highlighted controls to a paying client and your first launch.',Experienced:'Show occasional goals without highlighting the controls.',Expert:'Keep guidance hidden until you ask for it.'}[o.guidance??(o.mode==='career'?'Guided':'Experienced')]}</p>
      <h3>{o.mode==='career'?'Build your first data center':'Grow at your own pace'}</h3>
-     <p>{o.mode==='career'?'Open your data center, install a server rack and choose a customer in Commissions. Launch a model and work toward nine milestones.':'Experiment with power, staffing and research. Keep expanding across borders for as long as you like.'}</p>
+     <p>{o.mode==='career'?'Start with a client or build a model. New divisions open as your audience grows. You can change coaching in Menu.':'Experiment with power, staffing and research. Keep expanding across borders for as long as you like.'}</p>
      <p>Managers may spend up to 8% each month, with 40% in reserve. Only you can buy land, open campuses or borrow.</p>
    </div>}
  </div>

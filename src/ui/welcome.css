@@ -307,3 +307,31 @@
   .company-list[data-replace=false]{gap:4px}
   .cf-slot-row .slot{padding-block:3px;min-height:44px}
 }
+
+/* Keep the offline guide accessible before opening a save. */
+.cf-academy-access {
+  position:absolute;display:flex;align-items:center;gap:9px;
+  right:calc(env(safe-area-inset-right) + 4vw + clamp(42px,6.6vh,60px) + 9px);
+  top:calc(env(safe-area-inset-top) + 5vh);height:clamp(42px,6.6vh,60px);
+  color:var(--text);background:#10191eef;border:1px solid #b3c7ca66;
+  box-shadow:0 3px 15px #080b0f4d;border-radius:4px;padding:0 14px;
+  font:650 clamp(13px,1.3vw,18px) Space
+}
+.cf-academy-access:hover{border-color:var(--mint)}
+.cf-academy-access svg,.cf-upgrade-advice svg,
+.slot[data-protected=true] svg,.slot[data-protected=true] small{color:var(--mint)}
+.cf-upgrade-advice{display:flex;align-items:center;gap:9px}
+.cf-upgrade-advice svg{flex:none}
+.slot[data-protected=true]{border-color:#408775;background:#172f32}
+@media(max-width:620px){
+  .cf-academy-access{font-size:12px;gap:5px;padding:0 8px}
+}
+@media(orientation:portrait){
+  .cf-academy-access{top:2vh;left:6%;right:auto}
+}
+@media(orientation:portrait) and (max-height:655px){
+  .cf-academy-access{height:36px}
+}
+@media(max-width:470px){
+  .slot[data-protected=true] small{white-space:normal}
+}

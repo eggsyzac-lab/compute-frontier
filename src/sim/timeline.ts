@@ -1,3 +1,5 @@
+import {dailyDevices} from '../devices'
+import {rememberPeak} from '../progression'
 import {dailyCommissions} from '../commissions'
 import {dailyCampaign} from '../campaign'
 import {dailyWorks} from '../works'
@@ -459,6 +461,7 @@ function advanceDay(s: GameState) {
   dailyFleet(s,m)
   dailySilicon(s,m)
   dailyProducts(s,m)
+  if(s.devices) dailyDevices(s,m)
   if(!grace)dailyEnterprise(s,m)
   dailyEmpire(s,m)
   dailyFrontier(s,m)
@@ -488,6 +491,7 @@ function advanceDay(s: GameState) {
     const excess=s.users[k]-8e9
     if(excess>0)s.users[k]-=Math.ceil(excess*.25)
   }
+  rememberPeak(s,news,m.users)
   protectSandbox(s)
 }
 

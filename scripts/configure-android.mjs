@@ -7,6 +7,7 @@ const res = main + '/res'
 const copy = (name, destination) => copyFileSync('native/' + name, destination + '/' + name)
 
 copy('MainActivity.java', main + '/java/com/computefrontier/tycoon/advanced')
+copy('AriaVoice.java', main + '/java/com/computefrontier/tycoon/advanced')
 copy('CompanyStore.java', main + '/java/com/computefrontier/tycoon/advanced')
 copy('AndroidManifest.xml', main)
 copy('styles.xml', res + '/values')

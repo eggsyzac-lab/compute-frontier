@@ -1,3 +1,4 @@
+import {locked} from '../progression'
 import {localLand,equipmentPrice} from '../economy/finance'
 import {worksOccupied} from '../works'
 import type { GameState, Stats } from '../sim/types'
@@ -275,6 +276,8 @@ export function openSite(s: GameState, country: string, tier: number, name = '',
     !Object.prototype.hasOwnProperty.call(routes, route)
   )
     return 'Select a city, size and route.'
+  if(country!==s.founder.country && locked(s,'international'))return locked(s,'international')
+  if(tier===4 && locked(s,'mega'))return locked(s,'mega')
   const f = s.fleet ?? newFleet(s.day)
   const cost = price(s, country, tier)
   const title = name.trim() || countryById(country).city + ' ' + f.next
@@ -388,6 +391,7 @@ export function addWorks(s: GameState, id: number, kind: Build, qty: number) {
 export function upgradeSite(s: GameState, id: number) {
   const site = findSite(s, id)
   if (!site || site.tier >= campuses.length - 1) return 'This campus is already at full size.'
+  if(site.tier===3 && locked(s,'mega'))return locked(s,'mega')
   const cost = price(s, site.country, site.tier + 1) - price(s, site.country, site.tier)
   if (s.cash < cost) return 'Insufficient funds to expand this campus.'
   s.cash -= cost

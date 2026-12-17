@@ -384,7 +384,7 @@ export class Stage {
     let actor
     if (this.inspector) {
       const q = { x: (p.x - v.cx) / v.scale, y: (p.y - v.cy) / v.scale }
-      if (!this.props.overlay || this.props.overlay === 'none') actor = this.crew.hit(q)
+      if (!this.props.walker && (!this.props.overlay || this.props.overlay === 'none')) actor = this.crew.hit(q)
       id = hitSign(this.signs, p.x, p.y) ?? actor?.id ?? hitModel(q, this.area)
     }
     if (id === -1) id = plotAt(p, v)
@@ -440,7 +440,20 @@ export class Stage {
           cy: a.cy + (b.cy - a.cy) * f,
         }
     }
-    this.paint()
+    const walk = this.props.walker
+    const founder = walk?.frame(this.camera, this.t)
+    // Follow walking out of frame when zoomed in. Leave pinch/pan, fit and
+    // rotation gestures in control of the camera.
+    if (founder && walk?.follow && !this.touches.size && !this.target && this.camera.scale > this.base * 1.05) {
+      const v = this.camera
+      const f = 1 - Math.exp(-delta / 105)
+      this.camera = this.bound({
+        ...v,
+        cx: v.cx + f * (this.width * 0.5 - founder.x * v.scale - v.cx),
+        cy: v.cy + f * (this.height * 0.58 - founder.y * v.scale - v.cy),
+      })
+    }
+    this.paint(founder)
     if (this.g.monitor) {
       if (this.windowStart < 0) {
         this.frames = 0
@@ -454,7 +467,7 @@ export class Stage {
       }
     }
   }
-  private paint() {
+  private paint(founder?: Point) {
     const c = this.c,
       p = this.props,
       v = this.camera,
@@ -494,9 +507,15 @@ export class Stage {
         tileFocus(c, point.x, point.y, !!p.blocked && !this.path.length, true)
       }
     this.crew.move(t, night)
+    p.walker?.floor(c, v, t)
+    let drawCEO = !!founder
     for (const item of this.area) {
       const { x, y, id, cell } = item
       if (!overlay) this.crew.drawBefore(c, this.art, y)
+      if (drawCEO && founder && founder.y < y) {
+        p.walker?.draw(c, v, t)
+        drawCEO = false
+      }
       if (x < x0 - U || x > x1 + U || y < y0 - 62 || y > y1 + 163) continue
       const active = id === show
       const open = openKinds.has(cell.kind)
@@ -531,6 +550,7 @@ export class Stage {
       c.restore()
     }
     if (!overlay) this.crew.drawBefore(c, this.art, Infinity)
+    if (drawCEO) p.walker?.draw(c, v, t)
     if (p.campus && night > 0) bar(c, 'rgba(5,19,49,' + night * 0.51 + ')', x0, y0, W / v.scale, H / v.scale)
     if (!p.campus && night > 0) bar(c, 'rgba(10,26,54,' + night * 0.255 + ')', x0, y0, W / v.scale, H / v.scale)
     if (!overlay && night > 0.02)
@@ -616,6 +636,7 @@ export class Stage {
       this.signs = []
       this.signView = undefined
     }
+    p.walker?.marker(c, v, t)
     if (this.transition) {
       const elapsed = (t - this.transition.at) / 0.25
       if (elapsed >= 1) this.transition = undefined

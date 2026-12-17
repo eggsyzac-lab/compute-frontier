@@ -1,0 +1,8 @@
+.cf-aria-portrait {display:block;width:100%;height:auto;aspect-ratio:1}
+.cf-aria-portrait .af-head {transform-origin:96px 151px;animation:afBreathe 6.5s ease-in-out infinite}
+.cf-aria-portrait .af-eyes {transform-origin:90px 93px;animation:afBlink 5.5s infinite}
+.cf-aria-portrait[data-speaking="true"] .af-mouth {transform-origin:85px 119px;animation:afSpeak .48s infinite}
+@keyframes afBreathe {50% {transform:translateY(1.4px) rotate(-1deg)}}
+@keyframes afBlink {0%,30%,34%,92%,96%,100%{transform:scaleY(1)} 32%,94% {transform:scaleY(.09)}}
+@keyframes afSpeak {0%,100%{transform:scaleY(1)} 24%{transform:scaleY(2.4)} 48%{transform:scaleY(.8)} 78%{transform:scaleY(1.8)}}
+@media(prefers-reduced-motion:reduce){.cf-aria-portrait *{animation:none!important}}

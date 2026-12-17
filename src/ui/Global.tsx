@@ -1,3 +1,5 @@
+import { BookOpen,Smartphone,ChartNoAxesColumnIncreasing } from 'lucide-react'
+import { locked } from '../progression'
 import { lazy, Suspense, useState } from 'react'
 import {
   HardHat,
@@ -68,6 +70,8 @@ type Props = {
   s: GameState
   m: Stats
   update: (fn: (d: GameState) => void | string) => void
+  guide:(topic:string)=>void
+  launchPage:(key:string)=>void
   dest: Destination
   go: (page: GlobalPage, initial?: string) => void
   close: () => void
@@ -361,7 +365,7 @@ function Allocation({ s, m, close, update }: Pick<Props, 's' | 'm' | 'close' | '
     </section>
   )
 }
-function Overview({ s, m, go, update, dest }: Props) {
+function Overview({ s, m, go, update, dest, launchPage }: Props) {
   const region = dest.initial?.startsWith('region:') ? dest.initial.slice(7) : ''
   const [id, choose] = useState(places.has(region) ? region : s.founder.country)
   const [allocation, showAllocation] = useState(false)
@@ -429,11 +433,13 @@ function Overview({ s, m, go, update, dest }: Props) {
             >
               <Icon />
               <strong>{title}</strong>
-              <span>{tags[k]}</span>
+              <span>{locked(s,k)?(k==='enterprise'?'10K users':'10M users'):tags[k]}</span>
               <ChevronRight />
             </button>
           )
         })}
+        <button aria-label="Devices" onClick={()=>launchPage('devices')}><Smartphone/><strong>Devices</strong><span>{locked(s,'devices')?'1M users':'Hardware'}</span><ChevronRight/></button>
+        <button aria-label="Valuation ranking" onClick={()=>launchPage('rank')}><ChartNoAxesColumnIncreasing/><strong>Valuation ranking</strong><span>$10T</span><ChevronRight/></button>
       </nav>
       <section className="gx-region" inert={allocation}>
         <Atlas s={s} current={c} choose={choose} sites={sites} />
@@ -676,13 +682,14 @@ export default function Global(props: Props) {
             ))}
           </select>
         )}
+        <button aria-label="Explain this department" onClick={()=>props.guide(({overview:'11',works:initial==='manager'?'16':'15',infra:'23',discovery:'20',economy:'26',campaign:'33',fleet:'25',enterprise:'24',products:'27',silicon:'28',empire:'31',frontier:'32'})[page])}><BookOpen size={17}/></button>
         <button onClick={close} aria-label="Close Global">
           <X size={20} />
         </button>
       </header>
       <div className="gx-content">
         <Suspense fallback={<div className="loading">OPENING {title.toUpperCase()}</div>}>
-          {page === 'overview' ? (
+          {locked(s,page)?<section className="lead-locked"><LockKeyhole/><h2>{locked(s,page)}</h2><p>Free, Pro and Ultra customers all count. The unlock stays with this company.</p><button className="lead-btn" onClick={()=>props.launchPage('milestones')}>View milestones</button><button className="lead-btn" onClick={()=>props.guide(page==='enterprise'?'24':'28')}>Read the guide</button></section>:page === 'overview' ? (
             <Overview {...props} />
           ) : page === 'works' ? (
             <Works s={s} update={update} initial={initial} train={props.train} />

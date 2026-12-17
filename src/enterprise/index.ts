@@ -1,3 +1,4 @@
+import {locked} from '../progression'
 import {rivalBid,bidPressure,switchCustomer} from '../economy'
 import type { GameState, Stats, Model } from '../sim/types'
 import { parameters, workloads } from '../sim/data'
@@ -178,6 +179,7 @@ export function qualify(s: GameState, p: Offer, m: Stats = stats(s)) {
   const e = s.enterprise ?? emptyEnterprise()
   const t = terms(p)
   const errors: string[] = []
+  if(locked(s,'enterprise'))errors.push(locked(s,'enterprise')!)
   const available =
     m.tokens - m.demand - e.bids.reduce((n, b) => n + (b.client === c.id ? 0 : equivalent(s, b)), 0)
   const required = equivalent(s, p, t.demand)

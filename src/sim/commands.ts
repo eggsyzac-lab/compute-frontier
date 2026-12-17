@@ -1,4 +1,5 @@
 import { balance } from './frontier'
+import { rememberPeak } from '../progression'
 import type { Action, GameState, ModelConfig } from './types'
 import { catalog, contracts, science, sizes, parameters, technologies, specialties } from './data'
 import {
@@ -203,6 +204,8 @@ export function applyAction(s: GameState, a: Action): string | null {
 }
 
 function execute(s: GameState, a: Action) {
+  // These actions remove subscribers immediately, before the daily settlement.
+  if (a.type === 'tier' || a.type === 'rescue') rememberPeak(s, news)
   switch (a.type) {
     case 'rename': {
       const m = s.models.find((m) => m.id === a.id)!
@@ -371,6 +374,7 @@ function execute(s: GameState, a: Action) {
       news(s, 'Restructuring approved. Debt is cleared and 20% of users leave.', 'good')
       break
   }
+  if (a.type === 'launch' || a.type === 'deploy') rememberPeak(s, news)
   if (a.type==='train' || a.type==='cancelTraining') balance(s)
   protectSandbox(s)
 }

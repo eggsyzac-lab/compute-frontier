@@ -1,6 +1,6 @@
 import { readBackup } from '../backup'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { ArrowLeft, ArrowRight, Building2, Check, ChevronLeft, ChevronRight, CircleHelp, FileInput, FolderOpen, History, ShieldCheck, Play, Plus, Settings2, Trash2, Volume2, VolumeX } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Building2, Check, ChevronLeft, ChevronRight, CircleHelp, FileInput, FolderOpen, GraduationCap, History, ShieldCheck, Play, Plus, Settings2, Trash2, Volume2, VolumeX } from 'lucide-react'
 import { App as NativeApp } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
 import { difficulties, type Difficulty, type Founder } from '../expansion'
@@ -11,7 +11,7 @@ import { Modes } from '../campaign/Setup'
 import SoundControls from '../sound/SoundControls'
 import { symbols } from '../logo'
 import { sound } from '../audio'
-import { readClassicSlots,exportSave,parseSave, readBackups, saveGame, checkpoint, readSlots, slotIds, saveDirectory, deleteSlot, type Save, type Slot } from '../saves'
+import { readClassicSlots,exportSave,parseSave, readBackups, saveGame, checkpoint, readSlots, slotIds, saveDirectory, secureSlot, deleteSlot, type Save, type Slot } from '../saves'
 import { Avatar, Logo } from './Identity'
 import { Performance } from './Performance'
 import { readGraphics, safeGraphics, setGraphics } from '../graphics'
@@ -47,8 +47,8 @@ function SiteMap({base,select}:{base:Country;select:(id:string)=>void}) {
     <button aria-label="Next headquarters" onClick={()=>move(1)}><ChevronRight size={20}/></button>
   </div>
 }
-type Props={start:(slot:Slot,save:Save)=>void; initial:Page; initialAudio:boolean; recovery:Slot|null}
-export function Welcome({start,initial,initialAudio,recovery}:Props) {
+type Props={start:(slot:Slot,save:Save)=>void; initial:Page; initialAudio:boolean; recovery:Slot|null; onAcademy?:()=>void}
+export function Welcome({start,initial,initialAudio,recovery,onAcademy}:Props) {
   const [games,setGames]=useState<Saves>([])
   const [damaged,setDamaged]=useState<Slot[]>([])
   const [removing,setRemoving]=useState<Slot|null>(null)
@@ -74,7 +74,7 @@ export function Welcome({start,initial,initialAudio,recovery}:Props) {
     let open=true
     archivesChanged(null)
     void Promise.all(slotIds.map(readBackups)).then(results=>{
-      if(open)archivesChanged(results.flat().sort((a,b)=>b.data.savedAt-a.data.savedAt))
+      if(open)archivesChanged(results.flat().sort((a,b)=>Number(b.point==='upgrade43')-Number(a.point==='upgrade43')||b.data.savedAt-a.data.savedAt))
     }).catch(()=>{if(open)setError('Could not access device storage.')})
     return ()=>{open=false}
   },[page])
@@ -118,6 +118,8 @@ export function Welcome({start,initial,initialAudio,recovery}:Props) {
     setPage(next);setError('');setOver(null);setReceipt('')
   }
   function back(){
+    const handbook=document.querySelector<HTMLDialogElement>('dialog[aria-label="Frontier Academy"][open]')
+    if(handbook){handbook.dispatchEvent(new Event("cancel",{cancelable:true}));return}
     if(busy)return
     if(page==='home'){
       if(Capacitor.isNativePlatform()) void NativeApp.minimizeApp()
@@ -126,7 +128,7 @@ export function Welcome({start,initial,initialAudio,recovery}:Props) {
   }
   const onBack=useRef(back);onBack.current=back
   useEffect(()=>{
-    const esc=(e:KeyboardEvent)=>{if(e.key==='Escape')onBack.current()}
+    const esc=(e:KeyboardEvent)=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]'))onBack.current()}
     const handler=Capacitor.isNativePlatform()?NativeApp.addListener('backButton',()=>onBack.current()):null
     const visibility=()=>sound.setHidden(document.hidden)
     window.addEventListener('keydown',esc);document.addEventListener('visibilitychange',visibility)
@@ -140,17 +142,32 @@ export function Welcome({start,initial,initialAudio,recovery}:Props) {
   const step=['mode','profile','start'].indexOf(page)
   const resume=current!==undefined?games[current]!.state:null
   const canStart=profile.name.trim()&&profile.ceo.trim()&&profile.mission.trim()
-  const enter=(slot:Slot)=>{
+  async function prepare(slot:Slot) {
+    if(busy)return false
+    setBusy(true)
+    try {
+      await secureSlot(slot,games[slot])
+      return true
+    } catch(e) {
+      await refresh()
+      goto('load')
+      setBusy(false)
+      setError(e instanceof Error&&e.message==='Save changed'
+        ? 'This slot changed. Review the refreshed list and try again.'
+        : 'Could not verify the backup. Nothing was replaced. Check free space and retry.')
+      return false
+    }
+  }
+  const enter=async (slot:Slot)=>{
     const data=games[slot]
-    if(!data||busy)return
+    if(!data||!await prepare(slot))return
     if(crash===slot){
       setGraphics(safeGraphics)
       start(slot,{state:data.state,speed:0,audio})
     }else start(slot,{state:data.state,speed:data.speed,audio})
   }
   async function install(slot:Slot,save:Save){
-    if(busy)return
-    setBusy(true)
+    if(!await prepare(slot))return
     if(!save.state.campaign)save={...save,state:upgradeSave(save.state),speed:0}
     const old=games[slot]
     if(old&&!await checkpoint(old,slot,'replaced')){
@@ -182,13 +199,16 @@ export function Welcome({start,initial,initialAudio,recovery}:Props) {
     {page==='home'?<>
       {!graphics.battery&&graphics.quality!=='low'&&!graphics.noParticles&&
         <div className="cf-beacons" aria-hidden="true"><i/><i/><i/></div>}
+      {onAcademy&&<button className="cf-academy-access" disabled={busy} onClick={onAcademy}>
+        <GraduationCap size={19}/>Frontier Academy
+      </button>}
       <button className="menu-audio" aria-label={audio?'Mute':'Enable sound'} onClick={toggleSound}>{audio?<Volume2/>:<VolumeX/>}</button>
-      {crash!==null?<aside className="cf-recover"><ShieldCheck size={20}/><div><b>Autosave available</b><span>Continue to open slot {crash+1} paused with safe graphics.</span></div></aside>:
+      {busy?<aside role="status" className="cf-recover"><ShieldCheck size={20}/>Securing your company…</aside>:crash!==null?<aside className="cf-recover"><ShieldCheck size={20}/><div><b>Autosave available</b><span>Continue to open slot {crash+1} paused with safe graphics.</span></div></aside>:
         games.length>0?<button className="cf-import21" onClick={()=>goto('import')}><FileInput size={17}/>Import company</button>:null}
       {storage&&<p role="alert" className="cf-recover">{storage}</p>}
       <div className="title-screen" data-resume={!!resume}>
         <Title/>
-        <nav aria-label="Main menu" className="title-actions" onKeyDown={e=>{
+        <nav inert={busy} aria-label="Main menu" className="title-actions" onKeyDown={e=>{
           const keys=['ArrowUp','ArrowDown','Home','End']
           if(!keys.includes(e.key))return
           const items=Array.from(e.currentTarget.querySelectorAll('button'))
@@ -204,7 +224,7 @@ export function Welcome({start,initial,initialAudio,recovery}:Props) {
           <button onClick={()=>goto('settings')}><Settings2/>Settings<ChevronRight/></button>
         </nav>
       </div>
-      <span className="menu-build"><b>4.2.0</b> DETECH × Codex GPT 6.3 Astra</span>
+      <span className="menu-build"><b>4.3.0</b> DETECH × Codex GPT 6.3 Astra</span>
     </>:<section className="setup-window">
       <header>
         <button aria-label="Back" onClick={back}><ArrowLeft/></button>
@@ -264,10 +284,11 @@ export function Welcome({start,initial,initialAudio,recovery}:Props) {
         {page==='delete'&&removing!==null&&<section className="cf-erase">
           <div><Trash2 size={24}/><span>Slot {removing+1}{games[removing]&&' · Day '+games[removing]!.state.day}</span></div>
           <h3>{games[removing]?.state.founder.name??'Unreadable save'}</h3>
-          <p>This permanently erases the save and <strong>all backups in slot {removing+1}</strong>, including those from previous companies. You can’t undo this.</p>
+          <p>This permanently erases the save and <strong>all backups in slot {removing+1}</strong>, including the protected upgrade copy and saves from previous companies. You can’t undo this.</p>
           <p>Other slots, Classic saves and exported files stay intact.</p>
         </section>}
         {(page==='load'||page==='replace')&&<div className="company-list" data-replace={page==='replace'}>
+          {page==='load'&&games.some(g=>g!=null&&!g.writer)&&<p className="cf-upgrade-advice"><ShieldCheck size={20}/>Opening a company from an earlier version first creates a protected copy under Backups.</p>}
           {page==='replace'&&<p>All slots are full. Choose one to replace, or go back to keep every company.</p>}
           {!games.length&&<p>{storage||'Checking saves…'}</p>}
           {games.length>0&&slotIds.map(id=>{
@@ -290,8 +311,8 @@ export function Welcome({start,initial,initialAudio,recovery}:Props) {
         {page==='backups'&&<div className="company-list">
           <p>Open a paused copy in a free slot. Your active company stays where it is. If all four slots are full, you can cancel or choose one to replace.</p>
           {archives===null?<p>Loading backups…</p>:!archives.length?<p>Start or import a company to create your first backup.</p>:
-            archives.map(({point,data,slot})=><button className="slot" key={slot+point} onClick={()=>begin({state:data.state,speed:0,audio},'backups')}>
-              <History size={20}/><div><strong>{data.state.founder.name}</strong><small>Slot {slot+1} · {point==='start'?'Original':point==='replaced'?'Before replacement':'Weekly'}</small></div>
+            archives.map(({point,data,slot})=><button className="slot" data-protected={point==='upgrade43'} key={slot+point} onClick={()=>begin({state:data.state,speed:0,audio},'backups')}>
+              {point==='upgrade43'?<ShieldCheck size={20}/>:<History size={20}/>}<div><strong>{data.state.founder.name}</strong><small>Slot {slot+1} · {point==='upgrade43'?'Before 4.3 · Protected':point==='start'?'Original':point==='replaced'?'Before replacement':'Weekly'}</small></div>
               <div><b>Day {data.state.day}</b><small>{money(data.state.cash)}</small></div><ChevronRight/>
             </button>)}
         </div>}
@@ -318,7 +339,8 @@ export function Welcome({start,initial,initialAudio,recovery}:Props) {
           <div className="cf-audio-settings">
           <button onClick={toggleSound}>{audio?<Volume2/>:<VolumeX/>}Sound & music <b>{audio?'On':'Off'}</b></button>
           <SoundControls/>
-          <article><h3><CircleHelp/>How to play</h3><p>On Campus, open <b>Data center</b> and choose <b>Preview rack</b>. Check the placement and price, then tap <b>Confirm</b> to install it. Open <b>Models</b> to train your first AI.</p><p>Visit the <b>HQ office</b> to hire staff and manage your company. Use the <b>Lab</b> for experimental rigs. To find a paying customer, open <b>Commissions</b>.</p></article>
+          <article><h3><CircleHelp/>How to play</h3><p>In a new Career, open <b>Commissions</b> and sign <b>Bluewake Ferries</b> before buying your first rack. Open <b>Data center → Preview rack</b>, check the placement and price, then tap <b>Confirm</b>. Keep the rack connected while the clock runs.</p><p>Use <b>Models</b> to train your first AI, the <b>Office</b> to hire staff and the <b>Lab</b> for experimental rigs. Find the full guide in <b>Frontier Academy</b> on the title screen.</p></article>
+          <article><h3><ShieldCheck/>Upgrade backup</h3><p>Before you continue or replace an older company, we keep a copy in Load game → Backups. The protected copy stays in that slot until you delete it. Export a file before uninstalling or clearing data.</p></article>
           <article><h3>Offline by default</h3><p>Your four saves and social accounts live on this device. In-game AI is simulated. An optional service in the Playground only connects when you choose to send a prompt.</p></article>
           </div>
           <Performance value={graphics} onChange={graphicsChanged}/>

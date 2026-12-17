@@ -1,3 +1,4 @@
+import {locked} from '../progression'
 import type { GameState, Stats } from '../sim/types'
 import { news } from '../sim/world'
 
@@ -260,6 +261,8 @@ type Action =
   | { type: 'sale'; design: number; rival: number; count: number }
 
 export function siliconAction(s: GameState, a: Action): string | void {
+  const limit=locked(s,'silicon')
+  if (limit) return limit
   const z = s.silicon ?? createSilicon()
   const pay = (cash: number) => {
     if (!positive(cash) || s.cash < cash) return false

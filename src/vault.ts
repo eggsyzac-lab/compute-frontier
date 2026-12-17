@@ -33,6 +33,7 @@ export async function getSnapshot(key:string,previous=false):Promise<string|null
  })
 }
 export async function putSnapshot(key:string,value:string){
+ if(key.endsWith('.upgrade43'))throw new Error('Protected backup')
  if(native())return store.write({key,value})
  const db=await openDB()
  await new Promise<void>((resolve,reject)=>{
@@ -46,6 +47,34 @@ export async function putSnapshot(key:string,value:string){
      saves.put(value,key)
    }
  })
+}
+
+// A one-time upgrade copy lives beneath its slot so the same explicit erase
+// operation removes it. It never joins the rotating autosave generations.
+// Reserve the key while the native bridge checks and writes it.
+// On web, add() also rejects a simultaneous insert from another tab.
+const pinning = new Set<string>()
+export async function pinUpgradeSnapshot(key: string, value: string) {
+  if (!/^compute-frontier\.advanced\.v5\.[0-3]\.upgrade43$/.test(key)) throw new Error('Invalid backup key')
+  if (native()) {
+    if (pinning.has(key)) throw new Error('Backup in progress')
+    pinning.add(key)
+    try {
+      if (await getSnapshot(key) !== null) throw new Error('Backup already exists')
+      await store.write({key, value})
+    } finally {
+      pinning.delete(key)
+    }
+  } else {
+    const db = await openDB()
+    await new Promise<void>((resolve,reject) => {
+      const tx = db.transaction('saves','readwrite')
+      tx.oncomplete = () => resolve()
+      tx.onabort = () => reject(tx.error)
+      tx.objectStore('saves').add(value,key)
+    })
+  }
+  if (await getSnapshot(key) !== value) throw new Error('Could not verify upgrade backup')
 }
 
 // Inspect keys without decoding or copying a damaged company into memory.

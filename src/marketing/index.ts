@@ -1,3 +1,4 @@
+import {locked} from '../progression'
 import type { GameState, Model } from '../sim/types'
 import { businessEffects } from '../business'
 import { planPrices, stats } from '../sim/metrics'
@@ -632,6 +633,7 @@ export type MarketingAction =
   | { type: 'approve' | 'reject'; id: number }
 
 export function manage(s: GameState, a: MarketingAction) {
+  if(locked(s,'marketing'))return
   const m = s.marketing ?? (s.marketing = createMarketing())
   switch (a.type) {
     case 'hire': {

@@ -34,7 +34,18 @@ export default function District(props: DistrictProps) {
   const title = daylight ? 'Resume day and night cycle' : 'Keep daylight on'
   return (
     <div className="dt-stage">
-      <canvas ref={canvas} aria-label={props.campus ? 'Campus construction map' : 'Equipment placement map'} />
+      <canvas
+        ref={canvas}
+        aria-label={
+          props.walker
+            ? props.campus
+              ? 'Walk on campus'
+              : 'Walk through the server hall'
+            : props.campus
+              ? 'Campus construction map'
+              : 'Equipment placement map'
+        }
+      />
       {monitor && <output className="cf-fps">{fps} FPS</output>}
       <div className="dt-rotate">
         <button type="button" aria-label="Rotate view left" title="Rotate view left" onClick={() => rotate(-1)}>

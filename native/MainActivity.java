@@ -51,6 +51,7 @@ public class MainActivity extends BridgeActivity {
             }
         });
         registerPlugin(CompanyStore.class);
+        registerPlugin(AriaVoice.class);
         super.onCreate(savedInstanceState);
         enterFullscreen();
     }

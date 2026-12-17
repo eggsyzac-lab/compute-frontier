@@ -1,3 +1,6 @@
+import { GraduationCap,Footprints,LayoutGrid } from 'lucide-react'
+import AriaFace from '../aria/AriaFace'
+import {Coach} from '../lead/Coach'
 import { useMemo, type ReactNode } from 'react'
 import {
   Boxes,
@@ -56,6 +59,7 @@ import { yard } from './route'
 import './desk.css'
 
 export type Route =
+  | 'aria' | 'academy' | 'tour' | 'menu' | 'milestones' | 'devices' | 'rank'
   | 'campus'
   | 'lab'
   | 'build'
@@ -428,6 +432,7 @@ export function Shift({
             {challenge.name} · {campaign.streak} / {challenge.goal}d
           </button>
         )}
+        <Coach s={s} m={m} nav={nav}/>
         <button
           className={'yard-request' + (job.pending ? ' ready' : '')}
           onClick={() => nav('commissions')}
@@ -504,6 +509,7 @@ export function Shift({
           )}
         </div>
         <div className="yard-links">
+          <button onClick={()=>nav('milestones')}><Flag/><span>Milestones</span><ChevronRight/></button>
           <button onClick={() => nav('manager')}>
             <HardHat />
             <span>Manager</span>
@@ -573,6 +579,7 @@ export function Dock({
   return (
     <footer className="yard-foot">
       <nav aria-label="Management">
+        {link('menu',<LayoutGrid/>,'Menu',!!(s.poach||s.discovery?.crisis||countNews))}
         {link('works', <Server />, 'Data center', alert, yard(site, starterAt))}
         {link(lab ? 'campus' : 'lab', lab ? <Building2 /> : <FlaskConical />, lab ? 'Campus' : 'Lab')}
         {link(
@@ -587,6 +594,9 @@ export function Dock({
         {link('finance', <Landmark />, 'Finance', s.cash < 0)}
         {link('social', <MessagesSquare />, 'Social', !!countNews)}
         {link('global', <Globe2 />, 'Global')}
+        {link('tour',<Footprints/>,'CEO walk')}
+        {link('aria',<AriaFace/>,'ARIA')}
+        {link('academy',<GraduationCap/>,'Academy')}
         <button
           data-key="expand"
           aria-pressed={!collapsed && !view}

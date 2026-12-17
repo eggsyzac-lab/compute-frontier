@@ -1,3 +1,4 @@
+import {locked} from '../progression'
 import {economicAssets,economyEffects} from '../economy/finance'
 import {discoveryEffects} from '../discovery'
 import {worksAssets} from '../works'
@@ -811,6 +812,7 @@ export function decide(s: GameState, action: Decision): string {
       break
     }
     case 'site': {
+      if(!action.exit && action.country!==s.founder.country && locked(s,'international')) return locked(s,'international')!
       const place = countries.find((c) => c.id === action.country)
       if (!place) return 'Choose a supported city.'
       const sites = action.kind === 'office' ? b.offices : b.centers

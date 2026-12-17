@@ -5,7 +5,7 @@
 | Original | 1 | Legacy single save |
 | 2.0 and 2.1 | 2 and 3 | Four Classic slots |
 | 3.0 | 4 | Four Classic slots and checkpoints |
-| Advanced 4.0 through 4.2 | 5 | Four independent Advanced slots and checkpoints |
+| Advanced 4.0 through 4.3 | 5 | Four independent Advanced slots and checkpoints |
 
 The release Android application ID is **com.computefrontier.tycoon.advanced**. Classic uses **com.computefrontier.tycoon.empire**. Android isolates their storage. Use a private exported file to transfer. The debug ID ends with **.debug**. The signing certificate and package name must both match for in-place upgrades.
 
@@ -19,11 +19,20 @@ The release Android application ID is **com.computefrontier.tycoon.advanced**. C
 
 Migration is one-way. Classic cannot read a v5 company. Keep separate copies if playing both editions.
 
-## Deleting a save in Advanced 4.2
+## Updating an existing Advanced company to 4.3
+
+1. Pause in the old game and use **Settings → Export backup file**. Keep that file somewhere private outside the game. Close other tabs running the company.
+2. On Android, install the signed update over the existing release. **Do not uninstall** or clear app data. On the web, use the same site, browser and profile. Different browsers, devices and the Android app have separate saves.
+3. Choose **Continue** or **Load game**. Before opening or replacing a pre-4.3 company, the game checks that the slot still matches your selection. It then stores and reads back a protected copy in the same slot. This works even with all four slots full. If verification fails, the game stops before replacing your company. Check free space and reopen the game.
+4. For recovery, choose **Load game → Backups → Before 4.3 · Protected** under your company's name. A restored copy opens paused in a free slot. If all slots are full, you can go back or explicitly choose a slot to replace. Regular saves, weekly checkpoints and replacements leave the protected copy intact.
+
+The update keeps save schema 5. New saves carry a `writer` marker. The first verified upgrade copy for each slot has the suffix `.upgrade43` and retains the old save time. A recovered generation opens paused. Existing companies keep access to their divisions without meeting new Career milestones. The upgrade copy is local, so clearing storage, uninstalling or confirming deletion of that slot removes it. Keep an exported file if you need an independent backup.
+
+## Deleting a save in Advanced 4.2 and later
 
 Exit your company to the main menu. On the web, close other tabs running the same company first so they cannot save it again. Open **Load game**, choose **Delete** beside one slot and check its name, number and day. **Cancel**, Back or Escape leaves it untouched. **Delete permanently** frees that slot on this device. To keep a private copy, export a backup from the company’s Settings before deleting.
 
-Deletion includes both generations of the autosave, the original and weekly checkpoints and any previous company stored in that slot’s replacement backup. SQLite and IndexedDB each clear all generations together. The game also removes local fallback copies and the selected slot’s interruption marker. It preserves other slots, Classic, exported files, preferences and games saved on other devices.
+Deletion includes both generations of the autosave, the original and weekly checkpoints, the protected upgrade copy and any previous company stored in that slot’s replacement backup. SQLite and IndexedDB each clear all generations together. The game also removes local fallback copies and the selected slot’s interruption marker. It preserves other slots, Classic, exported files, preferences and games saved on other devices.
 
 If only corrupt data remains, **Load game** labels that slot **Unreadable save** and keeps it out of automatic allocation. Check **Backups** before clearing it. A slot with a usable recovery copy instead appears as **Recovered**.
 

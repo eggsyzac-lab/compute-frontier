@@ -1,3 +1,4 @@
+import {locked} from '../progression'
 import type { GameState, Stats } from '../sim/types'
 import { news } from '../sim/world'
 import { worksEffects } from '../works/grid'
@@ -149,7 +150,7 @@ export function estimate(s: GameState, p: Project, budget: number, labs = availa
   )
   const cost = Math.round(p.cost * budgets[budget].cost)
   const needs = p.needs.filter((id) => !d.completed.includes(id))
-  const blocked = needs.length
+  const blocked = p.position>=5 && locked(s,'advanced') ? locked(s,'advanced')! : needs.length
     ? 'Complete ' + needs.map((id) => projects[id].name).join(' and ') + '.'
     : p.position > 0 && !researchers
       ? 'Hire an AI researcher in Workforce.'
