@@ -105,10 +105,10 @@ jobs:
           printf '%s\n' 'disk.dataPartition.size=3072M' 'hw.sdCard=no' 'hw.lcd.width=392' 'hw.lcd.height=844' 'hw.lcd.density=160' >> "$config"
           adb start-server
           emulator -avd frontier -port 5554 -no-window -noaudio -no-snapshot -no-boot-anim \
-            -accel on -partition-size 3072 -memory 2048 -cores 2 -gpu swiftshader -feature -Vulkan \
+            -accel on -partition-size 3072 -memory 2048 -cores 2 -gpu swangle_indirect -feature -Vulkan \
             -camera-back none -camera-front none -no-metrics > checks/boot.log 2>&1 &
           emulator_pid=$!
-          trap 'tail -14 checks/boot.log; timeout 5 adb emu kill || true' EXIT
+          trap 'tail -40 checks/boot.log; timeout 5 adb emu kill || true' EXIT
           for _ in {1..90}; do
             kill -0 "$emulator_pid"
             if timeout 4 adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; then break; fi
@@ -231,6 +231,11 @@ jobs:
           }
           tap transfer Back
           inspect home
+          # Older builds return from Import to the slot browser.
+          if grep -qi "Empty slot 1" checks/home.xml; then
+            tap home Back
+            inspect home
+          fi
           tap home 'New game'
           inspect mode
           tap mode Next
