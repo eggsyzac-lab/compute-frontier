@@ -161,14 +161,28 @@ jobs:
             adb exec-out screencap -p > checks/title.png
             if test "$(wc -c <checks/title.png)" -gt 100000; then break; fi
           done
-          sleep 3
-          adb exec-out screencap -p > checks/title.png
-          adb shell uiautomator dump /sdcard/title.xml || true
-          adb pull /sdcard/title.xml checks/title.xml || true
-          grep -oE '(text|content-desc)="[^"]+"' checks/title.xml | cut -c1-100 || true
+          # The first accessibility request can return only the native
+          # WebView container. Give Chromium time to expose its descendants.
+          hierarchy() {
+            local label="$1"
+            for _ in {1..4}; do
+              sleep 2
+              adb shell rm -f /sdcard/screen.xml
+              if adb shell uiautomator dump /sdcard/screen.xml &&
+                adb pull /sdcard/screen.xml "checks/$label.xml" &&
+                grep -Eq '(text|content-desc)="[^"]+"' "checks/$label.xml"; then break; fi
+            done
+            adb exec-out screencap -p > "checks/$label.png"
+            grep -oE '(text|content-desc)="[^"]+"' "checks/$label.xml" | cut -c1-100 || true
+          }
+          hierarchy title
           adb shell dumpsys meminfo "$app" > "checks/${prefix}memory-menu.txt"
           tap() { python3 scripts/android-tap.py "checks/$1.xml" "$2"; }
-          tap title 'Import company'
+          if ! tap title 'Import company'; then
+            # Both releases put Import here on this fixed 844 × 392 AVD.
+            # Verify that the next page has actually changed below.
+            adb shell input tap 708 348
+          fi
           for _ in {1..4}; do
             sleep 3
             adb shell uiautomator dump /sdcard/transfer.xml || true
@@ -207,14 +221,7 @@ jobs:
           }
           check_crashes "$original_pid" checks/launch-game.log
           # Capture every layout before locating its active buttons or fields.
-          inspect() {
-            local label="$1"
-            sleep 2
-            adb exec-out screencap -p > "checks/$label.png"
-            adb shell uiautomator dump /sdcard/screen.xml
-            adb pull /sdcard/screen.xml "checks/$label.xml"
-            grep -oE '(text|content-desc)="[^"]+"' "checks/$label.xml" | cut -c1-100 || true
-          }
+          inspect() { hierarchy "$1"; }
           check_company() {
             # WebView can split the founder, separator and role into three
             # accessibility nodes. Confirm this is the open company profile.
