@@ -169,7 +169,7 @@ export function Welcome({start,initial,initialAudio,recovery}:Props) {
           <button onClick={()=>goto('settings')}><Settings2/>Settings<ChevronRight/></button>
         </nav>
       </div>
-      <span className="menu-build"><b>4.1.0</b> DETECH × Codex GPT 6.3 Astra</span>
+      <span className="menu-build"><b>4.1.1</b> DETECH × Codex GPT 6.3 Astra</span>
     </>:<section className="setup-window">
       <header>
         <button aria-label="Back" onClick={back}><ArrowLeft/></button>

@@ -1,4 +1,4 @@
-# Compute Frontier · Advanced Edition 4.1
+# Compute Frontier · Advanced Edition 4.1.1
 
 **Made by DETECH × Codex GPT 6.3 Astra**
 
@@ -18,7 +18,7 @@ On a keyboard, **L** switches between Lab and Campus, **B** opens Construction, 
 
 ## Install and transfer on a phone
 
-**Already playing Advanced 4.0?** Keep the game installed, export a backup through Settings and open the signed [4.1 APK](https://compute-frontier.eggsyzac85545.chatgpt.site/#android) on that device. Choose Update, then Continue. A test build with the .debug suffix uses a separate app identity. Use a file backup if moving from a test build or another device.
+**Already playing Advanced 4.0 or 4.1.0?** Keep the game installed, export a backup through Settings and open the signed [4.1.1 APK](https://compute-frontier.eggsyzac85545.chatgpt.site/#android) on that device. Choose Update, then Continue. A test build with the .debug suffix uses a separate app identity. Use a file backup if moving from a test build or another device.
 
 **Moving from Classic?**
 
@@ -69,7 +69,7 @@ chmod +x gradlew
 
 The APK appears in `android/app/build/outputs/apk/debug/app-debug.apk`. For a release, set **CF_KEYSTORE** to the absolute file path of the owner key and **CF_PASSWORD** in the local environment. Run `./gradlew assembleRelease bundleRelease` in android. The outputs are `app/build/outputs/apk/release/app-release.apk` and `app/build/outputs/bundle/release/app-release.aab`. Verify them with the Android SDK's apksigner and JDK jarsigner. Do not distribute an unsigned build.
 
-Run `npm run dev` for local development. With Python Playwright and Chromium installed, run `python3 scripts/touch.py 844 390` after a build. Append an APK path to serve its bundled files in an isolated browser test. Set CF_GL=1 for SwiftShader WebGL. Set CF_CAMPUS=1 to play through a commission and test the new shortcuts. In Actions, **Test Android installation** accepts a build run ID or signed release tag. To check upgrades enter v4.1.0 as build_run and v4.0.0 as previous_tag.
+Run `npm run dev` for local development. With Python Playwright and Chromium installed, run `python3 scripts/touch.py 844 390` after a build. Append an APK path to serve its bundled files in an isolated browser test. Set CF_GL=1 for SwiftShader WebGL. Set CF_CAMPUS=1 to play through a commission and test the new shortcuts. Set CF_LAB=1 to test twenty round trips to the lab and check event listener counts. In Actions, **Test Android installation** accepts a build run ID or signed release tag. To check upgrades enter v4.1.1 as build_run and v4.0.0 as previous_tag.
 
 ## Project guide
 

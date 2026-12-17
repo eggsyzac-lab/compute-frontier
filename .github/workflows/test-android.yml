@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       build_run:
-        description: 'Run ID for debug artifact, or a release tag such as v4.1.0 for the signed build'
+        description: 'Run ID for debug artifact, or a release tag such as v4.1.1 for the signed build'
         required: true
         type: string
       previous_tag:
@@ -126,6 +126,7 @@ jobs:
           adb shell cmd connectivity airplane-mode enable
           adb shell svc wifi disable
           adb shell svc data disable
+          adb logcat -v threadtime '*:W' > checks/live.log 2>&1 &
           install_and_launch() {
             local file="$1" prefix="$2" apkpath expected
             local -a flags=()
@@ -156,10 +157,12 @@ jobs:
           if [[ -n "$PREVIOUS_TAG" ]]; then prefix=previous-; fi
           install_and_launch "$first" "$prefix"
           # The activity starts before a new Android WebView has painted its first page.
-          for _ in {1..24}; do
+          # Software renderers compress the title art very differently.
+          # Check for rendered content, then assert the menu semantics below.
+          for _ in {1..12}; do
             sleep 3
             adb exec-out screencap -p > checks/title.png
-            if test "$(wc -c <checks/title.png)" -gt 100000; then break; fi
+            if test "$(wc -c <checks/title.png)" -gt 25000; then break; fi
           done
           # The first accessibility request can return only the native
           # WebView container. Give Chromium time to expose its descendants.
@@ -176,6 +179,9 @@ jobs:
             grep -oE '(text|content-desc)="[^"]+"' "checks/$label.xml" | cut -c1-100 || true
           }
           hierarchy title
+          if ! grep -q 'New game' checks/title.xml; then hierarchy title; fi
+          grep -q 'New game' checks/title.xml
+          grep -q 'Load game' checks/title.xml
           adb shell dumpsys meminfo "$app" > "checks/${prefix}memory-menu.txt"
           tap() { python3 scripts/android-tap.py "checks/$1.xml" "$2"; }
           if ! tap title 'Import company'; then
@@ -199,7 +205,7 @@ jobs:
           adb shell dumpsys meminfo "$app" > "checks/${prefix}memory-import.txt"
           wc -c checks/*.png
           tail -10 checks/errors.log
-          test "$(wc -c <checks/title.png)" -gt 100000
+          test "$(wc -c <checks/title.png)" -gt 25000
           test "$(wc -c <checks/transfer.png)" -gt 25000
           if cmp -s checks/title.png checks/transfer.png; then exit 1; fi
           if ! grep -Eq 'Import a save|Import company|Save code' checks/transfer.xml; then

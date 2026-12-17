@@ -97,6 +97,33 @@ with sync_playwright() as pw:
     p.get_by_role('button',name='Construction',exact=True).wait_for()
     shot('home',800)
     assert slot()['state']['day']==1
+    if os.getenv('CF_LAB'):
+        p.locator('.yard-primary').click()
+        state=slot()['state']
+        assert state['hardware'][0]['kind']=='rig'
+        ses=p.context.new_cdp_session(p)
+        ses.send('Performance.enable')
+        samples=[]
+        for i in range(20):
+            p.keyboard.press('l')
+            p.wait_for_function("!!document.querySelector('.world canvas')")
+            p.wait_for_timeout(440)
+            p.keyboard.press('l')
+            p.wait_for_function("!!document.querySelector('.yard-scene canvas')")
+            p.wait_for_timeout(360)
+            assert not failures, failures
+            if i in [0,3,7,11,15,19]:
+                ses.send('HeapProfiler.collectGarbage')
+                values={m['name']:int(m['value']) for m in ses.send('Performance.getMetrics')['metrics']}
+                samples.append(values["JSEventListeners"])
+                print(i+1, values['JSHeapUsedSize'],values['Nodes'],values['JSEventListeners'], p.evaluate("document.querySelectorAll('canvas').length"),flush=True)
+        assert state==slot()['state']
+        assert not failures,failures
+        print('Twenty laboratory return trips preserved the entire paused save.')
+        # Permit a few delayed bindings on the first visit. A leak adds 16 more here.
+        assert samples[-1] <= samples[1]+3, samples
+        b.close()
+        sys.exit(0)
     if os.getenv('CF_CAMPUS'):
         def inspect_layout():
             for selector in ['.yard-head','.yard-foot nav','.yard-flow','.yard-scene']:
