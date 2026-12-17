@@ -372,7 +372,7 @@ function World({ s, ask, region }: Pane & { region?: string }) {
               ask(
                 'Open a campus in ' + c.city + '?',
                 dollars(factory) +
-                  ' buys a small data center with a B200 rack and 50 bays. Manage it in Data centers.',
+                  ' buys a small data center with a B200 rack and 50 bays. Manage it in Regional sites.',
                 (draft) =>
                   price(draft, id, 0) > factory
                     ? 'Campus quote changed. Review the current price.'

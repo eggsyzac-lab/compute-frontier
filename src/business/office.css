@@ -616,3 +616,52 @@
     font-size: 12px;
   }
 }
+
+.bo-pay,
+.bo-pay-presets,
+.bo-pay label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.bo-pay label {
+  flex: 1;
+  min-width: 0;
+  color: var(--bo-dim);
+  padding-inline: 9px;
+  background: #0b1527;
+  border: 1px solid var(--bo-edge);
+  border-radius: 10px;
+}
+.bo-pay label:focus-within {
+  border-color: var(--bo-green);
+}
+.bo-pay input {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  height: 40px;
+  font-size: 16px;
+  color: var(--bo-ink);
+  font-variant-numeric: tabular-nums;
+  background: transparent;
+}
+.bo-pay input[aria-invalid=true] {
+  color: #ffd99c;
+}
+.bo-pay-presets {
+  flex-wrap: wrap;
+}
+.bo-pay-presets button {
+  flex: 1 0 46px;
+  background: #213551;
+  min-height: 38px;
+  border: 1px solid #345370;
+  font-weight: 650;
+  border-radius: 8px;
+}
+.bo-pay-presets button[aria-pressed=true] {
+  color: var(--bo-green);
+  border-color: var(--bo-green);
+  background: #11393f;
+}

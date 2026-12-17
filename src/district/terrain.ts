@@ -1,7 +1,22 @@
+import { drawLoadingLane } from './logistics'
 import { colors, localTree, region } from './regions'
-import { bar, buffer, diamond, glow, hash, linear, oval, polygon, random, segment, type Ctx } from './brush'
+import {
+  bar,
+  buffer,
+  diamond,
+  glow,
+  hash,
+  label,
+  linear,
+  oval,
+  polygon,
+  random,
+  segment,
+  type Ctx,
+} from './brush'
 import { U, V, project, openKinds, type Plot } from './plan'
-import { backWall, island, pine, grove, stacks, wharf, undercroft } from './scenery'
+import { fitOut } from './machineRoom'
+import { island, pine, grove, stacks, wharf, undercroft } from './scenery'
 import type { Cell, DistrictProps } from './types'
 
 const offerings: Record<string, { color: string; deck: string; light: string; shade: string }> = {
@@ -145,9 +160,51 @@ function soil(c: Ctx, kind: string, id: number, p: DistrictProps, turn: number, 
   }
 }
 
+// Recessed supply grilles stay alongside the actual service runs. When a
+// player moves a line, its surrounding floor changes with the same bake.
+function airGrille(c: Ctx) {
+  bar(c, '#c4d4d57d', -0.35, -0.418, 0.7, 0.194)
+  bar(c, '#384b56', -0.35, -0.432, 0.7, 0.186)
+  bar(c, '#647c88', -0.332, -0.417, 0.66, 0.156)
+  for (let j = 0; j < 12; j++) bar(c, '#2a414c', -0.322 + j * 0.054, -0.41, 0.028, 0.141)
+}
+
+function socket(c: Ctx, cell: Cell, id: number, p: DistrictProps, turn: number) {
+  const tint = cell.reserved ? '#ccad75' : '#cae5eb'
+  bar(c, '#1b3347a3', -0.484, -0.484, 0.968, 0.968)
+  bar(c, linear(c, 0, -0.4, 0, 0.89, '#57707c3c', '#94acb35f', '#1c34494a'), -0.414, -0.392, 0.828, 0.784)
+  for (let j = 0; j < 4; j++) {
+    segment(c, tint, 0.032, -0.273, -0.414, -0.414, -0.414, -0.414, -0.273)
+    c.rotate(Math.PI / 2)
+  }
+  // The same coordinates are used in Works' quote. Flip the stencil toward
+  // the camera after the second quarter turn so it can be read from either side.
+  if (cell.kind === 'floor' && cell.cable && cell.fiber && !cell.reserved) {
+    const name = String.fromCharCode(65 + (id % p.width)) + (Math.floor(id / p.width) + 1)
+    c.save()
+    if (turn === 1 || turn === 2) c.rotate(Math.PI)
+    // Pick the least obstructed edge. A junction keeps its four routes
+    // visible and borrows a little clearance from the corner registration.
+    const north = turn === 1 || turn === 2 ? 2 : 0
+    const occupied = (i: number) => {
+      const n = neighbor(p, id, i)
+      return !!n && services.some((key) => cell[key] && n[key])
+    }
+    const upper = occupied(north)
+    const lower = occupied((north + 2) % 4)
+    c.translate(upper && lower ? -0.27 : 0, upper && !lower ? 0.327 : -0.327)
+    if (upper && lower) c.scale(0.69, 0.79)
+    c.scale(0.011, 0.015)
+    bar(c, '#263b47', -16, -7.4, 32, 14.8)
+    label(c, name, '#d0e1e4', 0, 0, 13)
+    c.restore()
+  }
+}
+
 function floor(c: Ctx, cell: Cell, id: number, p: DistrictProps, turn: number, seed: number) {
   const theme = offerings[p.style || ''] || offerings.original
   const rnd = random(seed + id * 1297)
+  const wired = services.some((s) => cell[s])
   const aisle = cell.kind === 'corridor'
   diamond(c, theme.shade, 0, 0, 1.015, theme.shade, 1)
   const g = linear(c, 0, -39, 0, 73, theme.light, theme.deck)
@@ -170,11 +227,24 @@ function floor(c: Ctx, cell: Cell, id: number, p: DistrictProps, turn: number, s
       c.rotate(Math.PI / 2)
     }
     for (let j = 0; j < 11; j++) bar(c, '#253746', -0.31, -0.32 + j * 0.061, 0.62, 0.024)
-  } else if (rnd() < 0.126) {
-    for (let j = 0; j < 7; j++) bar(c, '#21374980', -0.29, -0.311 + j * 0.037, 0.173, 0.019)
-    bar(c, '#e7f7ff51', -0.29, -0.049, 0.173, 0.018)
+  } else if (wired) {
+    socket(c, cell, id, p, turn)
+  } else {
+    for (let i = 0; i < 4; i++) {
+      const next = neighbor(p, id, i)
+      if (next?.fiber && next.cable && (i === 0 || i === 2)) airGrille(c)
+      if (!next) {
+        bar(c, '#283e4c', -0.5, -0.5, 1, 0.084)
+        bar(c, '#d1a360', -0.5, -0.478, 1, 0.036)
+      }
+      c.rotate(Math.PI / 2)
+    }
+    if (rnd() < 0.45) {
+      bar(c, '#354b5b3e', -0.29, -0.125, 0.083, 0.25)
+      bar(c, '#d6e5e84a', -0.29, -0.125, 0.025, 0.25)
+    }
   }
-  if (services.some((s) => cell[s])) {
+  if (wired) {
     const joins = dirs.map((_, i) => neighbor(p, id, i))
     bar(c, '#243649', -0.179, -0.179, 0.358, 0.358)
     for (let i = 0; i < 4; i++) {
@@ -197,6 +267,7 @@ function floor(c: Ctx, cell: Cell, id: number, p: DistrictProps, turn: number, s
           const dx = i >= 2 ? -spread : spread
           const end = i === 0 || i === 3 ? spread : -spread
           bar(c, hi, dx - 0.033, -0.514, 0.066, 0.55 + end)
+          bar(c, '#192b494d', dx + 0.015, -0.514, 0.018, 0.55 + end)
           bar(c, '#f8fcf879', dx - 0.027, -0.51, 0.015, 0.505 + end)
           bar(c, '#131f30', dx - 0.047, -0.445, 0.094, 0.035)
           bar(c, '#91abb4', dx - 0.04, -0.443, 0.08, 0.019)
@@ -243,9 +314,29 @@ export function terrain(p: DistrictProps, turn: number, plots: Plot[], ratio: nu
     c.transform(U, V, -U, V, 0, 0)
     bar(c, linear(c, -w / 2, -h / 2, w, h, '#ffb35126', '#fffed000', '#1930484e'), -w / 2, -h / 2, w, h)
     c.restore()
+    drawLoadingLane(c, p, turn)
     wharf(c, w, h, seed, p)
   }
   if (!p.campus) {
+    // A single continuous light wash across the deck connects the individual
+    // steel panels without making the grid seams disappear on a phone.
+    c.save()
+    c.transform(U, V, -U, V, 0, 0)
+    const wash = linear(
+      c,
+      -w / 2,
+      -h / 2,
+      w,
+      0,
+      '#0923393e',
+      '#cee5e711',
+      '#c4eff82d',
+      '#17303c13',
+      '#c2e5ef29',
+      '#12263232',
+    )
+    bar(c, wash, -w / 2, -h / 2, w, h)
+    c.restore()
     if (shadows) {
       const pt = project(-w / 2, -h / 2)
       for (const sign of [-1, 1]) {
@@ -257,7 +348,7 @@ export function terrain(p: DistrictProps, turn: number, plots: Plot[], ratio: nu
         c.restore()
       }
     }
-    backWall(c, w, h, accent, p)
+    fitOut(c, w, h, turn, accent, p)
   }
   if (shadows)
     for (const item of plots) {

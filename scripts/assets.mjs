@@ -20,7 +20,7 @@ for(const f of paths('public').sort()){
 }
 for(const f of paths('dist/assets').filter(f=>f.endsWith('.woff2')).sort())add(f,'@fontsource-variable/'+(f.includes('inter-')?'inter':'space-grotesk'),'SIL OFL 1.1, see public/licenses','Latin user interface font','Packaged WOFF2')
 add('src/business/atlas.ts','Natural Earth via QGIS','Public domain','Operating region map','Simplified and projected to SVG paths')
-for(const f of ['native/frontier.xml','native/ic_launcher.xml','src/logo.ts','src/ui/Title.tsx','src/campus/Desk.tsx','src/commissions/Illustration.tsx','src/campaign/Setup.tsx','src/game/people.ts',...paths('src/district').filter(f=>f.endsWith('.ts')&&!f.endsWith('.test.ts'))]){
+for(const f of ['native/frontier.xml','native/ic_launcher.xml','src/logo.ts','src/ui/Title.tsx','src/campus/Desk.tsx','src/commissions/Illustration.tsx','src/campaign/Setup.tsx','src/game/people.ts','src/game/Facility.ts','src/game/equipment.ts','src/game/interiors.ts','src/game/plans.ts','src/game/site.ts','src/game/testBay.ts',...paths('src/district').filter(f=>f.endsWith('.ts')&&!f.endsWith('.test.ts'))]){
  if(existsSync(f))add(f,'Compute Frontier project sources',original,'Procedural or vector art source','Generated or rendered at runtime')
 }
 writeFileSync('docs/ASSETS.json',JSON.stringify(assets,null,2)+'\n')

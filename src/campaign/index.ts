@@ -6,7 +6,7 @@ import {newDiscovery} from '../discovery'
 import {modes,type GameMode,type Campaign} from './types'
 
 export const stages=[
- ['Garage computing startup','Install a rig and launch a public model.','Starter checkpoint and first rig discount'],
+ ['Garage computing startup','Install a rack or lab rig and launch a public model.','Starter checkpoint and first rig discount'],
  ['Commercial server room','Reach 10,000 subscribers and positive monthly income.','Starter maintenance extends to your entire original lab'],
  ['Regional data center','Operate a second site or complete 3 dispatch jobs.','An inference buffer redirects idle training capacity'],
  ['Enterprise cloud provider','Reach 1 million users and 100,000 tokens per second.','Automatic emergency routing during grid failures'],

@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       build_run:
-        description: 'Run ID for debug artifact, or a release tag such as v4.1.1 for the signed build'
+        description: 'Run ID for debug artifact, or a release tag such as v4.2.0 for the signed build'
         required: true
         type: string
       previous_tag:
@@ -265,7 +265,7 @@ jobs:
             # The previous release completed its own normal new-game and
             # autosave path. Keep every byte of its app data for the upgrade.
             inspect before-upgrade
-            grep -qi 'Construction' checks/before-upgrade.xml
+            grep -qiE 'Data center|Construction' checks/before-upgrade.xml
             tap before-upgrade 'Company menu'
             inspect previous-company
             check_company checks/previous-company.xml
@@ -284,7 +284,11 @@ jobs:
           fi
           inspect campus
           grep -qiE 'Campus construction map|Commissions|Campus location' checks/campus.xml
-          tap campus Construction
+          if grep -qiE '(text|content-desc)="Data center"' checks/campus.xml; then
+            tap campus 'Data center'
+          else
+            tap campus Construction
+          fi
           sleep 3
           inspect district
           grep -qiE 'Hall 01|Campus or hall' checks/district.xml
@@ -309,6 +313,36 @@ jobs:
           check_company checks/saved-company.xml
           adb shell settings get global airplane_mode_on | grep -q 1
           check_crashes "$(adb shell pidof "$app" | tr -d '\r')" checks/restart.log
+          # Test only the disposable company on this job's isolated AVD.
+          if grep -qi 'Preview rack' checks/district.xml; then
+            adb shell am force-stop "$app"
+            adb shell am start -W -n "$app/com.computefrontier.tycoon.advanced.MainActivity"
+            sleep 5
+            inspect erase-menu
+            tap erase-menu 'Load game'
+            inspect slots
+            grep -qi AstraCampus checks/slots.xml
+            tap slots 'Delete slot 1'
+            inspect confirm
+            tap confirm Cancel
+            inspect cancelled
+            grep -qi AstraCampus checks/cancelled.xml
+            tap cancelled 'Delete slot 1'
+            inspect confirm-again
+            tap confirm-again 'Delete permanently'
+            inspect emptied
+            grep -qi 'Empty slot 1' checks/emptied.xml
+            tap emptied Backups
+            inspect archives
+            grep -qi 'create your first backup' checks/archives.xml
+            adb shell am force-stop "$app"
+            adb shell am start -W -n "$app/com.computefrontier.tycoon.advanced.MainActivity"
+            sleep 5
+            inspect after-delete
+            grep -qi 'New game' checks/after-delete.xml
+            if grep -qiE 'AstraCampus|Continue' checks/after-delete.xml; then exit 1; fi
+            check_crashes "$(adb shell pidof "$app" | tr -d '\r')" checks/erase.log
+          fi
 
       - uses: actions/upload-artifact@v6
         if: always()

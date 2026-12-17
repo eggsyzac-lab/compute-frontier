@@ -24,6 +24,7 @@ import {
 } from './plan'
 import { animation, geometry, heatmap, height, hitModel, Kit, light, metric, tag, tileFocus } from './models'
 import { crane, horizon } from './scenery'
+import { machineRoom } from './machineRoom'
 import { terrain } from './terrain'
 import type { DistrictProps } from './types'
 
@@ -179,6 +180,7 @@ export class Stage {
     } else {
       for (const tile of this.area) tile.cell = p.cells[tile.id]
     }
+    this.crew.updateRepairs(p)
     this.dirty = true
   }
   private measure = () => {
@@ -196,7 +198,7 @@ export class Stage {
     this.sky.height = this.canvas.height
     this.horizonKey = ''
     const q = this.props.width + this.props.height
-    const padding = this.props.campus ? 128 : 252
+    const padding = this.props.campus ? 128 : 294
     const margin = Math.min(18, w * 0.024)
     const scale = Math.min((w - margin * 2) / (q * U + 62), (h - margin) / (q * V + padding))
     const factor = this.base > 0 ? this.camera.scale / this.base : 1
@@ -221,7 +223,7 @@ export class Stage {
       ...this.camera,
       scale: this.base,
       cx: this.width / 2,
-      cy: this.height / 2 + (this.props.campus ? 27 : 36) * this.base,
+      cy: this.height / 2 + (this.props.campus ? 27 : 9) * this.base,
     }
   }
   fit() {
@@ -382,7 +384,7 @@ export class Stage {
     let actor
     if (this.inspector) {
       const q = { x: (p.x - v.cx) / v.scale, y: (p.y - v.cy) / v.scale }
-      actor = this.crew.hit(q)
+      if (!this.props.overlay || this.props.overlay === 'none') actor = this.crew.hit(q)
       id = hitSign(this.signs, p.x, p.y) ?? actor?.id ?? hitModel(q, this.area)
     }
     if (id === -1) id = plotAt(p, v)
@@ -475,6 +477,7 @@ export class Stage {
     customers(c, W * D, H * D, H, p, t, particles)
     c.setTransform(v.scale * D, 0, 0, v.scale * D, v.cx * D, v.cy * D)
     c.drawImage(scene.canvas, -scene.W / 2, -scene.H / 2, scene.W, scene.H)
+    if (!p.campus && !overlay) machineRoom(c, p, v, t, this.low)
     if (overlay) heatmap(c, this.area, p.overlay, t, !this.low)
     if (p.campus) {
       const n = v.turn & 1 ? p.height : p.width,
@@ -490,7 +493,7 @@ export class Stage {
         const point = locate(id, v.w, v.h, v.turn)
         tileFocus(c, point.x, point.y, !!p.blocked && !this.path.length, true)
       }
-    this.crew.move(t)
+    this.crew.move(t, night)
     for (const item of this.area) {
       const { x, y, id, cell } = item
       if (!overlay) this.crew.drawBefore(c, this.art, y)
@@ -603,13 +606,16 @@ export class Stage {
         }
       }
     }
-    if (p.overview && p.campus && p.selected === null && !p.preview && !overlay) {
+    if (p.campus && p.selected === null && !p.preview && !overlay) {
       if (this.signView !== v) {
         this.signs = wayfinding(this.area, v, W, H)
         this.signView = v
       }
       drawSigns(c, this.signs, this.hoverId)
-    } else this.signs = []
+    } else if (this.signs.length) {
+      this.signs = []
+      this.signView = undefined
+    }
     if (this.transition) {
       const elapsed = (t - this.transition.at) / 0.25
       if (elapsed >= 1) this.transition = undefined

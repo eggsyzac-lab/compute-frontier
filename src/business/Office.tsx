@@ -28,6 +28,8 @@ import { Avatar, Logo } from '../ui/Identity'
 import { dateLabel, money } from '../ui/shared'
 import { Atlas, PriceLine, PropertyArt, Skyline } from './Scenes'
 import {
+  CEO_REVENUE_PERCENT,
+  MAX_CEO_SALARY,
   businessEffects,
   countries,
   countryById,
@@ -130,13 +132,104 @@ function Compound({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
+const dollars = (n: number) => '$' + n.toLocaleString('en-US')
+
+function SalaryEditor() {
+  const { s } = useCompany()
+  const limit = salaryLimit(s)
+  const current = s.business.salary
+  const [draft, setDraft] = useState(String(current))
+  const amount = /^\$?(?:\d+|\d{1,3}(?:,\d{3})+)$/.test(draft.trim())
+    ? Number(draft.replace(/[$,]/g, ''))
+    : NaN
+  const locked = limit === 0 && current === 0
+  const valid = Number.isSafeInteger(amount) && amount <= limit
+  const presets = [0, 5000, 50000, 1000000].filter((p) => p < limit)
+  return (
+    <>
+      <div className="bo-row">
+        <b>Current CEO salary</b>
+        <strong>{dollars(current)}/mo</strong>
+      </div>
+      {s.business.removed ? <p>The board suspended your salary.</p> : (
+        <>
+          <p id="bo-pay-rule">
+            {limit === MAX_CEO_SALARY
+              ? <>Your revenue qualifies you for the full <b>{dollars(MAX_CEO_SALARY)}</b> monthly limit.</>
+              : <>
+                  {locked ? 'Earn recurring revenue to unlock a salary.' : <>Your current limit is <b>{dollars(limit)}</b>.</>}{' '}
+                  Set up to {CEO_REVENUE_PERCENT}% of monthly recurring revenue, capped at {dollars(MAX_CEO_SALARY)}.
+                </>}
+          </p>
+          {!locked && (
+            <>
+              <div className="bo-pay">
+                <label>
+                  <span>$</span>
+                  <input
+                    aria-label="Monthly CEO salary"
+                    aria-describedby="bo-pay-rule bo-pay-impact"
+                    aria-invalid={!valid}
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="off"
+                    value={draft}
+                    onFocus={(e) => e.currentTarget.select()}
+                    onChange={(e) => setDraft(e.currentTarget.value)}
+                  />
+                  <span>/ mo</span>
+                </label>
+                <Action
+                  action={{ type: 'salary', amount }}
+                  summary="Salary updated"
+                  disabled={!valid || amount === current}
+                >
+                  Set salary
+                </Action>
+              </div>
+              {limit > 0 && (
+                <>
+                  <input
+                    type="range"
+                    aria-label="Adjust CEO salary"
+                    min={0}
+                    max={limit}
+                    value={valid ? amount : Math.min(current, limit)}
+                    onChange={(e) => setDraft(e.currentTarget.value)}
+                  />
+                  <div className="bo-pay-presets">
+                    {[...presets, limit].map((n) => (
+                      <button
+                        key={n}
+                        aria-pressed={amount === n}
+                        onClick={() => setDraft(String(n))}
+                      >
+                        {n === limit ? 'Max' : money(n)}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+              <p id="bo-pay-impact" className={valid ? '' : 'bo-alert'} role="status">
+                {!valid
+                  ? <>Enter a whole dollar amount between $0 and {dollars(limit)}.</>
+                  : amount === 0
+                    ? 'A $0 salary stops future payments from your company.'
+                    : <>Company payroll pays you {dollars(amount)} in daily installments over 30 days.</>}
+              </p>
+            </>
+          )}
+        </>
+      )}
+    </>
+  )
+}
+
 function Founder() {
   const { s } = useCompany()
   const b = s.business,
     f = s.founder
   const [tab, setTab] = useState(0)
-  const limit = salaryLimit(s)
-  const [salary, setSalary] = useState(Math.min(b.salary, limit))
   const chosen = [b.home, b.car].map((id) => lifestyle.find((a) => a.id === id))
   const inventory = lifestyle.filter((a) => a.category === ['', 'Home', 'Car', 'Property'][tab])
   return (
@@ -202,37 +295,7 @@ function Founder() {
                   ]}
                 />
                 <div className="bo-rule" />
-                <div className="bo-row">
-                  <b>CEO salary</b>
-                  <strong>{money(salary)}/mo</strong>
-                </div>
-                <input
-                  aria-label="Monthly CEO salary"
-                  type="range"
-                  min="0"
-                  max={Math.max(1, limit)}
-                  value={salary}
-                  disabled={limit === 0}
-                  onChange={(e) => setSalary(e.currentTarget.valueAsNumber)}
-                />
-                <div className="bo-row">
-                  <span>$0</span>
-                  <span>{money(limit)}</span>
-                </div>
-                <p>
-                  {b.removed
-                    ? 'The board suspended your salary.'
-                    : limit
-                      ? 'Set up to 15% of monthly revenue, capped at $50K. Salary increases payroll and is paid daily.'
-                      : 'Earn recurring revenue to unlock a salary. It will be deducted from company cash.'}
-                </p>
-                <Action
-                  action={{ type: 'salary', amount: salary }}
-                  summary="Salary updated"
-                  disabled={salary === b.salary}
-                >
-                  Set salary
-                </Action>
+                <SalaryEditor key={b.salary} />
               </div>
               <div className="bo-block">
                 <h3>

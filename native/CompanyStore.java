@@ -4,6 +4,7 @@ import android.content.Context;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
+import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -63,6 +64,31 @@ public class CompanyStore extends Plugin {
                 if(result.length()>0)ret.put("value",result.toString());
                 call.resolve(ret);
             } catch(Exception failure){call.reject("Cannot open company",failure);}
+        });
+    }
+    @PluginMethod public void keys(PluginCall call) {
+        executor.execute(()->{
+            try(Cursor cursor=store.getReadableDatabase().rawQuery("SELECT DISTINCT slot FROM snapshots",null)){
+                JSArray keys=new JSArray();
+                while(cursor.moveToNext()) keys.put(cursor.getString(0));
+                JSObject result=new JSObject();
+                result.put("keys",keys);
+                call.resolve(result);
+            } catch(Exception failure){call.reject("Cannot list companies",failure);}
+        });
+    }
+    @PluginMethod public void erase(PluginCall call) {
+        String key=call.getString("key");
+        if(key==null || !key.matches("compute-frontier[.]advanced[.]v5[.][0-3]")){
+            call.reject("Invalid save slot");
+            return;
+        }
+        executor.execute(()->{
+            try {
+                // A single atomic statement erases all pages and generations.
+                store.getWritableDatabase().delete("snapshots","slot=? OR slot GLOB ?",new String[]{key,key+".*"});
+                call.resolve();
+            } catch(Exception failure){call.reject("Cannot delete company",failure);}
         });
     }
     @Override protected void handleOnDestroy() {

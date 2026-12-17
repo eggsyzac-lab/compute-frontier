@@ -1,3 +1,5 @@
+import { CabinetGlass, transfers } from './serverGlass'
+import { Facades, status } from './exterior'
 import { bar, diamond, fan, glow, label, linear, oval, polygon, prism, segment, type Ctx } from './brush'
 import { clamp, openKinds, project, U, V, Z, type Plot } from './plan'
 import type { Cell } from './types'
@@ -44,14 +46,18 @@ type Atlas = Map<string, HTMLImageElement>
 // One resolution per active layer. Additional directions load on first use,
 // so a low-memory device never decodes the main 1728x1296 sheets.
 export class Kit {
+  private glass = new CabinetGlass()
   private sheets: Atlas = new Map()
+  private facades = new Facades()
   constructor(
     private low: boolean,
     private redraw: () => void,
   ) {}
   release() {
     this.sheets.forEach((img) => (img.onload = null))
+    this.glass.clear()
     this.sheets.clear()
+    this.facades.release()
   }
   draw(c: Ctx, group: string, turn: number, slot: number) {
     const name = group + '-' + (turn & 3)
@@ -85,6 +91,9 @@ export class Kit {
     if (slot === 0 && (cell.grade || 1) > 1) slot = (indoors ? 7 : 8) + Math.min(3, cell.grade || 1)
     const turn = ((cell.orientation || 0) + view) & 3
     if (!this.draw(c, indoors ? 'room' : 'campus', turn, slot)) sketch(c, cell, turn)
+    else if (!indoors) this.facades.paint(c, cell, turn, this.low)
+    else if (!this.low && (cell.kind === 'rack' || cell.kind === 'switch'))
+      this.glass.paint(c, turn, cell.kind === 'switch')
   }
 }
 
@@ -191,6 +200,7 @@ export function animation(
     }
     const a = project(x, y, d, 0.44)
     if (!subtle) glow(c, color + '65', a.x, a.y, 21, 2.7)
+    if (active && !subtle && !bad && cell.usage) transfers(c, d, t + id, cell.usage, color)
     if (dust && (cell.temperature || 0) >= 49) {
       // Exhaust rises from the top plate. Drawing curved transparent strokes
       // avoids copying the framebuffer on hot or thermally limited devices.
@@ -217,6 +227,12 @@ export function animation(
     c.restore()
   } else if (k === 'liquid') {
     for (const s of [-1, 1]) emit(0, s * 0.162, 0.745, 0.111)
+    if (!bad && !subtle) {
+      for (const s of [-1, 1]) {
+        const phase = (t * 0.62 + id) % 1
+        led(0.213 * s, s * (phase * 0.49 - 0.21), 0.79, 1.65, s > 0 ? '#94f9ff' : '#ffcf98')
+      }
+    }
   } else if (k === 'lab' || k === 'research') {
     const y = k === 'lab' ? -78 : -107
     if (!subtle) glow(c, '#67f6d890', 0, y, 24 + 8 * Math.cos(t * 3))
@@ -226,6 +242,7 @@ export function animation(
       for (const x of [-0.004, 0.223])
         emit(x, j * 0.257 - 0.231, [0, 0.34, 0.507, 0.719][tier] + 0.184, 0.081)
     }
+    status(c, cell, d, t, subtle, dust)
     if (tier === 3 && Math.sin(t * 3) > 0) led(-0.326, 0.23, 0.99, 2, '#ff7c58')
   } else if (k === 'office') {
     emit(0.104, -0.169, 0.919, 0.097)
@@ -258,6 +275,11 @@ export function animation(
   } else if (k === 'immersion') {
     const a = project((((t * 0.28) % 1) - 0.5) * 0.633, 0, d, 0.37)
     glow(c, '#61f2dd9c', a.x, a.y, 17)
+  } else if (k === 'battery' && !bad) {
+    for (let i = 0; i < 7; i++) {
+      const q = project(0.225, 0.236 - i * 0.079, d, 0.59)
+      bar(c, (i + Math.floor(t * 3)) % 7 === 0 ? '#f3ffb1' : '#88dc9a', q.x - 2.1, q.y - 1.1, 4.2, 2)
+    }
   } else if (k === 'power' && !bad) {
     led(-0.241, 0, 0.55, 2.2 + Math.sin(t * 2) * 0.8, color)
   } else if (k === 'checkpoint' && Math.sin(t * 4) > 0) led(0.42, 0.09, 0.26, 2, '#fbb15a')

@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { exportSave, parseSave } from '../saves'
 import { legacyFounder } from '../expansion'
 import { createGame, foundCompany, stats, tick } from '../sim'
 import {
@@ -8,6 +9,7 @@ import {
   netWorth,
   offer,
   rentIncome,
+  salaryLimit,
   sharePrice,
   validBusiness,
 } from '.'
@@ -36,6 +38,57 @@ describe('Founder and corporate decisions', () => {
     expect(rentIncome(end.business)).toBe(5100)
     expect(netWorth(end)).toBeGreaterThan(end.business.wallet)
     expect(validBusiness(end.business)).toBe(true)
+  })
+  it('caps whole-dollar CEO salaries at 15% of revenue or $5M per month', () => {
+    const fresh = foundCompany(legacyFounder)
+    expect(salaryLimit(fresh)).toBe(0)
+    expect(decide(fresh, { type: 'salary', amount: 1 })).toBeTruthy()
+    const s = createGame()
+    const limit = Math.floor(stats(s).mrr * 0.15)
+    expect(salaryLimit(s)).toBe(limit)
+    expect(decide(s, { type: 'salary', amount: limit })).toBe('')
+    expect(decide(s, { type: 'salary', amount: limit + 1 })).toBeTruthy()
+    s.users.ultra = 200000
+    expect(salaryLimit(s)).toBe(5_000_000)
+    for (const amount of [-1, 1.5, NaN, Infinity, 5_000_001]) {
+      expect(decide(s, { type: 'salary', amount })).toBeTruthy()
+      expect(s.business.salary).toBe(limit)
+      expect(validBusiness({ ...s.business, salary: amount })).toBe(false)
+    }
+    expect(decide(s, { type: 'salary', amount: 1 })).toBe('')
+    expect(decide(s, { type: 'salary', amount: 0 })).toBe('')
+    s.business.removed = true
+    expect(salaryLimit(s)).toBe(0)
+    expect(decide(s, { type: 'salary', amount: 1 })).toBeTruthy()
+  })
+  it('pays exactly $5M over 30 days and preserves pay through a mid-month restore', () => {
+    const s = createGame()
+    s.cash = 5e9
+    s.users = { free: 16_500_000, pro: 1_380_000, ultra: 120_000 }
+    const before = stats(s)
+    expect(decide(s, { type: 'salary', amount: 5_000_000 })).toBe('')
+    const after = stats(s)
+    expect(after.payroll - before.payroll).toBe(5_000_000)
+    expect(before.net + before.tax - after.net - after.tax).toBe(5_000_000)
+    const first = tick(s, 1)
+    expect(first.cash).toBeCloseTo(s.cash + after.net / 30, 2)
+    const saved = exportSave({ state: tick(first, 10), speed: 0, audio: false })
+    const restored = parseSave(saved)!.state
+    expect(restored.business.salary).toBe(5_000_000)
+    const end = tick(restored, 19)
+    expect(end.business.wallet).toBe(5_000_000)
+    expect(decide(end, { type: 'salary', amount: 0 })).toBe('')
+    expect(tick(end).business.wallet).toBe(5_000_000)
+  })
+  it('keeps earlier salaries and large lifetime earnings loadable, rejecting over-cap imports', () => {
+    const state = createGame()
+    state.business.wallet = 1_800_000_000
+    for (const salary of [1, 49_999, 50_000, 4_999_999, 5_000_000, 5_000_001]) {
+      state.business.salary = salary
+      const result = parseSave(exportSave({ state, speed: 0, audio: false }))
+      if (salary > 5_000_000) expect(result).toBeNull()
+      else expect(result?.state.business).toEqual(state.business)
+    }
   })
   it('applies country rules, expansion costs, regional hiring and remote hardware to the simulation', () => {
     const high = foundCompany({ ...legacyFounder, country: 'de' })

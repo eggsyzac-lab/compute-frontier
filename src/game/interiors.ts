@@ -1,3 +1,4 @@
+import { diagnostics, labPlate, testBays, ventPanel } from './testBay'
 import { drawLogo } from '../logo'
 import type { Founder } from '../expansion'
 import { iso, tools, drawSite, foundationShadow, wallShade } from './site'
@@ -147,7 +148,9 @@ function walls(c:Pen,p:Plan,founder:Founder) {
         rect(25,-8,60,8,'#142a45')
         rect(69,-46,8,19,'#1b2c41');rect(60,-39,16,3,'#c7dbe5')
         light(41,-114,26,3,'#63ffc1')
-        if(length>310) {
+        if(!p.hq&&!p.marketing&&length>310) {
+          ventPanel(c)
+        } else if(length>310) {
           const x=101
           rect(x,-107,54,77,'#1f2a46')
           rect(x+2,-106,51,73,'#e8d6be')
@@ -165,11 +168,11 @@ function walls(c:Pen,p:Plan,founder:Founder) {
         c.restore()
       }
       if(!p.marketing&&length>400){
-        const x=176
+        const x=162
         for(let j=0;j<3;j++){
           const height=-63+j*15
-          rect(x,height,56,2.5,'#8fc9e2')
-          for(let k=0;k<8;k++)rect(x+2+k*6.5,height-7-(k%4),4.5,7+k%4,['#ed8858','#f9d5a4','#4ddac3','#b092ff'][k%4])
+          rect(x,height,32,2.5,'#8fc9e2')
+          for(let k=0;k<4;k++)rect(x+2+k*6.5,height-7-(k%4),4.5,7+k%4,['#ed8858','#f9d5a4','#4ddac3','#b092ff'][k%4])
         }
       }
     } else {
@@ -231,7 +234,8 @@ export function drawInterior(c:Pen,p:Plan,founder:Founder) {
   const {box,area,line,halo,grad,rect,oval}=tools(c)
   c.lineJoin='round'; c.lineCap='round'
   if(p.industrial) {
-    drawSite(c)
+    drawSite(c,()=>testBays(c,p))
+    labPlate(c,p)
     c.save()
     c.transform(1,-.5,0,1,-283,141.5)
     c.translate(0,-101)
@@ -348,13 +352,9 @@ export function drawInterior(c:Pen,p:Plan,founder:Founder) {
   else if(p.level===2) rug(5.12,2.8,2.7,3.12,'#334d70')
   else if(p.level===3)rug(6.43,3.08,3.93,3.41,'#293c66')
   wallShade(c,w,h,.87)
-  for(const [x,y] of p.slots) {
-    area('#283a52ae',iso(x-.49,y-.49),iso(x+.49,y-.49),iso(x+.49,y+.49),iso(x-.49,y+.49))
-    for(let k=0;k<4;k++){
-      const a=k%2?1:-1,b=k<2?1:-1
-      line(garage?'#ffd368':'#e0ecf7ad',2,iso(x+.23*a,y+.43*b),iso(x+.43*a,y+.43*b),iso(x+.43*a,y+.23*b))
-    }
-    for(let k=0;k<5;k++)line('#1c33468c',1.5,iso(x-.18,y-.17+k*.075),iso(x+.18,y-.17+k*.075))
+  if(p.slots.length) {
+    testBays(c,p)
+    labPlate(c,p)
   }
   walls(c,p,founder)
   for(const prop of p.props){
@@ -481,6 +481,8 @@ export function drawProp(c:Pen,prop:Prop,founder:Founder,hq=false){
     box(x,-y-.1,17,w,.12,19,'#7286a1','#384b66','#1c2f4b')
     line('#95b4c6',1.2,iso(x,-y+.02,30),iso(-x,-y+.02,30))
     for(const u of [x,-x])line('#213752',2.8,iso(u,y,25),iso(u,-y,25))
+  } else if(kind==='bench'){
+    diagnostics(c)
   } else if(kind==='lounge'){
     const sofa=['#40969d','#1e6377','#144061'] as const
     box(x,y,3,w,h,11,...frame)
@@ -633,7 +635,7 @@ export function drawProp(c:Pen,prop:Prop,founder:Founder,hq=false){
 }
 
 export function drawTruck(c:Pen,founder:Founder) {
-  const {box,line,oval,light}=tools(c)
+  const {box,line,oval,light,rect,area,grad}=tools(c)
   const white=['#e9f5fb','#aac2d5','#547187'] as const
   const steel=['#475d74','#233855','#14263f'] as const
   oval(0,1,73,24,'#030917a8',.38)
@@ -646,9 +648,44 @@ export function drawTruck(c:Pen,founder:Founder) {
   box(.34,-.42,23,.86,.84,24,...white)
   box(.36,-.42,43,.64,.84,18,...steel)
   box(.33,-.44,61,.72,.88,4,...white)
-  line('#a4e8fc',2,iso(1,-.38,57),iso(1,.37,57))
+  // Delivery cab with windscreen glare, bumper and a split grille.
+  c.save()
+  c.transform(1,-.5,0,1,...iso(1.001,.42,60))
+  rect(2,1,43,15,grad(0,0,48,15,'#134156','#6cadbf','#233947'))
+  area('#c7e8f363',[12,1],[19,1],[10,16],[3,16])
+  area('#e4faff63',[23,1],[26,1],[18,16],[15,16])
+  rect(2,15,43,1.5,'#b8e4e4')
+  c.restore()
+  c.save()
+  c.transform(1,-.5,0,1,...iso(1.21,.42,43))
+  rect(0,0,47,23,'#668299')
+  rect(8,3,31,13,'#182837')
+  for(let i=0;i<3;i++)rect(9,4+i*4,29,1,'#96b6cb')
+  rect(0,17,47,5,'#344961')
+  rect(17,18,13,4,'#ffe596')
+  for(const offset of [1,40]){
+    light(offset,5,6,5,'#fff4c1')
+    rect(offset,11,6,2,'#ff7f3e')
+  }
+  c.restore()
+  box(.6,-.22,65,.16,.44,2,...steel)
+  for(const y of [-.2,.05])box(.62,y,67,.12,.14,4,'#ffd970','#ff9d3b','#cd6238')
+  c.save()
+  c.transform(1,.5,0,1,...iso(-1.16,.47,81))
+  for(let x=5;x<80;x+=6)rect(x,1,1,47,'#53668366')
+  rect(0,1,82,3,'#5e7590')
+  for(let x=6;x<80;x+=13)rect(x,55,8,3,'#d65534')
+  c.restore()
   line(founder.color,5,iso(-1.16,.47,30),iso(.29,.47,30))
   c.save();c.transform(1,.5,0,1,...iso(-.43,.47,54));c.scale(.676,.676)
   c.fillStyle='#1b3550';c.fillRect(-23,-25,46,50);drawLogo(c,founder.logo,founder.color);c.restore()
-  for(const y of [-.32,.32])light(...iso(1.2,y,34),6,4,'#fff0ab')
+  for(const x of [-.72,.82]){
+    c.save()
+    c.transform(1,.5,0,1,...iso(x,.46,11))
+    oval(0,0,11,11,'#101e2c')
+    oval(0,0,6.4,6.4,'#93adbd')
+    oval(0,0,4.7,4.7,'#33465b')
+    oval(0,0,2.5,2.5,'#9bbdcc')
+    c.restore()
+  }
 }

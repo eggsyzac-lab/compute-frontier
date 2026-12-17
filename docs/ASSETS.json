@@ -379,8 +379,8 @@
   },
   {
     "file": "src/campus/Desk.tsx",
-    "bytes": 19799,
-    "sha256": "1d424bba85cb8eeeeb69f874f46c860a5ca68562d8679ae4905611adfe47c3f0",
+    "bytes": 20024,
+    "sha256": "fcd948870042bf377a47af3af16329da01486d1004ae5cb4032b13cc98814cf3",
     "source": "Compute Frontier project sources",
     "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
     "purpose": "Procedural or vector art source",
@@ -397,8 +397,8 @@
   },
   {
     "file": "src/campaign/Setup.tsx",
-    "bytes": 4096,
-    "sha256": "a0ee47a1478c3f992a14841a1126bde5a83a324f03d46c1eba82188778ce0469",
+    "bytes": 4108,
+    "sha256": "67a2244387801e913f152a7ae685fa42897b84b20b30a839368efbb57ba50f41",
     "source": "Compute Frontier project sources",
     "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
     "purpose": "Procedural or vector art source",
@@ -406,8 +406,62 @@
   },
   {
     "file": "src/game/people.ts",
-    "bytes": 19172,
-    "sha256": "f709595f15ad20b87ba34808b5adc4d464f161ce47133b0a35c7a55393a4bbe2",
+    "bytes": 22809,
+    "sha256": "dfd8f2b51f30f915ccf60d9e43e2447dc2136532c0348ebb7afb92d1ff165339",
+    "source": "Compute Frontier project sources",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Procedural or vector art source",
+    "changes": "Generated or rendered at runtime"
+  },
+  {
+    "file": "src/game/Facility.ts",
+    "bytes": 37454,
+    "sha256": "4da97df6a065086cc9d73e6d91c8080ab3100cc3908126f45e6cd4379822a8fe",
+    "source": "Compute Frontier project sources",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Procedural or vector art source",
+    "changes": "Generated or rendered at runtime"
+  },
+  {
+    "file": "src/game/equipment.ts",
+    "bytes": 18471,
+    "sha256": "bd36f4995119ad189410c0942c5c9fc086ff610be901d1f9af8753c9ada4b1f1",
+    "source": "Compute Frontier project sources",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Procedural or vector art source",
+    "changes": "Generated or rendered at runtime"
+  },
+  {
+    "file": "src/game/interiors.ts",
+    "bytes": 27982,
+    "sha256": "468d4936d0aa148ef0cb27ede27772f40caec0681fd9941df0de23813bca14be",
+    "source": "Compute Frontier project sources",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Procedural or vector art source",
+    "changes": "Generated or rendered at runtime"
+  },
+  {
+    "file": "src/game/plans.ts",
+    "bytes": 4881,
+    "sha256": "e75fa3e02ac19dcf62c65d6423aa397cae2e9709db8a814dca23b0e21caf665c",
+    "source": "Compute Frontier project sources",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Procedural or vector art source",
+    "changes": "Generated or rendered at runtime"
+  },
+  {
+    "file": "src/game/site.ts",
+    "bytes": 15537,
+    "sha256": "0d23d151d5470c0f98dde2f134429c4354e2d1bd988fce641c7956eb5a9dcdbd",
+    "source": "Compute Frontier project sources",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Procedural or vector art source",
+    "changes": "Generated or rendered at runtime"
+  },
+  {
+    "file": "src/game/testBay.ts",
+    "bytes": 6798,
+    "sha256": "d71bf750be9a5faf7438b63b8b698c01bd51b77ba68661c9b0e25e1b9d0e3cd8",
     "source": "Compute Frontier project sources",
     "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
     "purpose": "Procedural or vector art source",
@@ -415,8 +469,8 @@
   },
   {
     "file": "src/district/activity.ts",
-    "bytes": 6077,
-    "sha256": "27ed844b20feb0b3c189703fb0b14d3dffb13e794e9ce57df472496ce1eb555b",
+    "bytes": 8640,
+    "sha256": "a32ee7002512b266e5f6ce35e6bae0280b32c2dd7de6eaeaf0d478a330b3d24e",
     "source": "Compute Frontier project sources",
     "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
     "purpose": "Procedural or vector art source",
@@ -441,9 +495,36 @@
     "changes": "Generated or rendered at runtime"
   },
   {
+    "file": "src/district/exterior.ts",
+    "bytes": 8933,
+    "sha256": "464582dfebdaa3b3851da18f3d9835584bf6ea4858f303f80e3b791ea7eb7ffa",
+    "source": "Compute Frontier project sources",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Procedural or vector art source",
+    "changes": "Generated or rendered at runtime"
+  },
+  {
     "file": "src/district/harbor.ts",
-    "bytes": 8637,
-    "sha256": "b31821a864dbf81a0a13efca86e27117699d2cdbd645b83ffb8ec9c293608a63",
+    "bytes": 11643,
+    "sha256": "436bce09b17c954c80f26ef00aaa78848a9c08dc37ee4a0865b7819899529fad",
+    "source": "Compute Frontier project sources",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Procedural or vector art source",
+    "changes": "Generated or rendered at runtime"
+  },
+  {
+    "file": "src/district/logistics.ts",
+    "bytes": 7237,
+    "sha256": "80521702815e6a7b1f075f7d0672434aca8052149b6694cc5c67ab9ae80030a5",
+    "source": "Compute Frontier project sources",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Procedural or vector art source",
+    "changes": "Generated or rendered at runtime"
+  },
+  {
+    "file": "src/district/machineRoom.ts",
+    "bytes": 10156,
+    "sha256": "667110aaef0f0de2684c340ef7d3160cd054e42e4f61f15760633ac888e47615",
     "source": "Compute Frontier project sources",
     "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
     "purpose": "Procedural or vector art source",
@@ -451,8 +532,8 @@
   },
   {
     "file": "src/district/models.ts",
-    "bytes": 11866,
-    "sha256": "43f2aa9c92f3210a29a0843e8046c544f9a1885303e74b2e9ba3ebdf51c8711f",
+    "bytes": 12869,
+    "sha256": "128c5030d54f4280d5984d4c7ad1494ff4f6232d02dacdafc8d2aa711ab755d5",
     "source": "Compute Frontier project sources",
     "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
     "purpose": "Procedural or vector art source",
@@ -477,9 +558,36 @@
     "changes": "Generated or rendered at runtime"
   },
   {
+    "file": "src/district/routes.ts",
+    "bytes": 3735,
+    "sha256": "671f221446a8af312cb503e1bb069e8283af988a25302afe534a52864e75291f",
+    "source": "Compute Frontier project sources",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Procedural or vector art source",
+    "changes": "Generated or rendered at runtime"
+  },
+  {
     "file": "src/district/scenery.ts",
-    "bytes": 17185,
-    "sha256": "4a054c49f6fa0c473122f52753c2deb451de608edae8a6471380aa605f611201",
+    "bytes": 14460,
+    "sha256": "16d8a05dd80243021146c9cbbaca3597f1304e364ea6f10a774d7f57abf905b3",
+    "source": "Compute Frontier project sources",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Procedural or vector art source",
+    "changes": "Generated or rendered at runtime"
+  },
+  {
+    "file": "src/district/serverGlass.ts",
+    "bytes": 3519,
+    "sha256": "9de3bc20e129b006539050e09ba2befcb6541492232a14202edae258df86c776",
+    "source": "Compute Frontier project sources",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Procedural or vector art source",
+    "changes": "Generated or rendered at runtime"
+  },
+  {
+    "file": "src/district/skyline.ts",
+    "bytes": 5667,
+    "sha256": "1425d7312c0318724a5f309f396e1123eacf8d7b25903d3a0903aba83d0f6512",
     "source": "Compute Frontier project sources",
     "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
     "purpose": "Procedural or vector art source",
@@ -487,8 +595,8 @@
   },
   {
     "file": "src/district/stage.ts",
-    "bytes": 23447,
-    "sha256": "4c991bc5609120c3bbfafdae2fb073bd908f1a35b47cc7075aeccff9316e4729",
+    "bytes": 23706,
+    "sha256": "dd9a2280cbb72906afa991021b1856084faafb2bb23afcdf8464cf2bde4d1b96",
     "source": "Compute Frontier project sources",
     "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
     "purpose": "Procedural or vector art source",
@@ -496,8 +604,8 @@
   },
   {
     "file": "src/district/terrain.ts",
-    "bytes": 10898,
-    "sha256": "6189d4734db38b6616b6bc41680dc0ddd2c84b8926b5bbf3e1f3243cf71b4b16",
+    "bytes": 13830,
+    "sha256": "d4f4f358c39bbdee869aa4eabe27c2199517effe71a0392f3eb111434a1fec59",
     "source": "Compute Frontier project sources",
     "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
     "purpose": "Procedural or vector art source",
@@ -514,8 +622,8 @@
   },
   {
     "file": "src/district/wayfinding.ts",
-    "bytes": 3239,
-    "sha256": "125b3e1f614be57d309e3894be3d5edf5ceaf9daa1d97d789333797b8955b740",
+    "bytes": 4769,
+    "sha256": "8c68723d10d875aad237dd3341d3d26346a1b85488651c5112595ea03b5afce3",
     "source": "Compute Frontier project sources",
     "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
     "purpose": "Procedural or vector art source",

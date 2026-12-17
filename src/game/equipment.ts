@@ -280,10 +280,14 @@ export function drawEquipment(c: CanvasRenderingContext2D, kind: HardwareKind, m
       rect(4, 5, 43, 47, '#17273a')
       rect(5, 6, 41, 45, gradient(4, 5, 35, 50, '#2b435c', '#4b6077'))
       if (tier === 0) {
-        vent(9, 11, 33, 30, 8, '#536983')
-        rect(24, 11, 2, 30, '#283d55')
-        rect(10, 45, 12, 2, '#95afc1')
-        rect(24, 45, 4, 2, '#8aa5b9')
+        fan(25.5,25,14.5,'#94b4c4')
+        for(const x of [8,39]) for(let j=0;j<3;j++)
+          rect(x,14+j*9,3,5,trim)
+        rect(6,42,39,10,'#0c1a28')
+        c.fillStyle='#eaf3fb'
+        c.font='900 9px sans-serif'
+        c.fillText('GPU',9,50)
+        for (const x of [36,40]) rect(x,44,2.5,6,'#ffac54')
       } else {
         rect(1, 1, 49, 56, tier === 2
           ? gradient(4, 56, 44, 0, '#7992ab','#d1e7ee','#fbfcf9','#a3bbd1')

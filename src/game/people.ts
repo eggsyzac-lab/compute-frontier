@@ -208,11 +208,58 @@ function head(c: Context, role: Role, index: number) {
   }
 }
 
+// A rear-facing trolley has its own three-quarter projection. Its wheels
+// remain on the floor while the operator moves and faces away from camera.
+function rearTrolley(c: Context) {
+  glow(c, '#00091899', 23, -11, 21, 10)
+  for (const x of [-4, 4]) for (const y of [-16, -30]) {
+    const [u, v] = iso(x, y, 2.7)
+    oval(c, '#071125', u, v, 2.5, 2.9, .36)
+    oval(c, '#8293a2', u + .6, v, 1.3, 1.9, .36)
+  }
+  block(c, -6, -33, 3, 12, 20, 2, '#879bab', '#13263f', '#0b1c34')
+  block(c, -5.5, -32, 5, 11, 18, 11, '#54677c', '#ad5021', '#ed921e')
+  for (const z of [8, 13]) {
+    stroke(c, '#713315', .8, iso(5.5, -31, z - 2), iso(5.5, -15, z - 2))
+    stroke(c, '#243350', 1.8, iso(5.5, -27, z), iso(5.5, -19, z))
+  }
+  block(c, -6, -33, 15, 12, 20, 2.7, '#65798e', '#27394f', '#13283f', '#c9dfea')
+  block(c, -5, -32, 17.6, 10, 18, .15, '#17263a', '#162032', '#162032')
+  block(c, -3, -24, 17.8, 6, 8, 1.4, '#5beaff', '#8196a5', '#496c87')
+  stroke(c, '#ff9f13', 2.5, iso(0, -29, 18.7), iso(4, -29, 18.7))
+  for (const x of [-5, 5]) {
+    stroke(c, '#283846', 2.2, iso(x, -14, 6), iso(x, -14, 19), iso(x, -11, 22))
+    stroke(c, '#acbdc6', 1.1, iso(x, -14, 6), iso(x, -14, 19), iso(x, -11, 22))
+  }
+  stroke(c, '#121f32', 2.5, iso(-5, -11, 22), iso(5, -11, 22))
+}
+
+function workTool(c: Context, action: 'repair' | 'survey', oscillation: number) {
+  c.save()
+  if (action === 'survey') {
+    c.rotate(.24)
+    path(c, '#101f31', [[-6, -8], [6, -8], [6, 3], [-6, 3]], '#a7bbca')
+    c.fillStyle = '#1d84a1'
+    c.fillRect(-5, -7, 10, 8)
+    stroke(c, '#b4f2ff', .9, [-3.5,-5], [3,-5])
+    stroke(c, '#94fff1', .9, [-3.5,-3], [oscillation + 1,-3])
+    stroke(c, '#fff', .9, [-3.5,-1], [2,-1])
+  } else {
+    c.rotate(oscillation * .34)
+    stroke(c, '#263747', 4, [-2, 2], [5, -8])
+    stroke(c, '#cfdee6', 2.5, [-2, 2], [5, -8])
+    stroke(c, '#f57b38', 3.1, [-2, 2], [1, -2])
+    stroke(c, '#ecf7fc', 2, [4, -11], [3, -8], [6, -6], [9, -8])
+  }
+  c.restore()
+}
+
 /**
  * Facing +x (down-right). Position the sprite by its feet and flip on the
  * x axis when it turns. A phase of zero also serves as a standing pose.
  */
-export function drawPerson(c: Context, role: Role, variant: number, phase: number, cart: boolean, founderColor?: string) {
+export function drawPerson(c: Context, role: Role, variant: number, phase: number, cart: boolean,
+  founderColor?: string, pose: 'survey' | 'repair' | 'walk' = 'walk', rear = false) {
   c.save()
   c.lineCap = 'round'
   c.lineJoin = 'round'
@@ -221,38 +268,52 @@ export function drawPerson(c: Context, role: Role, variant: number, phase: numbe
   const [shade, middle, bright, glint, accent] = founderColor
     ? ['#0a1329','#14294b','#3e5676','#99b5d6',founderColor]
     : role === 'marketing' && index === 5 ? ['#392968','#69327c','#985ca1','#ffd0bc','#ffd175'] : clothes[role]
-  const t = phase * 2 * Math.PI, gait = Math.sin(t)
-  const bob = -Math.abs(gait) * 1.05
+  const t = phase * 2 * Math.PI, oscillation = Math.sin(t)
+  const gait = pose === 'walk' ? oscillation : 0
+  const bob = pose === 'walk' ? -Math.abs(gait) * 1.05 : oscillation * .55
   const tech = role === 'tech', coat = role === 'research'
   glow(c, '#030914b3', -1, 1, 18, 8)
+  if (cart && rear) rearTrolley(c)
   const leg = (side: number) => {
     const swing = side * gait, lift = Math.max(0, -side * Math.cos(t)) * Math.abs(gait) * 5
-    const x = 3.6 * side + swing * 5, y = -1 - side * 1.7 + swing * 2.6 - lift
+    const x = 3.6 * side + swing * 5, y = -1 - side * 1.7 + swing * (rear ? -2.6 : 2.6) - lift
     const hip: Point = [side * 3.3, -18.5 - 1.5 * side + bob]
     const knee: Point = [side * 3.5 + 1.3 + swing * 2.6 + lift, y / 2 - 10 - lift * .3]
     glow(c, '#071329aa', x + 1, y + 1.2 + lift, 7, 3.8)
     stroke(c, '#0a152b', 6.7, hip, knee, [x, y - 2])
     stroke(c, tech ? '#175284' : '#29334f', 5.2, hip, knee, [x, y - 2])
     stroke(c, tech ? '#297fb2' : '#435172', 1.5, [knee[0] + 1.2, knee[1] - 1], [x + 1, y - 3])
-    oval(c, '#081221', x + 1, y - .55, 4.6, 2.65, .37)
+    oval(c, '#081221', x + 1, y - .55, 4.6, 2.65, rear ? -.37 : .37)
     oval(c, '#1d2840', x + 1, y - 1.9, 4.3, 2.3, .37)
     oval(c, '#526782', x + 2.7, y - 2.2, 1.9, .7, .3)
   }
   leg(1)
   leg(-1)
-  if (cart) trolley(c)
+  if (cart && !rear) trolley(c)
   const arm = (side: number) => {
     const swing = -side * gait
     const shoulder: Point = [5.4 * side, -31.5 - 2 * side + bob]
     const elbow: Point = [7.5 * side + (cart ? 1.6 : 2.6 * swing), -23.6 - 3.4 * side + bob]
-    const hand: Point = cart
-      ? iso(11, -4.5 * side, 22)
+    const active = side === 1 && pose !== 'walk'
+    const hand: Point = active
+      ? [pose === 'repair' ? 16 + oscillation * 1.3 : 12, (rear ? -32 : -25) + oscillation * (pose === 'repair' ? 3 : 1.3)]
+      : cart ? (rear ? iso(-4.5 * side, -11, 22) : iso(11, -4.5 * side, 22))
       : [7.8 * side + 5.7 * swing + 1.7, -16.2 - side * 3 + 2.7 * swing + bob]
+    if (active) {
+      elbow[0] = 11.4
+      elbow[1] = (rear ? -27 : -23) + oscillation
+    }
     const sleeve: Point = [.25 * elbow[0] + .75 * hand[0], .25 * elbow[1] + .75 * hand[1]]
     stroke(c, shade, 6.3, shoulder, elbow, sleeve)
     stroke(c, side === 1 ? middle : gradient(c, ...shoulder, 1, 14, bright, middle), 4.9, shoulder, elbow, sleeve)
     stroke(c, side === 1 ? bright : glint, 1, [shoulder[0] + .5, shoulder[1] - 1], [elbow[0] + .6, elbow[1]])
     if (tech) stroke(c, '#fff194', 1.5, [elbow[0] - 2, elbow[1] - 2], [elbow[0] + 1.8, elbow[1] - 1.3])
+    if (active) {
+      c.save()
+      c.translate(...hand)
+      workTool(c, pose, oscillation)
+      c.restore()
+    }
     oval(c, tech ? '#101b30' : deep, ...hand, 2.5, 2.65)
     oval(c, tech ? '#40556c' : skin, hand[0] + .45, hand[1] - .5, 2.2, 1.95)
     oval(c, tech ? '#8196ac' : light, hand[0] + .45, hand[1] - 1.3, 1.25, .65)
@@ -264,7 +325,18 @@ export function drawPerson(c: Context, role: Role, variant: number, phase: numbe
   path(c, torso, [[-8, -32], [-3, -36], [4, -36.2], [7.6, -33],
     [7.5, -25], [8.5, coat ? -16 : -19], [2, coat ? -11 : -14],
     [-8.4, coat ? -14 : -17]], shade)
-  if (tech) {
+  if (rear) {
+    // Reflective yoke and crossed webbing, visible even at small campus scales.
+    const stripe = tech ? '#fbe16e' : accent
+    stroke(c, stripe, 2, [-7, -31], [2, -27], [7, -31])
+    stroke(c, stripe, 1.8, [-8, -22], [2,-19], [7,-21])
+    stroke(c, shade, 2.7, [-7, -19], [1,-16], [7,-18])
+    if (tech) {
+      path(c, '#314256', [[-6,-28], [0,-26], [0,-20], [-6,-22]], '#5b7e8c')
+      stroke(c, '#233448', 1.5, [-5,-28], [-5,-32])
+      oval(c, '#82fcec', -4, -25.8, .8)
+    }
+  } else if (tech) {
     stroke(c, '#8ceaff', 1.15, [2.6, -31], [3, -17])
     stroke(c, '#132640', 2.5, [-6, -20], [2.3, -17], [7, -19])
     path(c, '#425367', [[-3, -22], [1, -20], [1, -15], [-3, -17]])
@@ -300,7 +372,21 @@ export function drawPerson(c: Context, role: Role, variant: number, phase: numbe
     c.restore()
   }
   c.translate(cart ? 1.5 : .5, -46.5 + bob)
-  head(c, role, index)
+  if (rear) {
+    const hair = gradient(c, -5, -7, 8, 13, portraits[index][4], portraits[index][3])
+    oval(c, skin, -8.6, 6, 2, 2.5)
+    oval(c, hair, -.4, 1, 9.8, 10.8)
+    if (tech) {
+      c.translate(0, -3.6)
+      helmet(c)
+      stroke(c, '#ffce50', 4, [2, 3], [9, 2])
+      stroke(c, '#fff7b8', 1.3, [-8,2.5], [0,4], [7,3])
+      oval(c, '#132337', -7, 7, 3.6, 4)
+      oval(c, '#ffb836', -7, 7, 2.6, 2.7)
+    } else {
+      stroke(c, '#8c7061', .85, [-7, -4], [-5, -6], [0, -7])
+    }
+  } else head(c, role, index)
   c.restore()
 }
 

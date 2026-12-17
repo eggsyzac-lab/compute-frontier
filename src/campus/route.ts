@@ -1,3 +1,4 @@
+import type { Room } from '../works/site'
 import { CH, CW, H, W, estateOf, siteExists, starterAt, sockets } from '../works/site'
 import type { GameState } from '../sim'
 
@@ -34,12 +35,16 @@ export function constructionTarget(s: GameState, initial?: string) {
 
 // Recommend a connected empty bay. The quote is only a preview and always
 // goes through the ordinary collision, hardware and cash checks at purchase.
+export function wiredBay(room: Room) {
+  return room.lines.findIndex(
+    (mask, j) => mask === 7 && !(room.at === starterAt && sockets.includes(j)) && !room.cells.some(t => t.i === j),
+  )
+}
+
 export function vacantRack(s: GameState) {
   const e = estateOf(s, 0)
   for (const r of e.rooms) {
-    const i = r.lines.findIndex(
-      (mask, j) => mask === 7 && !(r.at === starterAt && sockets.includes(j)) && !r.cells.some((t) => t.i === j),
-    )
+    const i = wiredBay(r)
     if (i >= 0) return { site: 0, hall: r.at, path: [i] }
   }
   return { site: 0, hall: starterAt, path: [] }

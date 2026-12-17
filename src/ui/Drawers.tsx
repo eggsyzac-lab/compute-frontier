@@ -214,8 +214,8 @@ function Inventory(){
   return <>
     <Metrics items={[['Power use',mw(metrics.power)],['Capacity',mw(metrics.powerCap)],['PUE',metrics.pue.toFixed(2)]]}/>
     <p>Inspect a bay to check its condition, repair equipment or sell it.</p>
-    {!state.hardware.length&&<p>{metrics.fleetRacks?'This lab has no equipment. Manage remote racks and compute hall layouts in Construction.':'Install a lab GPU in Compute to get started.'}</p>}
-    {metrics.fleetRacks>0&&<Gateway page="works" title="Construction" caption="Manage campus halls and remote racks"/>}
+    {!state.hardware.length&&<p>{metrics.fleetRacks?'This lab has no equipment. Manage remote racks and compute hall layouts in Data center.':'Install a lab GPU in Compute to get started.'}</p>}
+    {metrics.fleetRacks>0&&<Gateway page="works" title="Data center" caption="Manage campus halls and remote racks"/>}
     {state.hardware.slice().sort((a,b)=>a.health-b.health || a.slot-b.slot).map(h=>{
       return <button className="cf-list" key={h.id} onClick={()=>open('asset',h.id)}>
         <span className="cf-row"><Machine kind={h.kind}/>
@@ -265,7 +265,7 @@ function Gateway({page,title,caption,initial}:{page:GlobalPage;title:string;capt
 function Build(){
   return <Tabs items={[
     ['Compute',<Shop kinds={['rig','h100','b200','switch']} links={<div className="cf-destinations">
-      <Gateway page="works" title="Construction" caption="Add a hall rack" initial="rack"/>
+      <Gateway page="works" title="Data center" caption="Add a hall rack" initial="rack"/>
       <Gateway page="fleet" title="Global data centers" caption="Bulk GPU orders"/>
     </div>}/>],
     ['Cooling',<Shop kinds={['crac','chiller']}/>],

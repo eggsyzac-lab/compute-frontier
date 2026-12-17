@@ -47,6 +47,7 @@ import {
   Zap,
   type LucideIcon,
 } from 'lucide-react'
+import { wiredBay } from '../campus/route'
 import { siteLevel } from '../expansion'
 import { availableHardware, productById } from '../infra/catalog'
 import { money } from '../ui/shared'
@@ -174,7 +175,7 @@ function ToolIcon({ kind }: { kind: Kind }) {
   const Icon = icons[kind] ?? Focus
   return <Icon size={17} />
 }
-export default function Works({ s, update, initial }: Control & { initial?: string }) {
+export default function Works({ s, update, initial, train }: Control & { initial?: string; train: () => void }) {
   const [start] = useState(() => constructionTarget(s,initial))
   const [site, setSite] = useState(start.site)
   const [hall, setHall] = useState<number | null>(start.hall)
@@ -248,6 +249,7 @@ export default function Works({ s, update, initial }: Control & { initial?: stri
   const previewKind = tool === 'move' ? (room?.cells ?? e.map).find((t) => t.i === from)?.kind : tool
   const summary = room ? 'Hall ' + String(current + 1).padStart(2, '0') : 'Campus'
   const heading = pattern !== undefined ? w.patterns[pattern]?.name : names[tool]
+  const rackBay = room && tab === 'inspect' && selected === null ? wiredBay(room) : -1
   const suggested = tab === 'inspect' && selected !== null && room ? serviceRoute(room, selected) : []
   const linesOn = cell ? lines.filter((k) => cell[k]) : []
   const moved = () => {
@@ -456,6 +458,10 @@ export default function Works({ s, update, initial }: Control & { initial?: stri
                     {note}
                   </p>
                 )}
+                {note && tile?.kind === 'rack' && !cell?.issue && !s.training && !s.models.length &&
+                  !s.commissions?.order && report.compute > 0 && (
+                  <button className="wk-go" onClick={train}><FlaskConical />Train your first model</button>
+                )}
                 {cell && selected !== null && selectedKind ? (
                   <div className="wk-stack">
                     <div className="wk-title">
@@ -494,7 +500,7 @@ export default function Works({ s, update, initial }: Control & { initial?: stri
                     {tile?.kind === 'hall' && (
                       <button className="wk-go" onClick={() => area(selected)}>
                         <DoorOpen />
-                        Enter hall
+                        Enter data center
                         <ChevronRight />
                       </button>
                     )}
@@ -516,7 +522,7 @@ export default function Works({ s, update, initial }: Control & { initial?: stri
                       <>
                         <button className="wk-go" onClick={() => choose(campus ? 'hall' : 'rack', selected)}>
                           <Plus />
-                          {campus ? 'Construct hall' : 'Place rack'}
+                          {campus ? 'Build data center' : 'Place rack'}
                         </button>
                         <button onClick={() => change('build')}>More equipment</button>
                       </>
@@ -614,6 +620,14 @@ export default function Works({ s, update, initial }: Control & { initial?: stri
                       <h3>{location.city}</h3>
                       <b>{summary}</b>
                     </div>
+                    {!campus && rackBay >= 0 && (
+                      <div className="wk-start">
+                        <button className="wk-go" onClick={() => choose('rack', rackBay)}>
+                          <Server />Preview rack
+                        </button>
+                        <p>Bay {coord(rackBay, W)} has power, fiber and cooling. Review the price before you install.</p>
+                      </div>
+                    )}
                     <div className="wk-line">
                       <span>{campus ? 'Land parcels' : 'Linked racks'}</span>
                       <b>
@@ -623,7 +637,7 @@ export default function Works({ s, update, initial }: Control & { initial?: stri
                       </b>
                     </div>
                     <div className="wk-line">
-                      <span>Local additions</span>
+                      <span>Installed racks</span>
                       <b>
                         {report.racks} · {number(report.compute)} CU
                       </b>
@@ -639,12 +653,12 @@ export default function Works({ s, update, initial }: Control & { initial?: stri
                     </button>
                     <p>
                       {campus
-                        ? 'Tap a hall to enter. Connect buildings to HQ with roads.'
-                        : 'Tap equipment to inspect. Pinch to zoom. Start on the three striped service rows.'}
+                        ? 'Select a data center to enter. Connect buildings to the office with roads.'
+                        : 'Tap a machine to inspect it. Use Build to place equipment by hand.'}
                     </p>
                     <button onClick={() => area(campus ? starterAt : null)}>
                       {campus ? <DoorOpen /> : <Map />}
-                      {campus ? 'Inside hall 01' : 'View campus'}
+                      {campus ? 'Enter data center 01' : 'View campus'}
                     </button>
                     <button onClick={() => change('manager')}>
                       <HardHat />
@@ -724,7 +738,7 @@ export default function Works({ s, update, initial }: Control & { initial?: stri
                   </>
                 )}
                 <button onClick={() => area(campus ? starterAt : null)}>
-                  {campus ? 'Enter hall 01' : 'View campus'}
+                  {campus ? 'Enter data center 01' : 'View campus'}
                 </button>
                 <p>Tap installed equipment in Inspect to relocate, upgrade, repair or dismantle.</p>
               </div>
@@ -872,7 +886,7 @@ export default function Works({ s, update, initial }: Control & { initial?: stri
                       <span>Fiber</span>
                       <b>{number(part.network)} Gbps</b>
                     </div>
-                    <p>Use the three wired rows or connect power and fiber, then cool the rack.</p>
+                    <p>Striped rows carry power, fiber and coolant. Tap an empty bay to preview your server.</p>
                   </>
                 )}
                 <button onClick={() => change(tab)}>Back to {tab === 'build' ? 'tools' : 'plans'}</button>
@@ -887,8 +901,8 @@ export default function Works({ s, update, initial }: Control & { initial?: stri
                 </div>
                 {!room ? (
                   <>
-                    <p>Open a hall to copy its layout or apply a blueprint.</p>
-                    <button onClick={() => area(starterAt)}>Enter hall 01</button>
+                    <p>Enter a data center to copy its layout or apply a blueprint.</p>
+                    <button onClick={() => area(starterAt)}>Enter data center 01</button>
                   </>
                 ) : (
                   <>

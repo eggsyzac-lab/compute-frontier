@@ -42,7 +42,7 @@ with sync_playwright() as pw:
            const tx=r.result.transaction('saves','readwrite'),t=tx.objectStore('saves'),k='compute-frontier.advanced.v5.'+i
            const s=t.get(k)
            s.onsuccess=()=>{if(corrupt)t.put('{',k)}
-           tx.oncomplete=()=>{r.result.close();resolve(JSON.parse(s.result))}
+           tx.oncomplete=()=>{r.result.close();resolve(s.result == null ? null : JSON.parse(s.result))}
            tx.onabort=()=>reject('storage')
           }
         })""",[i,corrupt])
@@ -57,7 +57,7 @@ with sync_playwright() as pw:
         raw['state'].update(users=dict(free=16500000,pro=1380000,ultra=120000),cash=5_000_000_000)
         p.locator('input[type=file]').set_input_files(dict(name='v3.json',mimeType='application/json',buffer=json.dumps(raw).encode()))
         tap('Import company')
-        p.get_by_role('button',name='Construction',exact=True).wait_for()
+        p.get_by_role('button',name='Data center',exact=True).wait_for()
         session=p.context.new_cdp_session(p)
         session.send('Performance.enable')
         readings=[]
@@ -68,7 +68,7 @@ with sync_playwright() as pw:
                 print('Paused for a management decision.',flush=True)
                 break
             if n:
-                p.evaluate("""document.querySelector('button[aria-label="Construction"]').click() """)
+                p.evaluate("""document.querySelector('button[aria-label="Data center"]').click() """)
                 p.wait_for_timeout(650)
                 p.evaluate("""document.querySelector('button[aria-label="Rotate view right"]').click() """)
                 p.wait_for_timeout(160)
@@ -94,11 +94,67 @@ with sync_playwright() as pw:
     p.get_by_placeholder('Name your AI lab').fill('Aster Compute')
     p.get_by_placeholder('Your CEO name').fill('Mira')
     tap('Next');shot('location');tap('Found company')
-    p.get_by_role('button',name='Construction',exact=True).wait_for()
+    p.get_by_role('button',name='Data center',exact=True).wait_for()
     shot('home',800)
     assert slot()['state']['day']==1
+    if os.getenv('CF_GUIDE'):
+        # Disposable profile. The click path must not spend money before Confirm.
+        opening=slot()['state']
+        tap('Open data center')
+        p.get_by_role('button',name='Preview rack',exact=True).wait_for()
+        shot('hall',800)
+        tap('Preview rack')
+        confirm=p.locator('.wk-go').filter(has_text='Confirm').first
+        confirm.wait_for()
+        shot('first-quote')
+        assert slot()['state']['cash']==opening['cash']
+        tap('Close Global')
+        tap('Data center')
+        tap('Preview rack')
+        confirm.tap()
+        shot('installed',850)
+        bought=slot()['state']
+        assert bought['cash']<opening['cash'] and not bought['hardware']
+        assert any(cell['kind']=='rack' for room in bought['works']['sites'][0]['rooms'] for cell in room['cells'])
+        for n in range(3):
+            tap('Zoom in')
+        shot('closeup',900)
+        tap('Fit site')
+        tap('Train your first model')
+        p.get_by_role('button',name='Close drawer',exact=True).wait_for()
+        shot('training')
+        tap('Close drawer')
+        p.reload()
+        tap('Load game')
+        tap('Delete slot 1')
+        shot('delete')
+        tap('Cancel')
+        tap('Back')
+        tap('Continue')
+        p.get_by_role('button',name='Data center',exact=True).wait_for()
+        assert slot()['state']==bought
+        p.reload()
+        tap('Load game')
+        tap('Delete slot 1')
+        tap('Delete permanently')
+        p.get_by_text('Slot 1 deleted').wait_for()
+        assert slot() is None
+        p.reload()
+        tap('Load game')
+        p.locator('.slot.empty').nth(3).wait_for()
+        assert p.locator('.slot.empty').count()==4
+        tap('Backups')
+        p.get_by_text('Start or import a company to create your first backup.').wait_for()
+        assert not failures, failures
+        print('Rack quote, purchase, cancel, permanent deletion and backup removal passed.')
+        b.close()
+        sys.exit(0)
     if os.getenv('CF_LAB'):
+        tap('Lab')
+        p.locator('.world canvas').wait_for()
         p.locator('.yard-primary').click()
+        tap('Campus')
+        p.locator('.yard-scene canvas').wait_for()
         state=slot()['state']
         assert state['hardware'][0]['kind']=='rig'
         ses=p.context.new_cdp_session(p)
@@ -177,7 +233,7 @@ with sync_playwright() as pw:
         print('Commission accepted and paid, prior camera restored, report reloaded and filed, lab and hotkeys passed.',flush=True)
         b.close()
         sys.exit(0)
-    tap('Construction')
+    tap('Data center')
     p.get_by_label('Rotate view right').wait_for()
     shot('room',850)
     for turn in range(4):
@@ -194,13 +250,13 @@ with sync_playwright() as pw:
     p.get_by_label('Simulation speed').select_option('0')
     assert slot()['state']['day']>1
     tap('Back to Global');shot('global')
-    for title in ['World markets','Discovery','Dispatch','Career','Data centers','Enterprise','Products','Silicon','Boardroom','AGI research']:
+    for title in ['World markets','Discovery','Dispatch','Career','Regional sites','Enterprise','Products','Silicon','Boardroom','AGI research']:
         p.locator('.gx-grid button').filter(has_text=title).first.tap()
         shot(title.replace(' ','-'))
         tap('Back to Global')
     tap('Close Global')
     p.reload()
-    tap('Continue');p.get_by_role('button',name='Construction',exact=True).wait_for()
+    tap('Continue');p.get_by_role('button',name='Data center',exact=True).wait_for()
     shot('restored')
     slot(0,True)
     p.reload()
@@ -213,7 +269,7 @@ with sync_playwright() as pw:
     p.locator('input[type=file]').set_input_files(dict(name='v3.json',mimeType='application/json',buffer=json.dumps(raw).encode()))
     shot('import')
     tap('Import company')
-    p.get_by_role('button',name='Construction',exact=True).wait_for()
+    p.get_by_role('button',name='Data center',exact=True).wait_for()
     shot('advanced')
     snapshot=slot(1)
     assert snapshot['state']['users']==raw['state']['users'] and snapshot['speed']==0

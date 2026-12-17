@@ -1,6 +1,6 @@
 import { readBackup } from '../backup'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { ArrowLeft, ArrowRight, Building2, Check, ChevronLeft, ChevronRight, CircleHelp, FileInput, FolderOpen, History, ShieldCheck, Play, Plus, Settings2, Volume2, VolumeX } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Building2, Check, ChevronLeft, ChevronRight, CircleHelp, FileInput, FolderOpen, History, ShieldCheck, Play, Plus, Settings2, Trash2, Volume2, VolumeX } from 'lucide-react'
 import { App as NativeApp } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
 import { difficulties, type Difficulty, type Founder } from '../expansion'
@@ -11,7 +11,7 @@ import { Modes } from '../campaign/Setup'
 import SoundControls from '../sound/SoundControls'
 import { symbols } from '../logo'
 import { sound } from '../audio'
-import { readClassicSlots,exportSave,parseSave, readBackups, saveGame, checkpoint, readSlots, slotIds, type Save, type Slot } from '../saves'
+import { readClassicSlots,exportSave,parseSave, readBackups, saveGame, checkpoint, readSlots, slotIds, saveDirectory, deleteSlot, type Save, type Slot } from '../saves'
 import { Avatar, Logo } from './Identity'
 import { Performance } from './Performance'
 import { readGraphics, safeGraphics, setGraphics } from '../graphics'
@@ -19,15 +19,15 @@ import { Title, Emblem } from './Title'
 import { money, dateLabel } from './shared'
 import './welcome.css'
 
-type Page = 'mode' | 'home' | 'profile' | 'start' | 'load' | 'settings' | 'import' | 'replace' | 'backups'
+type Page = 'mode' | 'home' | 'profile' | 'start' | 'load' | 'settings' | 'import' | 'replace' | 'backups' | 'delete'
 type Saves = Awaited<ReturnType<typeof readSlots>>
 const colors=['#49edc2','#5ddaff','#8f99ff','#c393ff','#ff80a7','#ffad62','#fff180','#bcf36c']
 const setup:Founder={avatar:0,name:'',ceo:'',logo:0,color:colors[0],country:'us',difficulty:'normal',mission:'Make AI accessible'}
 const pages:Record<Page,string>={
   mode:'Choose a mode',backups:'Company backups',home:'',profile:'Create your company',start:'Choose your starting point',load:'Load game',
-  settings:'Settings',import:'Import a save',replace:'Choose a slot to replace'
+  settings:'Settings',delete:'Delete save?',import:'Import a save',replace:'Choose a slot to replace'
 }
-const previous:Record<Page,Page>={backups:'load',home:'home',profile:'mode',mode:'home',start:'profile',load:'home',settings:'home',import:'load',replace:'home'}
+const previous:Record<Page,Page>={delete:'load',backups:'load',home:'home',profile:'mode',mode:'home',start:'profile',load:'home',settings:'home',import:'load',replace:'home'}
 function SiteMap({base,select}:{base:Country;select:(id:string)=>void}) {
   const x=360+base.lon*2, y=180-base.lat*2
   const move=(by:number)=>select(countries[(countries.indexOf(base)+by+countries.length)%countries.length].id)
@@ -50,6 +50,9 @@ function SiteMap({base,select}:{base:Country;select:(id:string)=>void}) {
 type Props={start:(slot:Slot,save:Save)=>void; initial:Page; initialAudio:boolean; recovery:Slot|null}
 export function Welcome({start,initial,initialAudio,recovery}:Props) {
   const [games,setGames]=useState<Saves>([])
+  const [damaged,setDamaged]=useState<Slot[]>([])
+  const [removing,setRemoving]=useState<Slot|null>(null)
+  const [receipt,setReceipt]=useState('')
   const [page,setPage]=useState<Page>(initial==='profile'?'mode':initial)
   const [classic,setClassic]=useState<Awaited<ReturnType<typeof readClassicSlots>>>([])
   const [storage,setStorage]=useState('')
@@ -67,14 +70,43 @@ export function Welcome({start,initial,initialAudio,recovery}:Props) {
   const returnTo=useRef<Page>('start')
   const parent=useRef({...previous})
   useEffect(()=>{
-    if(page==='backups')void Promise.all(slotIds.map(readBackups)).then(results=>archivesChanged(results.flat().sort((a,b)=>b.data.savedAt-a.data.savedAt))).catch(()=>setError('Could not access device storage.'))
+    if(page!=='backups')return
+    let open=true
+    archivesChanged(null)
+    void Promise.all(slotIds.map(readBackups)).then(results=>{
+      if(open)archivesChanged(results.flat().sort((a,b)=>b.data.savedAt-a.data.savedAt))
+    }).catch(()=>{if(open)setError('Could not access device storage.')})
+    return ()=>{open=false}
   },[page])
   useEffect(()=>{
     sound.home()
-    void readSlots().then(setGames).catch(e=>setStorage(e.message))
+    void refresh()
   },[])
   useEffect(()=>{if(page==='import')void readClassicSlots().then(setClassic).catch(()=>setClassic([]))},[page])
   useEffect(()=>{sound.enable(audio)},[audio])
+  async function refresh(){
+    try {
+      const slots=await saveDirectory()
+      setGames(slots.games);setDamaged(slots.damaged);setStorage('')
+    } catch {
+      // Never allow a stale menu to reopen a save after deletion.
+      setGames([]);setStorage('Company storage is unavailable. Reopen the game to retry.')
+    }
+  }
+  async function erase(slot:Slot){
+    if(busy||page!=='delete'||slot!==removing)return
+    setBusy(true)
+    let failed=false
+    try {
+      await deleteSlot(slot,games[slot])
+      if(target.current===slot)target.current=null
+      archivesChanged(null);setPending(null);setCode('')
+    } catch {failed=true}
+    await refresh()
+    setBusy(false);goto('load')
+    if(failed)setError('Could not delete this save. Check the slot and try again.')
+    else setReceipt('Slot '+(slot+1)+' deleted')
+  }
   function toggleSound(){
     setAudio(!audio)
     try {localStorage.setItem('cf.advanced.sound',String(!audio))}catch{}
@@ -82,7 +114,8 @@ export function Welcome({start,initial,initialAudio,recovery}:Props) {
   function goto(next:Page){
     if((next==='import'||next==='backups')&&page!=='replace')parent.current[next]=page
     if(next==='mode'&&(page==='home'||page==='load'))parent.current.mode=page
-    setPage(next);setError('');setOver(null)
+    if(next!=='delete')setRemoving(null)
+    setPage(next);setError('');setOver(null);setReceipt('')
   }
   function back(){
     if(busy)return
@@ -131,8 +164,10 @@ export function Welcome({start,initial,initialAudio,recovery}:Props) {
   }
   const begin=(save:Save,from:Page)=>{
     if(!games.length||busy)return
-    const empty=from==='start'&&target.current!==null&&!games[target.current]?target.current:slotIds.find(id=>!games[id])
+    const free=(id:Slot)=>!games[id]&&!damaged.includes(id)
+    const empty=from==='start'&&target.current!==null&&free(target.current)?target.current:slotIds.find(free)
     if(empty!==undefined)void install(empty,save)
+    else if(!games.some(Boolean))setError('No usable slots. Open Load game to review unreadable saves.')
     else {returnTo.current=from;setPending(save);goto('replace')}
   }
   const ready=useMemo(()=>code?parseSave(code):null,[code])
@@ -169,7 +204,7 @@ export function Welcome({start,initial,initialAudio,recovery}:Props) {
           <button onClick={()=>goto('settings')}><Settings2/>Settings<ChevronRight/></button>
         </nav>
       </div>
-      <span className="menu-build"><b>4.1.1</b> DETECH × Codex GPT 6.3 Astra</span>
+      <span className="menu-build"><b>4.2.0</b> DETECH × Codex GPT 6.3 Astra</span>
     </>:<section className="setup-window">
       <header>
         <button aria-label="Back" onClick={back}><ArrowLeft/></button>
@@ -226,18 +261,30 @@ export function Welcome({start,initial,initialAudio,recovery}:Props) {
 
           </div>
         </div>}
+        {page==='delete'&&removing!==null&&<section className="cf-erase">
+          <div><Trash2 size={24}/><span>Slot {removing+1}{games[removing]&&' · Day '+games[removing]!.state.day}</span></div>
+          <h3>{games[removing]?.state.founder.name??'Unreadable save'}</h3>
+          <p>This permanently erases the save and <strong>all backups in slot {removing+1}</strong>, including those from previous companies. You can’t undo this.</p>
+          <p>Other slots, Classic saves and exported files stay intact.</p>
+        </section>}
         {(page==='load'||page==='replace')&&<div className="company-list" data-replace={page==='replace'}>
           {page==='replace'&&<p>All slots are full. Choose one to replace, or go back to keep every company.</p>}
-          {slotIds.map(id=>{
+          {!games.length&&<p>{storage||'Checking saves…'}</p>}
+          {games.length>0&&slotIds.map(id=>{
             const data=games[id]
-            if(!data)return <button key={id} className="slot empty" onClick={()=>{target.current=id;goto('mode')}}><Plus/>Empty slot {id+1}<span>New game</span></button>
-            const {founder,day,cash}=data.state
-            return <button className="slot" key={id} aria-pressed={over===id} onClick={()=>page==='replace'?setOver(id):enter(id)}>
-              <Logo logo={founder.logo} color={founder.color} size={34}/>
-              <div><strong>{founder.name}</strong><small>{'recovered' in data?'Recovered · ':''}Slot {id+1} · {founder.ceo} · {data.state.campaign?.mode??difficulties[founder.difficulty].label}</small></div>
-              <div><b>{data.state.campaign?.unlimited?'Unlimited':money(cash)}</b><small>{dateLabel(day)}</small></div>
-              <ChevronRight/>
-            </button>
+            if(!data&&!damaged.includes(id))return <button key={id} className="slot empty" onClick={()=>{target.current=id;goto('mode')}}><Plus/>Empty slot {id+1}<span>New game</span></button>
+            const company=data?.state
+            return <div className="cf-slot-row" key={id}>
+              {data&&company?<button className="slot" aria-pressed={over===id} onClick={()=>page==='replace'?setOver(id):enter(id)}>
+                <Logo logo={company.founder.logo} color={company.founder.color} size={34}/>
+                <div><strong>{company.founder.name}</strong><small>{'recovered' in data?'Recovered · ':''}Slot {id+1} · {company.founder.ceo} · {company.campaign?.mode??difficulties[company.founder.difficulty].label}</small></div>
+                <div><b>{company.campaign?.unlimited?'Unlimited':money(company.cash)}</b><small>{dateLabel(company.day)}</small></div>
+                <ChevronRight/>
+              </button>:<div className="slot cf-unreadable"><ShieldCheck/><div><strong>Slot {id+1} · Unreadable save</strong><small>Check Backups before deleting.</small></div></div>}
+              {page==='load'&&<button className="cf-delete-slot" aria-label={'Delete slot '+(id+1)} onClick={()=>{setRemoving(id);goto('delete')}}>
+                <Trash2 size={18}/><span>Delete</span>
+              </button>}
+            </div>
           })}
         </div>}
         {page==='backups'&&<div className="company-list">
@@ -271,7 +318,7 @@ export function Welcome({start,initial,initialAudio,recovery}:Props) {
           <div className="cf-audio-settings">
           <button onClick={toggleSound}>{audio?<Volume2/>:<VolumeX/>}Sound & music <b>{audio?'On':'Off'}</b></button>
           <SoundControls/>
-          <article><h3><CircleHelp/>How to play</h3><p>Start on Campus. Choose a customer in Commissions, or open the Lab to install a rig. Train a model in Models and try it in the Playground before announcing it on Social.</p><p>Drag to pan and pinch to zoom. Use Construction to design server halls and set your manager’s budget. Visit Global to order advanced hardware and compete for enterprise contracts.</p></article>
+          <article><h3><CircleHelp/>How to play</h3><p>On Campus, open <b>Data center</b> and choose <b>Preview rack</b>. Check the placement and price, then tap <b>Confirm</b> to install it. Open <b>Models</b> to train your first AI.</p><p>Visit the <b>HQ office</b> to hire staff and manage your company. Use the <b>Lab</b> for experimental rigs. To find a paying customer, open <b>Commissions</b>.</p></article>
           <article><h3>Offline by default</h3><p>Your four saves and social accounts live on this device. In-game AI is simulated. An optional service in the Playground only connects when you choose to send a prompt.</p></article>
           </div>
           <Performance value={graphics} onChange={graphicsChanged}/>
@@ -279,7 +326,11 @@ export function Welcome({start,initial,initialAudio,recovery}:Props) {
       </div>
       <footer>
         {error&&<p role="alert">{error}</p>}
-        {busy?<p>Securing your company…</p>:page==='mode'?<button className="setup-go" onClick={()=>goto('profile')}>Next <ArrowRight/></button>:page==='backups'?<button className="setup-go" onClick={()=>goto('load')}>Back to saves</button>:page==='profile'||page==='start'?<>
+        {receipt&&<p role="status">{receipt}</p>}
+        {busy?<p>{page==='delete'?'Deleting save…':'Securing your company…'}</p>:page==='delete'?<>
+          <button className="setup-go cf-backups" autoFocus onClick={back}>Cancel</button>
+          <button className="setup-go danger" disabled={removing===null} onClick={()=>{if(removing!==null)void erase(removing)}}>Delete permanently</button>
+        </>:page==='mode'?<button className="setup-go" onClick={()=>goto('profile')}>Next <ArrowRight/></button>:page==='backups'?<button className="setup-go" onClick={()=>goto('load')}>Back to saves</button>:page==='profile'||page==='start'?<>
           <div className="setup-sign">
             <Logo logo={profile.logo} color={profile.color} size={26}/>
             <span>{profile.name.trim()||'Your company'}</span>

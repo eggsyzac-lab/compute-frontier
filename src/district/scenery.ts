@@ -1,6 +1,7 @@
+import { skyline } from './skyline'
 import { harbor } from './harbor'
 import { colors, hinterland, region } from './regions'
-import { bar, glow, hash, label, linear, oval, polygon, prism, random, segment, type Ctx } from './brush'
+import { bar, glow, hash, linear, oval, polygon, prism, random, segment, type Ctx } from './brush'
 import { project, U, V } from './plan'
 import type { DistrictProps } from './types'
 
@@ -97,8 +98,10 @@ export function horizon(c: Ctx, p: DistrictProps, turn: number) {
       }
     }
   }
-  glow(c, '#ffcc88a0', sun, -86, 395, 0.84)
-  bar(c, linear(c, 0, -160, 0, 181, '#ffcf9c00', '#ebad7b54'), 0, -160, a, 181)
+  skyline(c, biome, a, turn)
+  glow(c, biome === 'snow' ? '#c8dff57b' : '#ffcc8891', sun, -86, 395, 0.84)
+  const haze = {snow:'#bed9e475', coast:'#ebad7b54', plateau:'#dfb58452', desert:'#fdba6580', tropics:'#77cebd50'}
+  bar(c, linear(c, 0, -160, 0, 181, '#ffcf9c00', haze[biome]), 0, -160, a, 181)
   for (let i = 0; i < a; i += 7) {
     const y = 19 - rnd() * 8
     oval(c, rnd() < 0.35 ? '#34616a' : '#457170', i, y, 7 + rnd() * 7, 5 + rnd() * 9)
@@ -405,80 +408,6 @@ export function undercroft(c: Ctx, w: number, h: number, accent: string) {
     bar(c, '#1b354b', 0, 0, length, 22)
     bar(c, '#557185', 0, 11, length, 4)
     bar(c, '#b5c7c4', 0, 1, length, 4)
-    c.restore()
-  }
-}
-
-export function backWall(c: Ctx, w: number, h: number, accent: string, p: DistrictProps) {
-  const tier = p.level || 0
-  const pt = project(-w / 2, -h / 2)
-  for (const sign of [-1, 1]) {
-    const n = sign === 1 ? w : h
-    c.save()
-    c.translate(pt.x, pt.y)
-    c.scale(sign, 1)
-    c.transform(1, 0.5, 0, 1, 0, 0)
-    const len = n * U
-    const H = 110 + tier * 4
-    polygon(c, '#607989', 0, -H, 13, -H - 13, len + 13, -H - 13, len, -H)
-    polygon(c, '#445b70', len, -H, len + 13, -H - 13, len + 13, -13, len, 0)
-    bar(c, '#293d52', 0, -H, len, H)
-    for (let i = 0; i < n; i++) {
-      const x = i * U
-      bar(c, linear(c, 0, -H, 0, H, '#283d50', '#698493', '#37495c'), x + 1, -H + 3, U - 2, H - 5)
-      const broad = (i % 4 === 2 && tier > 1) || tier >= 5
-      if (broad) {
-        bar(c, linear(c, x, -86, U, 62, '#164a68', '#418197', '#315977', '#214253'), x + 2, -92, 76, 71)
-        polygon(c, '#b4eff625', x + 8, -91, x + 34, -91, x + 64, -22, x + 42, -22)
-        for (let j = 0; j < 3; j++) bar(c, '#184258', x + 15 + j * 27, -91, 3, 70)
-        for (let j = 0; j < 4; j++) bar(c, '#add2dc85', x + 3, -88 + j * 20, 74, 1.5)
-      } else {
-        bar(c, '#8196a2', x + 6, -81, 69, 59)
-        bar(c, '#667f91', x + 7, -80, 67, 55)
-        for (let j = 0; j < 9; j++) bar(c, '#3a5467', x + 16, -46 + j * 2.4, 46, 1.5)
-        bar(c, '#a9b8ba', x + 13, -74, 22, 7)
-        bar(c, '#32485b', x + 16, -72, 13, 2)
-      }
-      if (i % 3 === 0) {
-        bar(c, '#1f3547', x + 1, -H, 11, H)
-        bar(c, '#a6b2b3', x + 1, -H, 5, H)
-        bar(c, '#fcaa50', x + 2, -48, 7, 30)
-      }
-      for (const [y, ink] of [
-        [-14, accent],
-        [-8, '#b96649'],
-      ] as const) {
-        bar(c, ink, x, y, U, 4)
-        bar(c, '#e8f7fa58', x, y, U, 1.5)
-      }
-      if (i % 2) {
-        bar(c, '#142937', x + 14, -H + 11, 57, 13)
-        bar(c, '#a7e1e9', x + 16, -H + 17, 52, 5)
-        glow(c, '#8fdeff6d', x + 41, -H + 19, 60, 0.74)
-        bar(c, '#e6ffff', x + 18, -H + 18, 49, 3)
-      }
-    }
-    bar(c, '#10293a', 0, -H + 2, len, 4)
-    bar(c, '#b3c9d0', 0, -H, len, 2)
-    bar(c, '#99aaaf', 0, -19, len, 2)
-    if (sign === 1) {
-      bar(c, '#102c42', U + 11, -78, U * 2.61, 51)
-      bar(c, accent, U + 11, -78, 7, 51)
-      const title = (p.city || 'Frontier').toUpperCase().slice(0, 16)
-      label(c, title, '#e2f2f5', U * 2.5, -59, Math.min(19, 234 / title.length))
-      label(c, 'H A L L    /    ' + String(tier + 1).padStart(2, '0'), '#8fc8ce', U * 2.5, -40, 11)
-    } else {
-      for (let i = 0; i < 3; i++) {
-        const x = 152 + i * 58
-        bar(c, '#21364a', x - 23, -78, 47, 53)
-        oval(c, '#0b1720', x, -52, 20, 20)
-        for (let j = 0; j < 8; j++) {
-          const a = (j * Math.PI) / 4
-          segment(c, '#435e6e', 6, x, -52, x + 17 * Math.cos(a), -52 + 17 * Math.sin(a))
-        }
-        oval(c, '#819896', x, -52, 5, 5)
-      }
-    }
     c.restore()
   }
 }

@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it, vi, afterEach } from 'vitest'
 import { createGame, tick, act } from './sim'
-import { exportSave, loadSave, parseSave, saveGame, checkpoint, weeklyBackup, readBackups, readSlots, readClassicSlots, type Save } from './saves'
+import { exportSave, loadSave, parseSave, saveGame, checkpoint, weeklyBackup, readBackups, readSlots, readClassicSlots, deleteSlot, saveDirectory, type Save } from './saves'
 
-const native = vi.hoisted(() => ({ get: vi.fn(), set: vi.fn() }))
+const native = vi.hoisted(() => ({ get: vi.fn(), set: vi.fn(), remove: vi.fn(), keys: vi.fn() }))
 vi.mock('@capacitor/preferences', () => ({ Preferences: native }))
 
 const game = (): Save => ({ state: createGame(), speed: 1, audio: false })
@@ -80,7 +80,9 @@ const original=readFileSync(new URL('./fixtures/v2.0.0-company.json',import.meta
 function stores(){
   const files=new Map<string,string>()
   const bridge=new Map<string,string>()
-  vi.stubGlobal('localStorage',{setItem:(k:string,v:string)=>files.set(k,v),getItem:(k:string)=>files.get(k)})
+  vi.stubGlobal('localStorage',{setItem:(k:string,v:string)=>files.set(k,v),getItem:(k:string)=>files.get(k),removeItem:(k:string)=>files.delete(k)})
+  native.remove.mockImplementation(async ({key})=>{bridge.delete(key)})
+  native.keys.mockImplementation(async ()=>({keys:[...bridge.keys()]}))
   native.set.mockImplementation(async ({key,value})=>{bridge.set(key,value)})
   native.get.mockImplementation(async ({key})=>({value:bridge.get(key)}))
   return {files,bridge}
@@ -156,4 +158,71 @@ it('upgrades a v2.1 slot ahead of older checkpoints and leaves its two copies in
     expect(store.get('compute-frontier.save.v3.1.start')).toBe(backup)
     expect(JSON.parse(store.get('compute-frontier.advanced.v5.1')!).state.day).toBe(company.state.day+1)
   }
+})
+
+
+describe('Advanced save deletion',()=>{
+  it('removes all copies and markers only for the selected slot, leaving it reusable',async()=>{
+    const {files,bridge}=stores()
+    const save=game()
+    for(const slot of [0,1] as const){
+      await saveGame(save,slot)
+      for(const point of ['start','weekA','weekB','replaced'] as const) await checkpoint(save,slot,point)
+    }
+    files.set('cf.advanced.active.slot','0')
+    files.set('compute-frontier.save.v4.0',original)
+    const {games}=await saveDirectory()
+    await deleteSlot(0,games[0])
+    expect((await readSlots())[0]).toBeNull()
+    expect(files.has('cf.advanced.active.slot')).toBe(false)
+    expect(files.get('compute-frontier.save.v4.0')).toBe(original)
+    for(const store of [files,bridge]){
+      expect([...store.keys()].filter(k=>k.startsWith('compute-frontier.advanced.v5.0'))).toHaveLength(0)
+      expect([...store.keys()].filter(k=>k.startsWith('compute-frontier.advanced.v5.1'))).toHaveLength(5)
+    }
+    expect(await saveGame(save,0)).toBe(true)
+    expect(await loadSave(0)).toEqual(save)
+    expect(await readBackups(0)).toEqual([])
+  })
+  it('finds damaged and backup-only slots, and leaves unrelated recovery markers untouched',async()=>{
+    const {files,bridge}=stores()
+    files.set('cf.advanced.active.slot','2')
+    files.set('compute-frontier.advanced.v5.0','{')
+    bridge.set('compute-frontier.advanced.v5.1.replaced','')
+    await checkpoint(game(),3,'weekA')
+    const {damaged,games}=await saveDirectory()
+    expect(damaged).toEqual([0,1])
+    expect(games[3]?.recovered).toBe(true)
+    for(const slot of [0,1,3] as const)await deleteSlot(slot,games[slot])
+    expect(await saveDirectory()).toEqual({games:[null,null,null,null],damaged:[]})
+    expect(files.get('cf.advanced.active.slot')).toEqual('2')
+  })
+  it('drains queued saves, rejects stale confirmations and blocks overlapping writes',async()=>{
+    stores()
+    const save=game()
+    await saveGame(save,0)
+    const selected=(await readSlots())[0]
+    const newer={...save,state:tick(save.state)}
+    let finish!:()=>void
+    native.set.mockImplementationOnce(()=>new Promise<void>(resolve=>{finish=resolve}))
+    const pending=saveGame(newer,0)
+    const deletion=deleteSlot(0,selected)
+    expect(await saveGame(save,0)).toBe(false)
+    finish()
+    await pending
+    await expect(deletion).rejects.toThrow('Save changed')
+    expect(await loadSave(0)).toEqual(newer)
+    expect(native.remove).not.toHaveBeenCalled()
+  })
+  it('rejects an invalid slot, reports storage failures and allows a retry',async()=>{
+    stores()
+    await saveGame(game(),1)
+    const selected=(await readSlots())[1]
+    await expect(deleteSlot(4 as never,selected)).rejects.toThrow('Invalid save slot')
+    native.remove.mockRejectedValueOnce(new Error('Storage unavailable'))
+    await expect(deleteSlot(1,selected)).rejects.toThrow('Storage unavailable')
+    expect((await readSlots())[1]).toEqual(selected)
+    await deleteSlot(1,selected)
+    expect(await loadSave(1)).toBeNull()
+  })
 })

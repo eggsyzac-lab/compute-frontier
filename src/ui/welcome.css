@@ -277,3 +277,33 @@
   .setup-window>header h2{font-size:1.08em}
 }
 @media(prefers-reduced-motion:reduce){.title-screen{animation:none}.cf-beacons{display:none}}
+
+/* Keep the destructive action separate from the full-width load button. */
+.cf-slot-row{display:flex;gap:9px;min-width:0}
+.cf-slot-row .slot{flex:1;min-width:0}
+.cf-delete-slot{
+  display:flex;align-items:center;justify-content:center;gap:7px;
+  min-height:44px;min-width:48px;padding:0 15px;
+  border:1px solid #725149;border-radius:4px;background:#302528;color:#ffb199;font-weight:650
+}
+.cf-unreadable{color:#ffc7ae}
+.cf-erase{width:min(100%,34em);align-self:center;justify-self:center;overflow-wrap:anywhere}
+.cf-erase>div{display:flex;align-items:center;gap:10px;font-weight:650;color:#ffaf9a}
+.cf-erase h3{font:700 1.7em/1.2 Space;margin:.4em 0}
+.cf-erase p+p{margin-top:.6em}
+.cf-erase strong{color:white}
+.setup-window footer p[role=status]{margin-right:auto;color:var(--mint)}
+@media(max-width:620px){
+  .cf-delete-slot{padding:0}
+  .cf-delete-slot span{display:none}
+  .cf-slot-row{gap:6px}
+  .cf-slot-row .slot{gap:6px;padding-inline:8px}
+  .setup-window footer:has(p[role=status]){flex-wrap:wrap;row-gap:4px}
+}
+@media(max-width:470px){
+  .cf-slot-row .slot>div:nth-child(3){display:none}
+}
+@media(max-height:355px){
+  .company-list[data-replace=false]{gap:4px}
+  .cf-slot-row .slot{padding-block:3px;min-height:44px}
+}

@@ -709,7 +709,7 @@ function CloudDesk({ s, send }: { s: GameState; send: (edit: Edit) => void }) {
           <p>
             Rent only during shortages. Currently using {num(f.burst)} CU for {money(f.burst * leaseRate)}/mo.
           </p>
-          {s.works?<p>Set monthly building limits and approvals in Construction → Manager.</p>:<>
+          {s.works?<p>Set monthly building limits and approvals in Data center → Manager.</p>:<>
           <Amount
             label="Construction limit · $/30 days"
             value={capex}

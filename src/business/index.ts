@@ -490,6 +490,9 @@ const value = (n: number) => Number.isFinite(n) && n >= 0 && n <= 1e50
 const integer = (n: number) => Number.isSafeInteger(n) && n >= 0
 const sum = (items: number[]) => items.reduce((v, x) => v + x, 0)
 
+export const MAX_CEO_SALARY = 5_000_000
+export const CEO_REVENUE_PERCENT = 15
+
 export function validBusiness(input: unknown): input is BusinessState {
   if (!input || typeof input !== 'object') return false
   const b = input as BusinessState
@@ -500,11 +503,11 @@ export function validBusiness(input: unknown): input is BusinessState {
     list.every((i) => choices.includes(i))
   const places = countries.map((c) => c.id)
   return (
-    [b.wallet, b.salary, b.equity, b.confidence, b.target].every(value) &&
+    [b.wallet, b.equity, b.confidence, b.target].every(value) &&
     b.confidence <= 100 &&
     b.equity <= 100 &&
     b.equity >= 5 &&
-    b.salary <= 50000 &&
+    integer(b.salary) && b.salary <= MAX_CEO_SALARY &&
     [
       b.lastBrief,
       b.nextMeeting,
@@ -660,7 +663,7 @@ export function listing(s: GameState) {
   return { cash: Math.round(valuation(s) * 0.25), equity: cents(b.equity * 0.8), error }
 }
 export function salaryLimit(s: GameState) {
-  return s.business.removed ? 0 : Math.min(50000, Math.floor(stats(s).mrr * 0.15))
+  return s.business.removed ? 0 : Math.min(MAX_CEO_SALARY, Math.floor(stats(s).mrr * CEO_REVENUE_PERCENT / 100))
 }
 export function offerDay(s: GameState) {
   return Math.floor((s.day - 1) / 20) + 1
@@ -681,7 +684,12 @@ export function dailyBusiness(s: GameState) {
   const b = s.business
   if (b.meeting && (s.day >= b.meeting.until || !s.staff.some((p) => p.id === b.meeting!.id)))
     b.meeting = null
-  b.wallet = cents(b.wallet + (b.salary + rentIncome(b)) / 30)
+  // Distribute rounding cents across 30 installments. Rounding each day
+  // independently would pay an extra ten cents per month at the $5M cap.
+  const monthly = b.salary + rentIncome(b)
+  const day = s.day % 30
+  const installment = cents(monthly * (day + 1) / 30) - cents(monthly * day / 30)
+  b.wallet = cents(b.wallet + installment)
   const m = stats(s)
   if (b.salary > 0 && s.cash <= 0) {
     b.salary = 0

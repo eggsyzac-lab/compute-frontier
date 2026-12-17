@@ -3,7 +3,7 @@ import { slots, type Point, W, H } from './site'
 
 type PropName = 'desk' | 'executive' | 'plant' | 'palm' | 'bed' | 'lounge' | 'table' | 'coffee'
   | 'broadcast' | 'editor' | 'camera' | 'ring' | 'stats'
-  | 'books' | 'locker' | 'boxes' | 'tools' | 'fan' | 'security' | 'lamp' | 'seat' | 'board' | 'server'
+  | 'bench' | 'books' | 'locker' | 'boxes' | 'tools' | 'fan' | 'security' | 'lamp' | 'seat' | 'board' | 'server'
 export type Prop = {
   kind: PropName; x: number; y: number; w: number; h: number; flip: boolean; raised: number
 }
@@ -94,7 +94,7 @@ export function planFor(level: number, hq: boolean, marketing=false):Plan {
     return {...common,w:6.62,h:5.66,hq:false,industrial:false,slots:row(1.86,3.77,4),start:[5.33,2.78],meeting:[[4.18,2.58],[5.22,2.58]]}
   }
   if(level===2){
-    place('lounge',1.66,.86,2.32,.8)
+    place('bench',1.66,.86,2.32,.8)
     fern(.43,.53,true)
     place('lamp',3.15,.57,.35,.35)
     desk(4.58,.82,true)

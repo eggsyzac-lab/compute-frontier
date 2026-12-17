@@ -59,7 +59,7 @@ export function Modes({o,change}:{o:Options;change:(v:Options)=>void}){
    </div>:<div className="cf-mode-intro">
      <Elevation endless={o.mode==='endless'}/>
      <h3>{o.mode==='career'?'Build your first data center':'Grow at your own pace'}</h3>
-     <p>{o.mode==='career'?'Choose a customer in Commissions or install your first rig in the Lab. Launch a model and work toward nine milestones.':'Experiment with power, staffing and research. Keep expanding across borders for as long as you like.'}</p>
+     <p>{o.mode==='career'?'Open your data center, install a server rack and choose a customer in Commissions. Launch a model and work toward nine milestones.':'Experiment with power, staffing and research. Keep expanding across borders for as long as you like.'}</p>
      <p>Managers may spend up to 8% each month, with 40% in reserve. Only you can buy land, open campuses or borrow.</p>
    </div>}
  </div>

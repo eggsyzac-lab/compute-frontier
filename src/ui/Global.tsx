@@ -49,12 +49,12 @@ const Infra = lazy(() => import('../infra/Infra'))
 const Economy = lazy(() => import('../economy/Economy'))
 const Campaign = lazy(() => import('../campaign/Campaign'))
 const directory = {
-  works: ['Construction', HardHat, 'Rooms · Manager · Plans'],
+  works: ['Data center', HardHat, 'Server halls · Construction · Plans'],
   infra: ['Dispatch', Factory, 'Equipment · Jobs · Energy'],
   discovery: ['Discovery', Microscope, 'Research · Teams · Events'],
   economy: ['World markets', Landmark, 'Regions · Rivals · Treasury'],
   campaign: ['Career', Flag, 'Goals · Statements · Help'],
-  fleet: ['Data centers', Server, 'Build campuses · Order GPUs'],
+  fleet: ['Regional sites', Server, 'Open data centers · Order GPUs'],
   enterprise: ['Enterprise', Handshake, 'Phone makers · Contracts'],
   products: ['Products', Boxes, 'Apps · Robotics · Business'],
   silicon: ['Silicon', Cpu, 'Design and manufacture chips'],
@@ -637,15 +637,13 @@ export default function Global(props: Props) {
         ? Discovery
         : page === 'economy'
           ? Economy
-          : page === 'works'
-            ? Works
-            : page === 'silicon'
-              ? Silicon
-              : page === 'enterprise'
-                ? Enterprise
-                : page === 'products'
-                  ? Products
-                  : Empire
+          : page === 'silicon'
+            ? Silicon
+            : page === 'enterprise'
+              ? Enterprise
+              : page === 'products'
+                ? Products
+                : Empire
   return (
     <div className="gx">
       <header className="gx-head">
@@ -686,6 +684,8 @@ export default function Global(props: Props) {
         <Suspense fallback={<div className="loading">OPENING {title.toUpperCase()}</div>}>
           {page === 'overview' ? (
             <Overview {...props} />
+          ) : page === 'works' ? (
+            <Works s={s} update={update} initial={initial} train={props.train} />
           ) : page === 'fleet' ? (
             <Fleet s={s} update={update} initial={initial} design={(id) => go('works', 'site:' + id)} />
           ) : page === 'campaign' ? (

@@ -5,7 +5,8 @@ import {validInfra} from './infra'
 import {validEconomy} from './economy'
 import {validDiscovery} from './discovery'
 import {inventory} from './fleet'
-import {getSnapshot,putSnapshot,hasVault} from './vault'
+import {getSnapshot,putSnapshot,hasVault,snapshotKeys,eraseSnapshots} from './vault'
+import {interruptedSlot,running} from './recovery'
 import { validFleet } from './fleet'
 import { validProducts } from './products'
 import { validSilicon } from './silicon'
@@ -235,6 +236,56 @@ export function readSlots() {
   return Promise.all(slotIds.map(readSlot))
 }
 
+function fallbackKeys(slot:Slot) {
+  return [keyFor(slot),...checkpoints.map(point=>checkpointKey(slot,point))]
+}
+
+// Preserve slots with unrecognized or corrupt data until the player chooses
+// to clear them. The normal recovery path still tries both generations first.
+export async function saveDirectory() {
+  const games=await readSlots()
+  const damaged:Slot[]=[]
+  if(games.includes(null)){
+    const keys=new Set(hasVault()?await snapshotKeys():[])
+    try {for(const k of (await Preferences.keys()).keys)keys.add(k)} catch { /* optional fallback */ }
+    for(const slot of slotIds){
+      if(games[slot])continue
+      const root=keyFor(slot)
+      let occupied=Array.from(keys).some(key=>key===root||key.startsWith(root+'.'))
+      try {
+        if(!occupied)occupied=fallbackKeys(slot).some(k=>localStorage.getItem(k)!=null)
+      } catch { /* browser storage disabled */ }
+      if(occupied)damaged.push(slot)
+    }
+  }
+  return {games,damaged}
+}
+
+const erasing=new Set<Slot>()
+export async function deleteSlot(slot:Slot,expected:Snapshot|null) {
+  if(!slotIds.includes(slot)||erasing.has(slot))throw new Error('Invalid save slot')
+  erasing.add(slot)
+  try {
+    // Drain older writes before checking for a changed slot. Refuse new
+    // writes for this slot until all storage operations have completed.
+    await pending
+    const latest=await readSlot(slot)
+    if(latest?.savedAt!==expected?.savedAt||latest?.state.founder.name!==expected?.state.founder.name)
+      throw new Error('Save changed')
+    const keys=fallbackKeys(slot)
+    for(const key of keys) {
+      // Web Preferences and localStorage can hold independent copies.
+      // Remove the fallbacks first, preserving the vault on bridge errors.
+      await Preferences.remove({key})
+      localStorage.removeItem(key)
+    }
+    if(hasVault())await eraseSnapshots(keyFor(slot))
+    if(interruptedSlot()===slot)running(null)
+  } finally {
+    erasing.delete(slot)
+  }
+}
+
 export async function loadSave(id:Slot=0):Promise<Save|null>{
   const data=await readSlot(id)
   return data?{state:data.state,speed:data.speed,audio:data.audio}:null
@@ -260,6 +311,7 @@ async function flush() {
 }
 
 function storeSave(save:Save,key:string):Promise<boolean>{
+  if(erasing.size&&Array.from(erasing).some(id=>key===keyFor(id)||key.startsWith(keyFor(id)+'.')))return Promise.resolve(false)
   let value:string
   try{
     if(!valid(save))return Promise.resolve(false)

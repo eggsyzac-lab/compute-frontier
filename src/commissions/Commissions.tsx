@@ -20,7 +20,7 @@ function instructions(o: Order) {
   const t = terms(o)
   if (o.client === 0)
     return (
-      'Add a rack in Construction and keep at least ' +
+      'Add a rack in Data center and keep at least ' +
       (o.baseline + 1) +
       ' hall rack' +
       (o.baseline ? 's' : '') +
@@ -47,7 +47,7 @@ function instructions(o: Order) {
     ' extra tokens/s of demand. Increase inference to cover the broadcast.'
   )
 }
-const actions = { build: 'Lab equipment', works: 'Construction', models: 'Models' }
+const actions = { build: 'Lab equipment', works: 'Data center', models: 'Models' }
 export default function Commissions({ s, update, visit, close }: Props) {
   const job = s.commissions?.order
   const [selected, select] = useState<Client>(

@@ -1,3 +1,4 @@
+import { drawRotors, rotorFrames, rotorSize, rotors, type Face } from './testBay'
 import Phaser from 'phaser'
 import { catalog } from '../sim/data'
 import type { GameState, Stats, Staff, HardwareKind } from '../sim/types'
@@ -26,6 +27,7 @@ type Person = {
 }
 type Light = {image:Sprite; scale:number; rate:number; phase:number; power:number}
 type Target = {x:number;y:number;id:number;type:Pick;h:number}
+type Rotor = {image:Sprite, parent?:Sprite, dy:number, phase:number, rate:number}
 type Pen = CanvasRenderingContext2D
 
 // Additive, animated bands of coolant or exhaust crossing a radial falloff.
@@ -90,6 +92,8 @@ export class Facility extends Phaser.Scene {
   private people:Person[]=[]
   private tools:Phaser.GameObjects.GameObject[]=[]
   private emitters:Light[]=[]
+  private rotors:Rotor[]=[]
+  private nextRotor=0
   private targets:Target[]=[]
   private clockMs=0
   private ventilation:Phaser.GameObjects.Particles.ParticleEmitter[]=[]
@@ -337,16 +341,61 @@ export class Facility extends Phaser.Scene {
     if(rate)this.emitters.push({image,scale:alpha,rate,phase:x*.13,power:tint===glowColors.fault?.85:.32})
     return image
   }
+  // Share rotor frames across every cabinet. The low profile uses the fixed
+  // blades baked into the base texture and allocates no animation resources.
+  private addRotor(face:Face,x:number,y:number,r:number,depth:number,rate:number,parent?:Sprite) {
+    const key='extract-'+face
+    if(!this.textures.exists(key)){
+      this.bake(key,rotorSize*rotorFrames,rotorSize,0,0,c=>drawRotors(c,face),this.budget.art)
+      const size=rotorSize*this.budget.art
+      const strip=this.textures.get(key)
+      for(let frame=0;frame<rotorFrames;frame++)
+        strip.add(String(frame),0,frame*size,0,size,size)
+    }
+    const image=this.add.image(x,y,key,'0').setDepth(depth)
+    const scale=r/(20*this.budget.art)
+    if(face==='roof')image.setScale(Math.SQRT2*scale,Math.SQRT1_2*scale)
+    else image.setScale(scale)
+    this.tools.push(image)
+    this.rotors.push({image,parent,dy:y-(parent?.y??0),rate,phase:Math.abs(Math.round(x+y))})
+  }
+  private spin() {
+    const t=this.clockMs
+    const advance=t>=this.nextRotor
+    // Deliveries finish on wall time even when the simulation is paused.
+    if(!advance&&!this.arrival)return
+    if(advance)this.nextRotor=t+1/Math.min(30,this.budget.weather*2)
+    for(const r of this.rotors) {
+      if(r.parent){
+        r.image.y=r.parent.y+r.dy
+        r.image.alpha=r.parent.alpha
+      }
+      if(!advance)continue
+      const frame=Math.floor(t*r.rate+r.phase)%rotorFrames
+      if(r.image.frame.name!==String(frame))r.image.setFrame(String(frame))
+    }
+  }
   private rebuild(){
     this.flash?.remove(false);this.flash=undefined
     this.delivery?.stop();this.delivery=undefined
     for(const obj of this.tools)obj.destroy()
     this.tools=[];this.targets=[];this.emitters=[];this.ventilation=[]
+    this.rotors=[];this.nextRotor=0
     const {state,metrics,layer,placing}=this.dataView
     const {slots,hq}=this.plan
     if(this.airflow)this.airflow.active=!hq&&layer==='thermal'
     if(hq)return
     const {art,particles,quality}=this.budget
+    if(quality!=='low'){
+      if(this.plan.level===2||this.plan.level===3){
+        const x=128-this.plan.h*56
+        this.addRotor('wall',x,-x*.5-82,20,-900,14)
+      }
+      for(const p of this.plan.props)if(p.kind==='fan'){
+        const [x,y]=iso(p.x,p.y)
+        this.addRotor('pedestal',x,y-50,20,y+.02,16)
+      }
+    }
     if(!placing&&!state.hardware.length){
       const [x,y]=iso(...slots[0])
       const hint=this.add.graphics().setDepth(-3)
@@ -372,6 +421,12 @@ export class Facility extends Phaser.Scene {
       this.bake(key,156,184,78,136,c=>drawEquipment(c,kind,mode),art)
       const cabinet=this.add.image(x,y,key).setOrigin(.5,136/184).setScale((item.starter?.78:1)/art).setDepth(y)
       this.tools.push(cabinet)
+      if(quality!=='low'&&!fault&&kind in rotors){
+        const size=item.starter?.78:1
+        for(const [u,v,r] of rotors[kind as keyof typeof rotors]){
+          this.addRotor('roof',x+u*size,y+v*size,r*size,y+.025,mode==='idle'?11:18,cabinet)
+        }
+      }
       if(arrived===item){
         this.arrival?.sprite.destroy()
         if(!this.textures.exists('truck')){
@@ -554,11 +609,18 @@ export class Facility extends Phaser.Scene {
       } else if(p.wait>0)p.wait-=dt
       const [a,b]=p.point
       const [x,y]=iso(a,b,industrial&&a>7.42&&b<4.24?4:0)
-      const frame=walking?Math.floor(p.phase*this.budget.frames):0
+      // The same two task poses are reused for all visits to an aisle.
+      const onTask=!walking&&!p.path.length&&!inMeeting&&!marketing&&!boss&&this.budget.quality!=='low'
+      const work=onTask&&repair?'repair':onTask&&!service&&p.wait>0?'survey':'walk'
+      const tick=work==='walk'?0:Math.floor(this.clockMs*(work==='repair'?4:1.7)+p.id)%2
+      const frame=walking?Math.floor(p.phase*this.budget.frames):
+        work!=='walk'?this.budget.frames+tick:0
       if(p.frame!==frame){
         const key=p.skin+'-'+frame
         if(!this.textures.exists(key)){
-          this.bake(key,74,92,22,64,c=>drawPerson(c,p.role==='ceo'?'sales':p.role,p.variant,frame/this.budget.frames,service,boss?state.founder.color:undefined),this.budget.art)
+          const phase=work==='walk'?frame/this.budget.frames:.25+tick*.5
+          this.bake(key,74,92,22,64,c=>drawPerson(c,p.role==='ceo'?'sales':p.role,
+            p.variant,phase,service,boss?state.founder.color:undefined,work),this.budget.art)
           if(!this.skins.has(p.skin))this.skins.set(p.skin,new Set())
           this.skins.get(p.skin)!.add(key)
         }
@@ -679,6 +741,7 @@ export class Facility extends Phaser.Scene {
     this.clockMs+=dt
     for(const l of this.emitters)l.image.alpha=l.scale*(1-l.power*.5+l.power*.5*Math.sin(this.clockMs*l.rate+l.phase))
     this.advanceTruck(Math.min(delta,80))
+    if(this.rotors.length)this.spin()
     this.atmosphere()
     this.animateStaff(dt)
     if(!speed&&!this.arrival)this.game.pause()

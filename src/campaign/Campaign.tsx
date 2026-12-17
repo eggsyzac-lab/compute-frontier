@@ -11,7 +11,7 @@ import './career.css'
 const sections=[['career','Career',Flag],['finance','Statements',Landmark],['awards','Awards',Medal],['help','Field guide',BookOpen]] as const
 const guides:[string,string,GlobalPage,string?][]=[
  ['Open your first lab','Choose Build on the main floor and place a consumer rig. In Models, set a name, choose 7B, start training and play at 1×. When the run finishes, schedule a commercial launch to start subscriptions.','frontier'],
- ['Lay out a room','Enter Construction and open a hall. Add racks near cooling. Power, network and liquid circuits must reach the right endpoints. Use heatmaps to find missing coverage. Leave paths for maintenance. Save a pattern before expanding.','works','hall'],
+ ['Lay out a room','Open Data center and choose Preview rack. Add racks near cooling. Power, network and liquid circuits must reach the right endpoints. Use heatmaps to find missing coverage. Leave paths for maintenance. Save a pattern before expanding.','works','hall'],
  ['Hand off the routine','Managers can add equipment on existing sites. Review mode asks first. Monthly limits bound purchases, the cash reserve applies at the time of spending. Monthly operating losses can still push cash below the reserve. Land, loans and new campuses require your decision.','works','manager'],
  ['Fill the order book','Dispatch runs batch workloads and continuous services. Compare deadlines with your memory, network and storage. Reserve only spare compute. Watch uptime after a large bid.','infra','market'],
  ['Buy cheaper electricity','Dispatch meters measure 24 hours per day. Shift batch jobs off peak. Charge storage, add cooling capacity and use a renewable power purchase agreement to reduce carbon emissions.','infra','power'],

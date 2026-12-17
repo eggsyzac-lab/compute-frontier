@@ -1,5 +1,7 @@
 import { Capacitor, registerPlugin } from '@capacitor/core'
 interface CompanyStore {
+  keys():Promise<{keys:string[]}>
+  erase(o:{key:string}):Promise<void>
   write(o:{key:string;value:string}):Promise<void>
   read(o:{key:string;previous:boolean}):Promise<{value?:string}>
 }
@@ -43,5 +45,32 @@ export async function putSnapshot(key:string,value:string){
      if(prior.result) saves.put(prior.result,key+'.before')
      saves.put(value,key)
    }
+ })
+}
+
+// Inspect keys without decoding or copying a damaged company into memory.
+export async function snapshotKeys():Promise<string[]> {
+ if(native())return (await store.keys()).keys
+ const db=await openDB()
+ return new Promise((resolve,reject)=>{
+   const tx=db.transaction('saves','readonly')
+   const q=tx.objectStore('saves').getAllKeys()
+   tx.oncomplete=()=>resolve(q.result.filter((key):key is string=>typeof key==='string'))
+   tx.onabort=()=>reject(tx.error)
+ })
+}
+
+// One transaction removes both generations of this slot and every checkpoint.
+export async function eraseSnapshots(key:string) {
+ if(!/^compute-frontier\.advanced\.v5\.[0-3]$/.test(key))throw new Error('Invalid save slot')
+ if(native())return store.erase({key})
+ const db=await openDB()
+ await new Promise<void>((resolve,reject)=>{
+   const tx=db.transaction('saves','readwrite')
+   tx.oncomplete=()=>resolve()
+   tx.onabort=()=>reject(tx.error)
+   const saves=tx.objectStore('saves')
+   saves.delete(key)
+   saves.delete(IDBKeyRange.bound(key+'.',key+'.\uffff'))
  })
 }

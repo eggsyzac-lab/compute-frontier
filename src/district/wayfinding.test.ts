@@ -17,6 +17,7 @@ describe('Campus wayfinding', () => {
       for (let turn = 0; turn < 4; turn++) {
         const view = { w: 8, h: 7, cx: width / 2, cy: h / 2 + 27 * scale, turn, scale }
         const signs = wayfinding(plots(cells, 8, 7, turn), view, width, h)
+        expect(signs.map(a=>a.title), "view "+turn).toEqual(['Data center','Office'])
         expect(signs.map((a) => a.id).sort(), 'rotation ' + turn).toEqual([17, 19])
         for (const sign of signs) {
           expect(hitSign(signs, sign.x, sign.y + 5)).toBe(sign.id)
@@ -32,8 +33,8 @@ describe('Campus wayfinding', () => {
     for (let turn = 0; turn < 4; turn++) {
       const view = { w: 8, h: 7, cx: 600, cy: 380, turn, scale: 1 }
       const signs = wayfinding(plots(numbered, 8, 7, turn), view, 1200, 760)
-      expect(signs.find((s) => s.id === 19)?.title).toEqual('Hall 02')
-      expect(signs.find((s) => s.id === 46)?.title).toEqual('Hall 01')
+      expect(signs.find((s) => s.id === 19)?.title).toEqual('Data center 02')
+      expect(signs.find((s) => s.id === 46)?.title).toEqual('Data center 01')
     }
   })
   it('keeps room alerts visible, skips offscreen labels and preserves locked land', () => {

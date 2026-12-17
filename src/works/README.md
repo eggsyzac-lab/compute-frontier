@@ -1,6 +1,6 @@
 # Construction and the district simulation
 
-Open **Construction**, select a facility, then switch between Campus and the numbered halls. Drag one finger to pan while inspecting. Pinch to zoom or use the camera controls. During placement, drag a part onto the floor using the Drag handle. For roads and utility lines, trace the route directly on the map. No order settles until you confirm its price.
+Open **Data center**, select a facility, then switch between Campus and the numbered halls. Drag one finger to pan while inspecting. Pinch to zoom or use the camera controls. During placement, drag a part onto the floor using the Drag handle. For roads and utility lines, trace the route directly on the map. No order settles until you confirm its price.
 
 ## A first working layout
 
@@ -14,7 +14,7 @@ Open **Construction**, select a facility, then switch between Campus and the num
 
 - Campus uses an 8 × 7 lot grid. A new site has 30 owned lots. Every hall has a 12 × 10 floor. Coordinates start at A1 and stay fixed when the camera turns. Only the owner can purchase adjoining parcels. Opening and closing sites remains in Fleet.
 - Hall 01 reserves nine bays for live HQ or Fleet inventory. Each can represent multiple linked racks, including thousands of installed nodes. Changing the original inventory refreshes these bays. Their capital cost, power and compute remain on their original ledgers. Remote linked throughput can fall when its supporting circuits are interrupted.
-- Products installed through Construction use the common hardware catalogue and current market prices. They add compute units and GB of memory to the main training and inference pool. The job scheduler in Infrastructure has a dedicated annex. Its inventory remains separate.
+- Products installed through the Data center editor use the common hardware catalogue and current market prices. They add compute units and GB of memory to the main training and inference pool. The job scheduler in Infrastructure has a dedicated annex. Its inventory remains separate.
 - Three independent four-neighbor connectivity graphs carry electricity (MW), coolant (MW of heat rejection) and network traffic (Gbps). Every cable component shares the output of attached panels. Batteries provide backup during outages. Chillers and switches need power. Road-connected substations, renewable generation and emergency generators raise campus capacity.
 - Power, network, health, staffing access, road connectivity and temperature constrain delivery. Isolated halls run at 65% throughput. Thermal throttling starts above 48°C. High heat accelerates daily wear. A failed rack needs servicing. Service access and the science bench depend on a walkable path from the door.
 - The outdoor temperature uses a seasonal curve and a latitude adjustment. Humidity reduces cooling-tower effectiveness. Rack density, nearby fan alignment, immersion and coolant routes modify tile temperatures. These are game-balance models. The six overlays show the resulting conditions at each bay.

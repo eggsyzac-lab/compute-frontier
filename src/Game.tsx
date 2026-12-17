@@ -1,5 +1,6 @@
 import { Campus, Dock, Instruments, Shift, type Navigate } from './campus/Desk'
-import { siteExists } from './works/site'
+import { yard } from './campus/route'
+import { siteExists, starterAt } from './works/site'
 import { upgradeSave } from './campaign'
 import SoundControls from './sound/SoundControls'
 import type { Destination, GlobalPage } from './ui/Global'
@@ -317,7 +318,7 @@ export default function Game({
       const dest = (
         { l: lab ? 'campus' : 'lab', b: 'works', c: 'commissions', g: 'global', m: 'models' } as const
       )[e.key as 'l' | 'b' | 'c' | 'g' | 'm']
-      if (dest) navigate(dest)
+      if (dest) navigate(dest, dest === 'works' ? yard(site, starterAt) : undefined)
     }
   }
   // The district and the interior each own their own renderer. Load Phaser
@@ -476,7 +477,7 @@ export default function Game({
             <div className="lab-ops">
               <button onClick={() => (floor === 'marketing' ? visit('marketing') : toggle('site'))}>
                 <Warehouse />
-                {floor === 'marketing' ? 'Marketing' : floor === 'hq' ? 'Headquarters' : siteNames[level]}
+                {floor === 'marketing' ? 'Marketing' : floor === 'hq' ? 'Headquarters' : 'GPU lab'}
               </button>
               {(level >= 4 || floor === 'marketing') && !placing && (
                 <button
@@ -575,7 +576,7 @@ export default function Game({
         {view && (
           <section className="panel surface" key={view + selected} aria-label={titles[view]}>
             <div className="panel-title flex items-center justify-between">
-              <h2>{view === 'site' ? siteNames[level] : titles[view]}</h2>
+              <h2>{view === 'site' ? 'Lab · ' + siteNames[level] : titles[view]}</h2>
               <button className="square" aria-label="Close drawer" onClick={() => open(null)}>
                 <X />
               </button>
@@ -620,8 +621,8 @@ export default function Game({
                       Playing Compute Frontier
                     </h3>
                     <p>
-                      Choose a client in Commissions, or install your first rig on Campus. Open Lab to place
-                      equipment by hand. Name your model in Models, train it, test it in the Playground, then plan
+                      Open Data center and choose Preview rack to see a wired bay. Confirm the price to install it.
+                      Your Office handles company decisions. The Lab has its own GPU rigs. Name your model in Models, train it, test it in the Playground, then plan
                       a launch. Hire scientists and expand GPU capacity to train larger models. Reach #1 in Arena
                       Elo to win a subscriber surge.
                     </p>
@@ -637,12 +638,12 @@ export default function Game({
                   <article>
                     <h3>Campus controls</h3>
                     <p>
-                      Tap a hall to enter, the office for company business or land to plan a project. Construction
+                      Tap the orange Data center sign to enter. Use Build for equipment and View campus for land. Construction
                       managers work within your budget and reserve. Only you can buy land, open campuses or
                       borrow.
                     </p>
                     <p>
-                      On a keyboard, press L for Lab or Campus, C for Commissions, B for Construction, M for
+                      On a keyboard, press L for Lab or Campus, C for Commissions, B for Data center, M for
                       Models and G for Global. Use Space to toggle time, 1, 2 or 5 for speed and Esc to go back.
                     </p>
                   </article>
@@ -650,7 +651,7 @@ export default function Game({
                     <h3>Saved on this device · Slot {slot + 1}</h3>
                     <p>
                       Autosaves after each action and game day. Find weekly backups under Load game on the title
-                      screen. Time stops in Settings, in full-screen apps and in the background.
+                      screen. To delete a slot and its backups, return to the title screen and choose Load game.
                     </p>
                     <SaveTransfer save={save} restore={restore} />
                   </article>

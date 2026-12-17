@@ -435,3 +435,7 @@
     bottom: auto;
   }
 }
+.wk-start { padding: 10px; border-radius: 8px; background: #162f37; border: 1px solid #37555b; }
+.wk-start .wk-go { width:100%; background: linear-gradient(#ffb36d,#ff9046); color:#241b15; border-color: #ffb875; }
+.wk-start p { margin: 8px 0 0; color: #c7dbdf; }
+@media (max-height:400px) { .wk-start {padding: 6px} .wk-start p {margin-top:5px;} }

@@ -26,7 +26,7 @@ export const names = {
   grass: 'Open land',
   locked: 'Land parcel',
   floor: 'Empty bay',
-  hall: 'Compute hall',
+  hall: 'Data center',
   office: 'Operations HQ',
   road: 'Service road',
   substation: 'Substation',

@@ -103,7 +103,7 @@ export function wallShade(c:Pen,w:number,h:number,reach:number) {
 
 // Bake static geometry at high resolution once. The room can be panned and zoomed
 // without redrawing the thousands of wall, tile and cable details every frame.
-export function drawSite(c:Pen) {
+export function drawSite(c:Pen,drawBays:()=>void) {
   const {area,line,box,halo,pipe,rect,light,grad,oval}=tools(c)
   const silver=['#101f35','#334c65','#7797ad','#a9c7d6']
   const blue=['#0a2547','#12569a','#2785cb','#64cdff']
@@ -193,12 +193,7 @@ export function drawSite(c:Pen) {
     line('#e8f6f8a3',1.8,iso(x,1.3),iso(x,8.65))
     c.setLineDash([])
   }
-  for(const [x,y] of slots.slice(12)){
-    for(let k=0;k<4;k++){
-      const a=k%2?1:-1,b=k<2?1:-1
-      line('#b3c8d690',1.6,iso(x+.27*a,y+.43*b),iso(x+.43*a,y+.43*b),iso(x+.43*a,y+.27*b))
-    }
-  }
+  drawBays()
   wallShade(c,W,H,1.08)
   // Both back walls use their own skewed, orthogonal drawing space.
   for(const left of [true,false]) {
@@ -243,7 +238,7 @@ export function drawSite(c:Pen) {
       }
       rect(49,-99,24,6,'#0b1b2d');light(52,-98,18,3,'#30ffd8')
       rect(40,-72,42,34,'#2a4056')
-      c.font='900 26px sans-serif';c.fillStyle='#cedfeb';c.fillText('01',46,-46)
+      c.font='900 19px sans-serif';c.fillStyle='#cedfeb';c.fillText('LAB',43,-48,36)
       for(let i=0;i<3;i++){
         const y=-85+i*12
         pipe([[127,y],[171,y],[191,y+19],[217,y+19],[217,-8]],7,i===1?copper:silver)

@@ -266,10 +266,10 @@ export function Campus({
               {locationOf(s, i).city} · {siteName(s, i)}
             </option>
           ))}
-          <option value={-1}>Manage data centers</option>
+          <option value={-1}>Manage regional sites</option>
         </select>
       </div>
-      <button className="yard-climate" title="View campus utilities" onClick={() => nav('works', yard(site))}>
+      <button className="yard-climate" title="Enter this data center" onClick={() => nav('works', yard(site, starterAt))}>
         <Weather size={17} />
         {Number(report.ambient.toFixed(1))}°C <span /> <Server size={16} />
         {count(racks)} {racks === 1 ? 'rack' : 'racks'}
@@ -349,6 +349,7 @@ export function Shift({
   const model = s.models.at(-1)
   const fresh = !model && !s.training
   const starter = buildingStarter(s) && fresh && !m.rawCompute
+  const guide = starter && !lab && site === 0
   const short = m.demand > m.tokens && !!s.liveId
   const protectedDays = (campaign?.importedUntil ?? 0) - s.day
   const challenge = campaign?.mode === 'challenge' ? scenarios[campaign.scenario] : null
@@ -365,7 +366,7 @@ export function Shift({
         : model
           ? m.live.name
           : starter
-            ? 'Power up Hall 01'
+            ? guide ? 'Your first rack' : 'Start a lab rig'
             : !m.rawCompute
               ? 'Restore compute'
               : 'Build your first model'
@@ -380,7 +381,7 @@ export function Shift({
         : model
           ? 'Manage models'
           : starter
-            ? 'Install rig · ' + money(buildCost(s, 'rig'))
+            ? guide ? 'Open data center' : 'Install rig · ' + money(buildCost(s, 'rig'))
             : !m.rawCompute
               ? 'Shop equipment'
               : 'Start training'
@@ -444,7 +445,7 @@ export function Shift({
               : job.pending
                 ? job.subtitle
                 : job.offers
-                  ? 'Choose who you’ll build for.'
+                  ? 'Take on a paying client.'
                   : 'Existing clients are preparing new work.'}
           </p>
           {live && (
@@ -467,7 +468,7 @@ export function Shift({
             <>
               <RackDrawing />
               <small>Ferry terminal</small>
-              <h2>Connect a hall rack</h2>
+              <h2>Add a server rack</h2>
               <p>Supply {(live.need.cu * 0.9).toFixed(1)} CU with a new rack on a wired row.</p>
               <button className="yard-primary" onClick={() => nav('works', 'rack')}>
                 <Server />
@@ -489,13 +490,13 @@ export function Shift({
                       : 'Compute · ' + count(m.rawCompute) + ' CU'}
               </small>
               <h2>{subject}</h2>
-              {starter && <p>Your lab rig connects to the first hall automatically.</p>}
+              {starter && <p>{guide ? 'Step inside to find a wired bay for your first server.' : 'This GPU also connects to your first data center.'}</p>}
               {training && <LossChart data={training.loss} />}
               <button
                 className="yard-primary"
-                onClick={() => nav(starter ? 'install' : fresh && !m.rawCompute ? 'build' : 'models')}
+                onClick={() => guide ? nav('works', yard(site, starterAt)) : nav(starter ? 'install' : fresh && !m.rawCompute ? 'build' : 'models')}
               >
-                {starter ? <Plus /> : <Cpu />}
+                {guide ? <Server /> : starter ? <Plus /> : <Cpu />}
                 {task}
               </button>
               {!starter && !!m.rawCompute && <Allocation s={s} allocate={allocate} />}
@@ -510,8 +511,8 @@ export function Shift({
           </button>
           <button onClick={() => nav('works', yard(site, starterAt))}>
             <Server />
-            <span>Hall 01</span>
-            <b>Inside</b>
+            <span>Data center 01</span>
+            <b>Enter</b>
           </button>
           <button onClick={() => nav('build')}>
             <Boxes />
@@ -572,7 +573,7 @@ export function Dock({
   return (
     <footer className="yard-foot">
       <nav aria-label="Management">
-        {link('works', <HardHat />, 'Construction', alert, alert ? 'manager' : yard(site, starterAt))}
+        {link('works', <Server />, 'Data center', alert, yard(site, starterAt))}
         {link(lab ? 'campus' : 'lab', lab ? <Building2 /> : <FlaskConical />, lab ? 'Campus' : 'Lab')}
         {link(
           'models',

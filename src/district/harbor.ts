@@ -1,3 +1,4 @@
+import { commuters } from './skyline'
 import { bar, glow, linear, oval, polygon, prism, random, segment, type Ctx } from './brush'
 import { U, V } from './plan'
 import { region } from './regions'
@@ -83,6 +84,79 @@ function dock(c: Ctx, x: number, y: number, w: number, d: number, seed: number, 
   c.restore()
 }
 
+// Shore power for the freight terminal. The service bay sits on the outboard
+// apron, outside the buildable land. A trellis carries the three phases above
+// the switchgear and drops them to the ceramic bushings on both transformers.
+function shorePower(c: Ctx) {
+  c.save()
+  c.translate(-114, 131)
+  prism(c, 4, 2, 101, 63, 3, '#23323c88', '#263844', '#36424a')
+  prism(c, 0, 0, 101, 61, 4, '#aea696', '#53636d', '#3c5059')
+  c.save()
+  c.transform(1, 0.5, -1, 0.5, 0, -4)
+  bar(c, '#767e7b', -45, -27, 90, 54)
+  for (let i = -46; i <= 44; i += 9) {
+    bar(c, '#203342', i, 24, 9, 5)
+    bar(c, '#f9b536', i, 24, 4.5, 5)
+  }
+  c.restore()
+  // Two lattice poles under the aluminum crossarms.
+  for (const direction of [-1, 1]) {
+    c.save()
+    c.translate(direction * 43 + 20, direction * 21.5 - 14)
+    prism(c, 0, 0, 10, 10, 4, '#ece9d1', '#8396a0','#496273')
+    for (let i = 0; i < 5; i++) {
+      const y = -14 * i - 4
+      const r = 5 - i * 0.45
+      segment(c, '#193143', 2.1, -r, y, 0.45 - r, y - 14, r - 0.45, y - 14, r, y)
+      segment(c, '#7d9eab', 1.2, -r, y, r - 0.45, y - 14)
+      segment(c, '#243f51', 1.2, r, y, 0.45 - r, y - 14)
+    }
+    prism(c, 0, -70, 6, 36, 4, '#d8ddcd', '#8295a0', '#2e454e')
+    for (let i = -1; i <= 1; i++) {
+      const x = i * 13, y = -74 - x * 0.5
+      bar(c, '#2d4346', x - 1, y - 11, 2, 11)
+      for (let j = 0; j < 4; j++) oval(c, j % 2 ? '#aa583c' : '#da9259', x, y - 2 - 2 * j, 2.5, 1)
+    }
+    c.restore()
+  }
+  for (const side of [-1, 1]) {
+    const x = 20 * side - 4, y = side * 10 - 1
+    prism(c, x, y, 33, 32, 24, '#738995','#526477','#334855')
+    for (let i = -12; i <= 12; i += 4) {
+      const a = x + 17 + i, b = y + 8 - i * 0.5
+      bar(c, '#152935', a, b - 21, 2.6, 17)
+      bar(c, '#9ab0b8', a + 1.5, b - 21, 1, 17)
+    }
+    prism(c, x, y - 21, 36, 34, 3, '#9daeb2','#526477','#334855')
+    for (let j = -1; j <= 1; j++) {
+      const a = x + j * 11, b = y - 24 - j * 5.5
+      bar(c, '#32465b', a - 1.8, b - 15, 3.6, 15)
+      for (let k = 0; k < 4; k++) {
+        oval(c, '#202e38', a, b - k * 3, 4, 2)
+        oval(c, '#657784', a, b - k * 3 - 1, 4, 1.3)
+      }
+      // Intersect the hanging conductor instead of ending the feeder in midair.
+      const t = (a + 9 - (20 + j * 13 - 43)) / 86
+      const joint = -120.5 - j * 6.5 + 43 * t + 26 * t * (1 - t)
+      segment(c, '#704022', 1.45, a, b - 15, a + 9, b - 24, a + 9, joint)
+      oval(c, '#c28548', a + 9, joint, 2, 2)
+    }
+    polygon(c, '#f3af46', x - 14, y + 8, x - 23, y + 4, x - 19, y - 5)
+    segment(c, '#152935', 1.2, x - 18, y - 1, x - 20, y + 1, x - 18, y + 2, x - 20, y + 4)
+  }
+  for (let j = -1; j <= 1; j++) {
+    const x = 20 + j * 13, y = -99 - j * 6.5
+    c.beginPath()
+    c.moveTo(x - 43, y - 21.5)
+    c.quadraticCurveTo(x, y + 13, x + 43, y + 21.5)
+    c.strokeStyle = '#273238'
+    c.lineWidth = 1.35
+    c.stroke()
+  }
+  c.restore()
+}
+
 // Outlying service berths. All geometry here lies outside of the service
 // grid. The same industrial structures back onto road in inland climates.
 export function harbor(c: Ctx, w: number, h: number, seed: number, p: DistrictProps) {
@@ -145,6 +219,7 @@ export function harbor(c: Ctx, w: number, h: number, seed: number, p: DistrictPr
       boxes(c, 97, 82, 5, 256)
       boxes(c, 176, 136, 5, 33)
       boxes(c, 67, 155, 3, 714)
+      shorePower(c)
       for (const i of [0, 1, 2]) {
         const a = 67 + i * 52,
           b = 145 + i * 26
@@ -188,6 +263,7 @@ export function shoreline(c: Ctx, w: number, h: number, t: number, p: DistrictPr
   c.scale(h / 900, h / 900)
   const width = (w * 900) / h
   const water = ['coast', 'tropics'].includes(region(p))
+  if (water) commuters(c, width, t, night)
   if (water && !(p.overview && ((p.clients ?? 0) & 1))) {
     c.save()
     const x = ((t * 23 + width * 0.78) % (width + 140)) - 70
