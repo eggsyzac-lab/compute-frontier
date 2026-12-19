@@ -54,3 +54,11 @@ Signed v4 APK and AAB built. API level, application identity, alignment, signatu
 The extended Android 14 airplane-mode check passed with a saved company after force-stop. Both Android build workflow runs passed. Public web packaging reuses the exact same signed bytes for distribution and verifies the downloaded asset pieces. The source archive excludes all signing secrets.
 
 The tagged signed v4.0.0 APK passed the API 34 airplane-mode test in run 49866709739. The installed APK hash matched. The Android shell can measure the base APK but cannot read all optimized code. See the signed measurements in RELEASE.md. The public site test also copied a Classic company without changing the legacy storage and checked the Android download against the local signed release.
+
+## Advanced 4.4 · Corporate Empire
+
+- Preserved 4.3.0 at 451faa2 and developed on a separate branch. Kept the existing renderer, company format and signing identity.
+- Added six hardware identities, emergency guidance, pre-demolition recovery, seven project investments, authority policies and company history.
+- Extended corporate identity, social and event simulation, AI university, manufacturing and the tower. See [the 4.4 reference](ADVANCED-44.md).
+- Published content is sourced from the shared 80-chapter Academy. Separate integration tests exercise real older bundles, upgrade copies and multi-decade exports.
+- Future validation includes physical-device thermal performance and native gallery tests across Android vendors.

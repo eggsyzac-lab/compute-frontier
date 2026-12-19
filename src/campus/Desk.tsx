@@ -1,3 +1,4 @@
+import Mark from '../brand/Mark'
 import { GraduationCap,Footprints,LayoutGrid } from 'lucide-react'
 import AriaFace from '../aria/AriaFace'
 import {Coach} from '../lead/Coach'
@@ -59,6 +60,7 @@ import { yard } from './route'
 import './desk.css'
 
 export type Route =
+  | 'council' | 'brand' | 'tower'
   | 'aria' | 'academy' | 'tour' | 'menu' | 'milestones' | 'devices' | 'rank'
   | 'campus'
   | 'lab'
@@ -112,7 +114,7 @@ export function Instruments({
         aria-label="Company menu"
         title="Company, marketing and offices"
       >
-        <Logo size={36} color={s.founder.color} logo={s.founder.logo} />
+        {s.brand?<Mark s={s} size={36}/>:<Logo size={36} color={s.founder.color} logo={s.founder.logo} />}
         <div>
           <b>{s.founder.name}</b>
           <small>
@@ -405,6 +407,7 @@ export function Shift({
         </button>
       </div>
       <div className="yard-flow">
+        {!!s.effects.outage&&<button className="yard-urgent" onClick={()=>nav('council')}><CircleAlert/>Grid out · {Math.max(1,s.effects.outage-s.day)}d · Backup power</button>}
         {urgent && (
           <button className="yard-urgent" onClick={() => nav(urgent)}>
             <CircleAlert />

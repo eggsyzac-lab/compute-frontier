@@ -1,3 +1,4 @@
+import { runDesignError } from '../research'
 import { balance } from './frontier'
 import { rememberPeak } from '../progression'
 import type { Action, GameState, ModelConfig } from './types'
@@ -46,6 +47,8 @@ function validateRun(s: GameState, c: ModelConfig) {
     return 'Use up to 24 family and 12 version characters.'
   if (c.architecture !== 'Dense' && c.architecture !== 'MoE') return 'Choose an architecture.'
   if (!sizes.includes(c.size)) return 'Choose a parameter size.'
+  const issue=runDesignError(s,c)
+  if(issue)return issue
   if (parameters[c.size]>=1800 && c.architecture !== 'MoE') return c.size+' requires MoE.'
   if (c.size==='100T' && (s.frontier?.stage??0)<3) return 'Complete safety trials in Global → AGI research.'
   const level = science[c.size]

@@ -157,8 +157,8 @@
 }
 .dv-scene {
   background:
-    radial-gradient(ellipse at 50% 30%, #244b55a6, transparent 64%), linear-gradient(#1c394315 98%, #66b9b01c 98%),
-    linear-gradient(90deg, #1c394315 98%, #66b9b01c 98%), #10252f;
+    radial-gradient(ellipse at 50% 30%, #244b55a6, transparent 64%),
+    linear-gradient(#1c394315 98%, #66b9b01c 98%), linear-gradient(90deg, #1c394315 98%, #66b9b01c 98%), #10252f;
   background-size:
     auto,
     24px 24px,
@@ -381,4 +381,88 @@
     padding-inline: 11px;
     flex-shrink: 0;
   }
+}
+.dv .dv-select-line {
+  max-width: clamp(125px, 18vw, 230px);
+  margin: 0;
+  border: 0;
+  color: #a7f2de;
+}
+@media (max-width: 940px) {
+  .dv .dv-quick:nth-child(n + 4) {
+    display: none;
+  }
+}
+@media (max-width: 690px) {
+  .dv .dv-quick {
+    display: none;
+  }
+}
+@media (max-width: 470px) {
+  .dv header > svg,
+  .dv header button:first-of-type svg {
+    display: none;
+  }
+  .dv header {
+    gap: 5px;
+  }
+  .dv header button {
+    padding-inline: 6px;
+  }
+}
+.dv-parts {
+  border-block: 1px solid var(--dv-edge);
+  padding-block: 4px;
+}
+.dv-parts summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: #9de6d8;
+  padding: 10px 0;
+}
+.dv-parts legend {
+  color: var(--dv-dim);
+}
+.dv-parts fieldset {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+.dv-parts[open] > * + * {
+  margin-bottom: 10px;
+}
+.dv-custom {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.dv-colors {
+  display: flex;
+  gap: 3px;
+  flex-wrap: wrap;
+  padding-block: 6px;
+}
+.dv .dv-colors button,
+.dv .dv-colors input {
+  width: clamp(33px, 4vw, 44px);
+  min-height: 36px;
+  height: 36px;
+  padding: 3px;
+  margin: 0;
+}
+.dv .dv-colors button[aria-pressed='true'] {
+  border-color: white;
+}
+.dv-colors i {
+  width: 23px;
+  height: 23px;
+  border-radius: 50%;
+  box-shadow: inset 1px 1px 3px #ffffff6e;
+}
+.dv .dv-live {
+  border-top: 1px solid var(--dv-edge);
+  padding-top: 9px;
+  margin-top: 11px;
+  color: var(--dv-jade);
+  font-size: 0.95em;
 }

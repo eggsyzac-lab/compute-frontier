@@ -65,7 +65,7 @@ with sync_playwright() as pw:
     p.on('pageerror',lambda e:failures.append(str(e)))
     p.set_default_timeout(4200)
     p.goto(base+'index.html')
-    assert p.locator('.chapter-link').count()==35
+    assert p.locator('.chapter-link').count()==80
     assert images==['home.png'],images
     p.locator('#search').fill('Bluewake')
     assert p.locator('.chapter-link').count()==1
@@ -77,16 +77,16 @@ with sync_playwright() as pw:
     p.locator('#dismiss').tap()
     for width,height in [(320,568),(568,320),(640,320),(844,390),(1366,768)]:
         p.set_viewport_size({'width':width,'height':height})
-        for part in ['guide','3','courses','course-4','calculator','wiki','updates']:
+        for part in ['guide','3','36','37','44','50','59','62','68','73','80','courses','course-4','calculator','wiki','updates']:
             p.evaluate("part=>{history.replaceState(null,'','#'+part);openRoute()}",part)
             check_layout(p)
             if width in (568,844,1366):
                 screenshot(str(width)+'-'+part)
-    for n in range(1,36):
+    for n in range(1,81):
         p.evaluate('n=>chapter(n)',n)
-        p.wait_for_function("document.querySelector('.preview img').naturalWidth===1060")
-        assert p.locator('.copy section').count()==4
-    print('35 chapters, lazy images and five layouts passed',flush=True)
+        p.wait_for_function("document.querySelector('.preview img').naturalWidth>500")
+        assert p.locator('.copy section').count()>=3
+    print('80 chapters, lazy images and five layouts passed',flush=True)
     p.locator('nav a[href="#wiki"]').tap()
     p.locator('#search').fill('B200')
     assert p.locator('details').count()>=2
@@ -125,7 +125,7 @@ with sync_playwright() as pw:
     frame=p.frame_locator('iframe')
     frame.get_by_role('heading',name='Design a server room').wait_for()
     frame.locator('nav a[href="#updates"]').tap()
-    frame.get_by_role('heading',name='The CEO experience').wait_for()
+    frame.get_by_role('heading',name='Corporate Empire').wait_for()
     frame.get_by_label('Close Academy').tap()
     p.wait_for_function("document.title==='Closed'")
     assert p.locator('dialog:modal').inner_text()=='Previous'

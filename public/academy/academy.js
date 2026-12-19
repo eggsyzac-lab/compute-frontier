@@ -7,7 +7,7 @@ const escape=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replace
 const key='compute-frontier.academy.v1'
 const byId=id=>document.getElementById(id)
 const link=(id,title)=>`<a href="#${id}">${escape(title)} <span aria-hidden="true">›</span></a>`
-const categories=[[1,'Your first customers'],[9,'Revenue and models'],[15,'Facilities and people'],[21,'Sales and growth'],[27,'Products and leadership'],[33,'Goals and recovery']]
+const categories=[[1,'Your first customers'],[9,'Revenue and models'],[15,'Facilities and people'],[21,'Sales and growth'],[27,'Products and leadership'],[33,'Goals and recovery'],[36,'Corporate Empire'],[37,'Brand studio'],[44,'Social desk'],[50,'AI university'],[56,'Devices and manufacturing'],[62,'Headquarters and personal life'],[68,'Rack design and diagnosis'],[73,'Executive council'],[79,'Valuation and protection']]
 // One current entry point per chapter, kept alongside the archived screenshot path.
 const shortcuts = [
   'Infrastructure → Data center', 'New game → Career', 'Business → Commissions', 'Infrastructure → Data center',
@@ -19,7 +19,52 @@ const shortcuts = [
   'Infrastructure → Dispatch', 'Business → Enterprise', 'Infrastructure → Regional sites',
   'Finance → World markets', 'Business → Products', 'Research → Silicon', 'Headquarters → Founder life',
   'Finance → Investors', 'Finance → Boardroom', 'Research → AGI research', 'Academy → Career',
-  'Global → Global operations', 'Academy → Settings and backups'
+  'Global → Global operations', 'Academy → Settings and backups',
+  'Academy → What’s new in 4.4',
+  'Headquarters → Brand studio',
+  'Headquarters → Brand studio',
+  'Headquarters → Brand studio',
+  'Headquarters → Brand studio',
+  'Headquarters → Brand studio',
+  'Headquarters → Brand studio',
+  'Headquarters → Brand studio',
+  'Marketing → Social desk',
+  'Marketing → Social desk',
+  'Marketing → Social desk',
+  'Marketing → Social desk',
+  'Marketing → Developer conference',
+  'Marketing → Developer conference',
+  'AI laboratory → University',
+  'AI laboratory → University',
+  'AI laboratory → Models',
+  'AI laboratory → Models',
+  'AI laboratory → Models',
+  'AI laboratory → University → Trials',
+  'Business → Devices',
+  'Business → Devices',
+  'Business → Devices',
+  'Business → Manufacturing',
+  'Business → Manufacturing',
+  'Business → Manufacturing',
+  'Headquarters → Executive tower',
+  'Headquarters → Executive tower',
+  'Headquarters → Executive tower',
+  'Headquarters → Personal life',
+  'Headquarters → Personal life',
+  'Headquarters → Personal life',
+  'Infrastructure → Data center',
+  'Infrastructure → Data center',
+  'Infrastructure → Data center',
+  'Infrastructure → Data center',
+  'Infrastructure → Data center',
+  'Headquarters → Executive council',
+  'Headquarters → Executive council',
+  'Infrastructure → Frontier projects',
+  'Infrastructure → Frontier projects',
+  'Infrastructure → Frontier projects',
+  'Headquarters → Company history',
+  'Global → Valuation ranking',
+  'Academy → Settings and backups'
 ]
 const notes=[
   [1,'Open Menu → Academy → Career to see your next objective. The office handles business. Your racks are in the Data center.'],
@@ -63,22 +108,22 @@ function chapterRow(chapter){
 }
 function guide(){
   app.innerHTML=`<section class="hero">
-    <div><small>PLAYER’S GUIDE &nbsp; / &nbsp; ${read.length} OF 35 READ</small>
+    <div><small>PLAYER’S GUIDE &nbsp; / &nbsp; ${read.length} OF 80 READ</small>
       <h1>Run your first AI lab</h1>
       <p>Find the server hall, get your first customer and turn a model into a business.</p>
-      <div class="actions">${link(last,last===1?'Start the guide':'Resume chapter '+digits(last))}${link('updates','4.3 changes')}</div>
+      <div class="actions">${link(last,last===1?'Start the guide':'Resume chapter '+digits(last))}${link('updates','4.4 changes')}</div>
     </div>
     <a class="cover" href="#1" aria-label="Find the data center"><img src="./screens/home.png" width="1060" height="570" alt="Campus showing the orange Data center sign"></a>
   </section>
   <div class="jump">
-    <h2>All 35 chapters</h2><input type="search" id="search" placeholder="Search chapters, e.g. salary" aria-label="Search chapters">
+    <h2>All 80 chapters</h2><input type="search" id="search" placeholder="Search chapters, e.g. salary" aria-label="Search chapters">
   </div>
-  <div class="shortcuts">${link(6,'Install a GPU')}${link(8,'Launch my AI')}${link(11,'Improve uptime')}${link(34,'18M users')}${link(35,'Recover saves')}</div>
+  <div class="shortcuts">${link(6,'Install a GPU')}${link(8,'Launch my AI')}${link(11,'Improve uptime')}${link(36,'New in 4.4')}${link(71,'No power?')}${link(80,'Recover saves')}</div>
   <div id="list" class="list"></div>${completion()}`
   const refresh=()=>{
     const q=byId('search').value
     const groups=categories.map(([id,title],i)=>{
-      const end=categories[i+1]?.[0]??36
+      const end=categories[i+1]?.[0]??81
       const rows=chapters.map((c,j)=>j+1>=id&&j+1<end&&matches([j+1,shortcuts[j],...c.slice(1)].flat(3).join(' '),q)?chapterRow(j+1):'').join('')
       return rows ? `<section class="bundle"><h3>${title}</h3>${rows}</section>`:''
     }).join('')
@@ -92,16 +137,16 @@ function chapter(n){
   const message=notes.find(([id])=>n===id)?.[1]
   last=n
   persist()
-  app.innerHTML=`<div class="chapter-nav">${link('guide','All chapters')}<span>${digits(n)} / 35</span><button id="mark"></button></div>
+  app.innerHTML=`<div class="chapter-nav">${link('guide','All chapters')}<span>${digits(n)} / 80</span><button id="mark"></button></div>
     <div class="article">
       <header><h1>${escape(title)}</h1><p class="route">${n===2?'':'Menu → '}${shortcuts[n-1]}</p></header>
       <div class="screen">
-        <button class="preview" aria-label="Enlarge screenshot"><img src="./screens/${pic}.png" alt="${escape(path)}" width="1060" height="570"><span>＋ Enlarge</span></button>
-        <small>4.2 example · ${escape(path)} · ${link('updates','See 4.3 changes')}</small>
-        ${message?`<aside><b>In 4.3</b> ${escape(message)}</aside>`:''}
+        <button class="preview" aria-label="Enlarge screenshot"><img src="./screens/${pic}.${pic.startsWith('44-')?'webp':'png'}" alt="${escape(path)}" width="1060" height="570"><span>＋ Enlarge</span></button>
+        <small>${n>35?'4.4':'4.2 example'} · ${escape(path)} · ${link('updates','See 4.4 changes')}</small>
+        ${message?`<aside><b>Since 4.3</b> ${escape(message)}</aside>`:''}
       </div>
       <div class="copy">${parts.map(([label,copy])=>`<section><h2>${escape(label)}</h2><p>${escape(copy)}</p></section>`).join('')}
-      <div class="actions">${n<35?link(n+1,'Next · '+chapters[n][1]):link('courses','Try the courses')}${n>1?link(n-1,'Previous'):' '}</div>${completion()}</div>
+      <div class="actions">${n<80?link(n+1,'Next · '+chapters[n][1]):link('courses','Try the courses')}${n>1?link(n-1,'Previous'):' '}</div>${completion()}</div>
     </div>`
   const mark=byId('mark')
   const show=()=>{
@@ -231,8 +276,20 @@ function practice(i,index=levels[i]||0){
   }
 }
 function updates(){
-  app.innerHTML=heading('ADVANCED 4.3','The CEO experience','The illustrated guide preserves all 35 chapters from Advanced 4.2. Use these changes alongside it in 4.3.')+`
+  app.innerHTML=heading('ADVANCED 4.4','Corporate Empire','Keep your company and learn what changed. Chapters 1–35 cover the fundamentals. Chapters 36–80 walk through the new tools.')+`
     <div class="list">
+      <article><h2>Returning to your company?</h2>
+        <p>Export a backup file in Settings before updating Android. Keep the old app installed. Check your balance, model and audience before resuming. The title screen’s Load game menu holds recovery points.</p>
+        <div class="actions">${link(36,'Start here')}${link(80,'Protect my company')}</div></article>
+      <article><h2>Give your company an identity</h2>
+        <p>Create a logo or use an image on your phone. Carry it into the public site, chatbot, executive tower and launch events. Follow customer reactions and decide which creators to sponsor.</p>
+        <div class="actions">${link(37,'Brand studio')}${link(44,'Social desk')}${link(62,'Tour the tower')}</div></article>
+      <article><h2>Know what you own</h2>
+        <p>Recognize a rack family by its chassis. A grid outage can leave connected panels dark. Check the countdown and backup supply before changing the layout.</p>
+        <div class="actions">${link(68,'Identify racks')}${link(71,'Fix power')}${link(74,'Delegate decisions')}</div></article>
+      <article><h2>Build beyond a billion users</h2>
+        <p>Fund university trials, manufacture GPUs and software, or choose between renting a frontier project and keeping its capacity.</p>
+        <div class="actions">${link(50,'Start a university')}${link(59,'Open the factory')}${link(75,'Frontier projects')}</div></article>
       <article><h2>Find your way around</h2>
         <p>Open Menu to find departments by purpose. Start with Headquarters for the company, Infrastructure for physical facilities and AI laboratory for models. Business, Marketing, Finance, Research and Global handle expansion. Return here through Academy.</p>
         <p>Choose Guided for help with a new Career, Experienced for lighter help or Expert for independent play. Change Coaching in Menu at any time. Use Menu → Ask ARIA for advice on your company. Read aloud uses an installed English voice where available.</p>
@@ -246,7 +303,7 @@ function updates(){
         <p>Cloud devices add inference load for 360 days. On-device models require INT4 and a 7B or 70B model. Compare output to demand before restocking or changing prices.</p>
         <div class="actions">${link(14,'Learn about INT4')}${link('calculator','Check capacity')}</div></article>
       <article><h2>Lead the valuation table</h2>
-        <p>Open Menu → Global → Valuation ranking to compare your company with the other labs and work toward a $10 trillion valuation. A high valuation can still coincide with cash shortages. Keep checking Finance.</p>
+        <p>Open Menu → Global → Valuation ranking to compare your company with the other labs and work toward a $100 trillion valuation. A high valuation can still coincide with cash shortages. Keep checking Finance.</p>
         <h3>Your existing company</h3>
         <p>Export a file backup before any update. On Android, update Advanced in place. Keep the installed game and its storage. Browser and Android companies remain separate.</p>
         <div class="actions">${link(35,'Protect my save')}${link(34,'18M users')}</div></article>

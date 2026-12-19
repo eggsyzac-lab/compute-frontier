@@ -200,11 +200,11 @@ export const traitEffect: Record<string, string> = {
   Efficient: '15% lower salary',
   Ambitious: '+18% skill, raises morale demands',
 }
-export const sizes: Size[] = ['7B', '70B', '400B', '1.8T', '5T', '10T', '50T', '100T']
-export const parameters = { '7B': 7, '70B': 70, '400B': 400, '1.8T': 1800, '5T': 5000, '10T': 10000, '50T': 50000, '100T': 100000 }
-export const trainingWork = { '7B': 2200, '70B': 12000, '400B': 61000, '1.8T': 162000, '5T': 750000, '10T': 3000000, '50T': 24000000, '100T': 125000000 }
-export const science = { '7B': 0, '70B': 180, '400B': 270, '1.8T': 355, '5T': 425, '10T': 490, '50T': 565, '100T': 650 }
-export const licenses = { '7B': 36000, '70B': 120000, '400B': 338000, '1.8T': 890000, '5T': 4000000, '10T': 18000000, '50T': 200000000, '100T': 1000000000 }
+export const sizes: Size[] = ['7B', '70B', '400B', '1.8T', '5T', '10T', '50T', '100T', '250T', '500T', '1Q']
+export const parameters = { '7B': 7, '70B': 70, '400B': 400, '1.8T': 1800, '5T': 5000, '10T': 10000, '50T': 50000, '100T': 100000, '250T': 250000, '500T': 500000, '1Q': 1000000 }
+export const trainingWork = { '7B': 2200, '70B': 12000, '400B': 61000, '1.8T': 162000, '5T': 750000, '10T': 3000000, '50T': 24000000, '100T': 125000000, '250T': 360000000, '500T': 900000000, '1Q': 2500000000 }
+export const science = { '7B': 0, '70B': 180, '400B': 270, '1.8T': 355, '5T': 425, '10T': 490, '50T': 565, '100T': 650, '250T': 900, '500T': 1450, '1Q': 2100 }
+export const licenses = { '7B': 36000, '70B': 120000, '400B': 338000, '1.8T': 890000, '5T': 4000000, '10T': 18000000, '50T': 200000000, '100T': 1000000000, '250T': 3e9, '500T': 7e9, '1Q': 16e9 }
 export const technologies: Record<Research, { name: string; description: string; cost: number }> = {
   fp8: { name: 'FP8 quantization', description: 'Halves VRAM use and boosts tokens by 40%.', cost: 95000 },
   int4: {

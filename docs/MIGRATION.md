@@ -47,3 +47,13 @@ The package, release certificate, web origin, slot names and schema remain uncha
 ## Public site check
 
 A clean mobile Chromium session created a named company in the public Classic game. Classic performed its normal page-hide autosave. Advanced read the slot, copied it into IndexedDB, opened Construction and rotated the room. The original Classic key remained byte-identical to its post-exit value. Reloading both editions separately restored the same founder. These checks use disposable simulated data.
+
+## Advanced 4.3 to 4.4
+
+Keep the same Android package, signing certificate and browser origin. Export a private file from the old app first. Update in place, then use Continue. A company from an earlier writer starts paused. Compare the company name, balance, user count and model library before resuming.
+
+The current container version and four slot keys stay unchanged. New optional state fields are brand, network, tower, venture, institute and council. Older fields retain their existing meaning. Missing features remain dormant until chosen, except the daily history recorder. Both emergency permissions start off. Prior companies keep progression access and prior protected copies.
+
+When opening an older slot the game pins and verifies a separate .upgrade44 snapshot before allowing edits. A failure to secure this copy stops the upgrade. Load game → Backups lists Before 4.4 and any older Before 4.3 copy. Select a free slot for recovery. The pre-demolition snapshots alternate between two days, capturing the layout before the first removal of that day. A readback failure aborts removal. Undo remains a separate, temporary construction history.
+
+Deleting a slot permanently removes its protected local copies and checkpoints. A backup exported outside the app is independent. Never clear storage or uninstall to resolve an update error. Browser and installed app storage are independent. Transfer by file if changing devices, browser origin or app variants.

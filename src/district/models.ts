@@ -1,3 +1,4 @@
+import { Cabinets, elevations, liveRack } from './cabinets'
 import { CabinetGlass, transfers } from './serverGlass'
 import { Facades, status } from './exterior'
 import { bar, diamond, fan, glow, label, linear, oval, polygon, prism, segment, type Ctx } from './brush'
@@ -39,6 +40,7 @@ export const geometry: Record<string, number> = {
   research: 1.1,
 }
 export function height(cell: Cell) {
+  if (cell.rack) return elevations[cell.rack.tier]
   if (cell.kind === 'hall') return [0, 0.51, 0.69, 0.93][cell.grade || 1] * Z
   return (geometry[cell.kind] || 0) * Z
 }
@@ -46,6 +48,7 @@ type Atlas = Map<string, HTMLImageElement>
 // One resolution per active layer. Additional directions load on first use,
 // so a low-memory device never decodes the main 1728x1296 sheets.
 export class Kit {
+  private cabinets = new Cabinets()
   private glass = new CabinetGlass()
   private sheets: Atlas = new Map()
   private facades = new Facades()
@@ -55,6 +58,7 @@ export class Kit {
   ) {}
   release() {
     this.sheets.forEach((img) => (img.onload = null))
+    this.cabinets.clear()
     this.glass.clear()
     this.sheets.clear()
     this.facades.release()
@@ -90,9 +94,15 @@ export class Kit {
     if (slot < 0) return
     if (slot === 0 && (cell.grade || 1) > 1) slot = (indoors ? 7 : 8) + Math.min(3, cell.grade || 1)
     const turn = ((cell.orientation || 0) + view) & 3
+    if (cell.kind === 'rack' && cell.rack) {
+      this.cabinets.paint(c, cell.rack, turn, this.low, cell.owner)
+      return
+    }
     if (!this.draw(c, indoors ? 'room' : 'campus', turn, slot)) sketch(c, cell, turn)
-    else if (!indoors) this.facades.paint(c, cell, turn, this.low)
-    else if (!this.low && (cell.kind === 'rack' || cell.kind === 'switch'))
+    else if (!indoors) {
+      this.facades.paint(c, cell, turn, this.low)
+      if (cell.kind === 'hall' || cell.kind === 'office') this.cabinets.sign(c, cell, turn, this.redraw)
+    } else if (!this.low && (cell.kind === 'rack' || cell.kind === 'switch'))
       this.glass.paint(c, turn, cell.kind === 'switch')
   }
 }
@@ -188,26 +198,29 @@ export function animation(
     oval(c, col, p.x, p.y, r, r * 0.7)
   }
   if (k === 'rack' || k === 'switch') {
-    if (k === 'rack') for (const s of [-1, 1]) emit(0, s * 0.16, 0.965, 0.118)
-    const front = d === 3 || d === 0
-    const x = front ? 0.15 : -0.16,
-      y = front ? 0.409 : -0.41
-    for (let i = 0; i < 12; i++) {
-      if (!bad && (i + id + Math.floor(t * 7)) % 4 === 0) continue
-      if (bad && Math.sin(t * 8) < 0) continue
-      const a = project(x, y, d, 0.11 + i * 0.058)
-      bar(c, color, a.x - 2.1, a.y - 1, 4.1, 1.7)
+    if (cell.rack) liveRack(c, cell.rack, d, t, id, !!bad, color, subtle)
+    else {
+      if (k === 'rack') for (const s of [-1, 1]) emit(0, s * 0.16, 0.965, 0.118)
+      const front = d === 3 || d === 0
+      const x = front ? 0.15 : -0.16,
+        y = front ? 0.409 : -0.41
+      for (let i = 0; i < 12; i++) {
+        if (!bad && (i + id + Math.floor(t * 7)) % 4 === 0) continue
+        if (bad && Math.sin(t * 8) < 0) continue
+        const a = project(x, y, d, 0.11 + i * 0.058)
+        bar(c, color, a.x - 2.1, a.y - 1, 4.1, 1.7)
+      }
+      const a = project(x, y, d, 0.44)
+      if (!subtle) glow(c, color + '65', a.x, a.y, 21, 2.7)
+      if (active && !subtle && !bad && cell.usage) transfers(c, d, t + id, cell.usage, color)
     }
-    const a = project(x, y, d, 0.44)
-    if (!subtle) glow(c, color + '65', a.x, a.y, 21, 2.7)
-    if (active && !subtle && !bad && cell.usage) transfers(c, d, t + id, cell.usage, color)
     if (dust && (cell.temperature || 0) >= 49) {
       // Exhaust rises from the top plate. Drawing curved transparent strokes
       // avoids copying the framebuffer on hot or thermally limited devices.
       for (let j = 0; j < 3; j++) {
         const u = (t * 0.83 + j / 3) % 1,
           x = 18 * (j - 1),
-          y = -95 - u * 31
+          y = -height(cell) - u * 31
         c.beginPath()
         c.moveTo(x, y)
         c.quadraticCurveTo(x + Math.sin(t * 2 + j) * 9, y - 9, x + 3, y - 20)
@@ -303,6 +316,10 @@ export function tag(c: Ctx, text: string, color: string, x: number, y: number, s
 }
 
 export function metric(cell: Cell, key: string) {
+  if ((key === 'power' && cell.supplyMW === 0) || (key === 'network' && cell.bandwidth === 0))
+    return { color: '#ff8267', label: 'OFF' }
+  if (key === 'power' && (cell.demandMW ?? 0) > (cell.supplyMW ?? Infinity))
+    return { color: '#ff715c', label: '>100%' }
   const value =
     key === 'heat' ? cell.temperature : cell[key as 'power' | 'network' | 'usage' | 'cooling' | 'airflow']
   if (value === undefined) return

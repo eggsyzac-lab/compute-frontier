@@ -1,3 +1,5 @@
+import { validParts, changed, engineering, osFor } from './parts'
+import { active } from '../venture/platform'
 import type { GameState, Stats } from '../sim/types'
 import { news } from '../sim/world'
 import { valuation } from '../business'
@@ -31,6 +33,7 @@ export function validDevices(value: unknown, s: GameState): boolean {
       typeof d.local !== 'boolean' ||
       typeof d.paused !== 'boolean' ||
       !supports(s, d) ||
+      (d.parts !== undefined && !validParts(s, d.parts)) ||
       !validPrice(d.kind, d.price) ||
       !whole(d.firstDay, 1, s.day) ||
       !whole(d.sold, 0, cap) ||
@@ -60,15 +63,32 @@ export function quote(s: GameState, d: Draft, units: number) {
     old = lineFor(s, d.kind)
   const material = (s.economy?.foundry ?? 1) * (s.effects.shortage ? 1.22 : 1)
   const volume = units >= 100000 ? 0.88 : units >= 10000 ? 0.94 : 1
-  const unit = Math.ceil(spec.cost * material * volume * (d.local ? 1.26 : 1) * (s.silicon?.fabs ? 0.91 : 1))
-  const setup = old ? 0 : spec.setup
+  const assembly = s.venture?.assembly ?? 0
+  const details = engineering(s, d.kind, d.parts)
+  const retool = !!old && changed(old.parts, d.parts)
+  const unit = Math.ceil(
+    spec.cost *
+      details.cost *
+      (1 - assembly * 0.03) *
+      material *
+      volume *
+      (d.local ? 1.26 : 1) *
+      (s.silicon?.fabs ? 0.91 : 1),
+  )
+  const setup = old ? (retool ? Math.ceil(spec.setup * 0.3) : 0) : spec.setup
   const cost = setup + unit * units
-  const days = (old ? 1 : spec.days) + Math.ceil(units / spec.throughput) + (s.effects.shortage ? 4 : 0)
+  const days =
+    (old && !retool ? 1 : spec.days + details.extra) +
+    Math.ceil(units / (spec.throughput * (1 + assembly * 0.2))) +
+    (s.effects.shortage ? 4 : 0)
   const gain = Math.floor(d.price * 0.9) - unit
   return { unit, setup, cost, days, gain, margin: gain * units - setup, demand: cloudLoad(s, d, units) }
 }
 export function availability(s: GameState, d: Draft, units: number) {
   if (!kinds.includes(d.kind)) return 'Choose an available product.'
+  if (d.parts !== undefined && !validParts(s, d.parts)) return 'Choose valid parts and a completed processor.'
+  if (d.parts?.ownOS && !active(s, osFor(d.kind)))
+    return 'Launch or resume your operating system in Software first.'
   const old = lineFor(s, d.kind),
     q = quote(s, d, units)
   if (!old && !unlocked(s, 'devices')) return 'Reach one million core users to open a line.'
@@ -80,6 +100,8 @@ export function availability(s: GameState, d: Draft, units: number) {
     return d.local ? 'On-device AI needs INT4 and a 7B or 70B model.' : 'Choose a trained model.'
   if (old && (d.name !== old.name || d.model !== old.model || d.local !== old.local || d.price !== old.price))
     return 'Save price or model changes first.'
+  if (old && changed(old.parts, d.parts) && (old.stock || old.order || !d.parts))
+    return 'Sell through inventory before changing hardware.'
   if (old?.order) return 'Production is already running.'
   if (!validPrice(d.kind, d.price)) return priceHint(d.kind)
   if (!whole(units, 1, maxOrder)) return 'Enter 1 to 1,000,000 whole units.'
@@ -116,6 +138,7 @@ export function build(s: GameState, d: Draft, units: number, agreedCost: number)
     }
     records.lines.push(line)
   }
+  if (d.parts) line.parts = { ...d.parts }
   line.cost += q.cost
   s.cash -= q.cost
   line.order = { units, due: s.day + q.days }
@@ -151,18 +174,23 @@ export function buyers(s: GameState, m: Stats, d: Draft) {
   const pool = Math.min(1e6, 140 + Math.sqrt(m.users) * 1.65)
   const reliability = d.local ? 1.08 : (Math.max(0, m.uptime) / 100) ** 2
   const saturation = 1 / (1 + (lineFor(s, d.kind)?.active ?? 0) / (pool * 100))
-  const price = Math.max(0, 2.75 - (1.75 * d.price) / spec.price)
+  const appeal = engineering(s, d.kind, d.parts).appeal
+  const price = Math.max(0, 2.75 - (1.75 * d.price) / (spec.price * appeal))
+  const event = s.network?.event
+  const boost = event?.target === 'device-' + d.kind && event.until >= s.day ? event.preorders : 0
   const sentiment = 0.6 + s.social.reputation / 125
   return Math.floor(
-    pool *
-      spec.reach *
-      price *
-      fit *
-      rating *
-      reliability *
-      sentiment *
-      saturation *
-      (1 + (s.economy?.demand ?? 0)),
+    boost +
+      pool *
+        (1 + (s.venture?.retail ?? 0) * 0.08) *
+        spec.reach *
+        price *
+        fit *
+        rating *
+        reliability *
+        sentiment *
+        saturation *
+        (1 + (s.economy?.demand ?? 0)),
   )
 }
 export function dailyDevices(s: GameState, m: Stats) {
@@ -187,7 +215,7 @@ export function dailyDevices(s: GameState, m: Stats) {
     if (l.stock === 0) news(s, l.name + ' sold out. Order another batch in Devices.', 'good')
   }
 }
-export const goal = 10_000_000_000_000
+export const goal = 100_000_000_000_000
 export function ranking(s: GameState, m: Stats) {
   const player = { name: s.founder.name, value: valuation(s), self: true, users: m.users }
   const field = s.rivals.map((r) => {

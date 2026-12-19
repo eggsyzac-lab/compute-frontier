@@ -22,3 +22,11 @@ Monthly operating income includes subscription fees, served advertising, enterpr
 Under-service causes churn. Viral events and model launches affect acquisition. Addressable growth tapers toward a shared 8 billion consumer accounts across plans. Imported larger accounts can decline normally without a forced initial haircut. This is an invented simulation limit. The campaign does not claim to forecast real company growth.
 
 An independent market random stream evolves commodity rates, inflation, demand, FX, credit, regional development and rival actions. The research system has its own stream. See [regional economics](../src/economy/README.md), [workforce and research](../src/discovery/README.md) and [placement formulas](../src/works/README.md). No real AI service runs rival businesses.
+
+## 4.4 extensions
+
+Game.tsx routes lazy management views through the same paused overlay, mutation and save boundaries as the existing directory. The daily clock advances the university before frontier research, then the new brand, network, venture and tower states after sales. The council observes final day outcomes and applies authorized spending. Static scheme effects are pure reads in the shared capacity and financial calculations. Outage coverage participates in the works cache key.
+
+Long-lived state is compact. The council keeps 96 notable headlines and 40 quarterly observations. Each plant has a fixed index, opening date, lease allocation and downtime. Commissioning settles capital immediately. A site contributes available CU and memory times the retained fraction. Tenant rent is full rent times leased fraction times market occupancy. Running costs persist through maintenance. Service windows suppress both delivery and rental receipts. The council evaluates emergency work against the actual post-placement road connection, both cash reserves and a 30-day limit.
+
+The standalone Academy files are also bundled into each Android build. Chapter links are stable numeric anchors. The embedded guide uses a same-origin close signal and never receives the player company. In-game site and social activity are simulations.

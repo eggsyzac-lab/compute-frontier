@@ -290,3 +290,6 @@
 @media(prefers-reduced-motion:reduce) {
   .sn .sn-dialog {animation:none}
 }
+@media(max-width:980px){.sn .sn-overview>small{display:none}.sn .sn-overview small{display:none}}
+@media(max-width:675px){.sn .sn-overview{display:none}}
+@media(max-width:410px){.sn .sn-tools button{width:33px;height:36px}.sn .sn-header{gap:5px}}

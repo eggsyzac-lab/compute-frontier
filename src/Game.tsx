@@ -1,3 +1,4 @@
+import {chronicle} from "./council"
 import { Menu, Gate } from './lead/Menu'
 import { nextStep } from './lead/Coach'
 import { locked, peak, rememberPeak } from './progression'
@@ -29,7 +30,7 @@ import {
 } from 'lucide-react'
 import { bayLimit, act, reason, stats, catalog, type GameState, type Action, type HardwareKind } from './sim'
 import type { mountFacility, Overlay, Pick } from './game/Facility'
-import { saveGame, checkpoint, weeklyBackup, type Save, type Slot } from './saves'
+import { beforeDemolition, saveGame, checkpoint, weeklyBackup, type Save, type Slot } from './saves'
 import { sound } from './audio'
 import { Drawers, type Panel } from './ui/Drawers'
 import { SaveTransfer } from './ui/SaveTransfer'
@@ -51,7 +52,19 @@ const ARIA=lazy(()=>import('./aria/ARIA'))
 const Academy=lazy(()=>import('./academy/Academy'))
 const Devices=lazy(()=>import('./devices/Devices'))
 const Tour=lazy(()=>import('./tour/Tour'))
-type OverlayPage='tour'|'aria'|'menu'|'milestones'|'devices'|'rank'
+const extensions={
+  brand:lazy(()=>import('./brand/Studio')),
+  institute:lazy(()=>import('./research/Institute')),
+  tower:lazy(()=>import('./tower/Tower')),
+  network:lazy(()=>import('./network/Network')),
+  personal:lazy(()=>import('./network/Network')),
+  conference:lazy(()=>import('./network/Network')),
+  factory:lazy(()=>import('./venture/Factory')),
+  council:lazy(()=>import('./council/Council')),
+  history:lazy(()=>import('./council/Council')),
+  projects:lazy(()=>import('./council/Council')),
+}
+type OverlayPage=keyof typeof extensions|'tour'|'aria'|'menu'|'milestones'|'devices'|'rank'
 const Commissions = lazy(() => import('./commissions/Commissions'))
 const Global = lazy(() => import('./ui/Global'))
 const Marketing = lazy(() => import('./marketing/Marketing').then((m) => ({ default: m.Marketing })))
@@ -100,6 +113,7 @@ export default function Game({
   const [placing, setPlacing] = useState<HardwareKind | null>(null)
   const [layer, setLayer] = useState<Overlay>('normal')
   const [message, setMessage] = useState('')
+  const [detail44, setDetail44] = useState<string>()
   const [extra, overlay]=useState<OverlayPage|null>(null)
   const [gate, showGate]=useState('')
   const [lesson, guide]=useState('')
@@ -152,11 +166,12 @@ export default function Game({
     }
     if(locked(state,key)){if(extra==='aria')overlay(null);showGate(key);return}
     showGate('')
+    setDetail44(detail)
     overlay(null)
     setPortal(null)
     setScreen(null)
     open(null)
-    if(['menu','aria','milestones','devices','rank','tour'].includes(key)){
+    if(Object.hasOwn(extensions,key)||['menu','aria','milestones','devices','rank','tour'].includes(key)){
       overlay(key as OverlayPage); return
     }
     if(['marketing','ceo','investors','meetings','world','operations','social','playground','commissions'].includes(key)){
@@ -185,6 +200,7 @@ export default function Game({
       const next = forkSimulation(previous.state)
       edit(next)
       rememberPeak(next,news)
+      chronicle(next)
       protectSandbox(next)
       upgradeSite(next)
       return { ...previous, state: next }
@@ -204,6 +220,7 @@ export default function Game({
       return
     }
     rememberPeak(draft,news)
+    chronicle(draft)
     protectSandbox(draft)
     upgradeSite(draft)
     snapshot.current = { ...current, state: draft }
@@ -246,6 +263,7 @@ export default function Game({
     }
     setSave((prev) => {
       const state=act(prev.state,action)
+      chronicle(state)
       return {...prev,state}
     })
     if (
@@ -304,7 +322,7 @@ export default function Game({
   const run = (speed: Save['speed']) => setSave((p) => ({ ...p, speed }))
   const navigate: Navigate = (key, detail) => {
     switch (key) {
-      case 'menu': case 'aria': case 'academy': case 'tour': case 'milestones': case 'devices': case 'rank':
+      case 'council': case 'brand': case 'tower': case 'menu': case 'aria': case 'academy': case 'tour': case 'milestones': case 'devices': case 'rank':
         return launchPage(key,detail)
       case 'campus':
       case 'lab':
@@ -341,6 +359,12 @@ export default function Game({
   back.current = () => {
     if(lesson) guide('')
     else if(gate)showGate('')
+    else if(extra==='brand'){
+      // Native Back and Escape must use the same unsaved-design prompt as X.
+      const button=document.querySelector<HTMLButtonElement>('[data-brand-edit]')??document.querySelector<HTMLButtonElement>('[data-brand-exit]')
+      if(button)button.click()
+      else overlay(null)
+    }
     else if(extra)overlay(null)
     else if (screen) closeScreen()
     else if (portal) portal.page === 'overview' ? setPortal(null) : go('overview')
@@ -510,6 +534,7 @@ export default function Game({
   const hidden = !!(portal || screen || extra==='tour')
   const modal=!!(extra||lesson||gate)
   const tip=state.journey?.mode==='Guided'?nextStep(state,metrics)?.id:undefined
+  const Extension=extra&&Object.hasOwn(extensions,extra)?extensions[extra as keyof typeof extensions]:null
   const extraProps={s:state,m:metrics,close:()=>overlay(null),go:launchPage,guide}
   if (!cameras.current.has(site)) cameras.current.set(site, {})
   return (
@@ -772,6 +797,7 @@ export default function Game({
                 </div>
               ) : (
                 <Drawers
+                  institute={detail=>launchPage('institute',detail)}
                   global={go}
                   marketing={() => visit('marketing')}
                   operations={() => visit('operations')}
@@ -797,10 +823,10 @@ export default function Game({
       </div>
       {modal&&<div className="lead-root"><Suspense fallback={<div className="loading">OPENING</div>}>
          {extra&&<div inert={!!(lesson||gate)} className="lead-frame">
-          {extra==='menu'||extra==='milestones'?<Menu {...extraProps} focus={extra} mode={mode=>change(d=>{
+          {Extension?<Extension {...extraProps} key={extra+String(detail44)} update={updateGlobal} initial={detail44??(['history','projects','personal','conference'].includes(extra)?extra:undefined)}/>:extra==='menu'||extra==='milestones'?<Menu {...extraProps} focus={extra} mode={mode=>change(d=>{
               if(d.journey)d.journey.mode=mode
               else d.journey={mode,peak:peak(d),career:false}
-            })}/>:extra==='aria'?<ARIA {...extraProps}/>:extra==='tour'?<Tour {...extraProps} site={site}/>:<Devices {...extraProps} initial={extra==='rank'?'rank':undefined} update={updateGlobal}/>}
+            })}/>:extra==='aria'?<ARIA {...extraProps}/>:extra==='tour'?<Tour {...extraProps} site={site}/>:<Devices {...extraProps} initial={extra==='rank'?'rank':detail44} update={updateGlobal}/>}
          </div>}
          {gate&&<Gate {...extraProps} id={gate} close={()=>showGate('')}/>}
          {lesson&&<Academy topic={lesson} close={()=>guide('')}/>}
@@ -810,6 +836,11 @@ export default function Game({
         <div className="full-app" inert={modal}>
           <Suspense fallback={<div className="loading">OPENING GLOBAL OPERATIONS</div>}>
             <Global
+              beforeDemolish={async()=>{
+                const ok=await beforeDemolition(snapshot.current,slot)
+                if(!ok)notice('Could not protect this layout. Free storage and try again.')
+                return ok
+              }}
               guide={guide}
               launchPage={launchPage}
               key={portal.page + '-' + (portal.initial ?? '')}
@@ -865,7 +896,7 @@ export default function Game({
                 marketing={() => visit('marketing')}
               />
             ) : screen === 'social' ? (
-              <Phone marketing={() => visit('marketing')} state={state} change={change} close={closeScreen} />
+              <Phone desk={()=>launchPage('network')} marketing={() => visit('marketing')} state={state} change={change} close={closeScreen} />
             ) : screen === 'playground' ? (
               <Playground state={state} change={change} close={closeScreen} />
             ) : screen === 'launch' ? (

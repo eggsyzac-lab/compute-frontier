@@ -10,6 +10,11 @@ export type Walker = {
   follow: boolean
 }
 export type Cell = {
+  rack?: import('./identity').Rack
+  owner?: import('./identity').Owner
+  supplyMW?: number
+  demandMW?: number
+  bandwidth?: number
   kind: string
   grade?: number
   quantity?: number
@@ -28,7 +33,14 @@ export type Cell = {
   pipe?: boolean
   fiber?: boolean
 }
-export type CameraMemory = { turn:number; scale:number; dx:number; dy:number; daylight:boolean; time:number }
+export type CameraMemory = {
+  turn: number
+  scale: number
+  dx: number
+  dy: number
+  daylight: boolean
+  time: number
+}
 export type DistrictProps = {
   walker?: Walker
   camera?: { current?: CameraMemory }
@@ -38,6 +50,8 @@ export type DistrictProps = {
   selected: number | null
   path?: number[]
   preview: string | null
+  previewRack?: Cell['rack']
+  owner?: Cell['owner']
   orientation: number
   overlay: string
   onPick: (index: number) => void

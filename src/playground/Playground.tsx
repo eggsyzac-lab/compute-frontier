@@ -1,3 +1,4 @@
+import Mark from '../brand/Mark'
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from 'react'
 import {
   ArrowUp, Bot, Check, ChevronDown, Cloud, Columns2, FileText, FlaskConical,
@@ -7,7 +8,8 @@ import {
 import { act, reason, type GameState, type Model } from '../sim'
 import { ArtCovered, Artwork } from '../media/Artwork'
 import { Soundtrack } from '../media/Soundtrack'
-import { respond, samples, type Attachment, type Format, type Output } from './offline'
+import { localAnswer } from '../brand/chat'
+import { samples, type Attachment, type Format, type Output } from './offline'
 import { chatURL, requestText, type Connection } from './online'
 import './playground.css'
 
@@ -185,17 +187,16 @@ export function Playground({state,change,close}:Props){
       return
     }
     if(!model)return
-    const last=turns[turns.length-1]
-    const answers=selection.map(m=>({
-      ...respond(state,m,prompt,mode,doc,last?.answers.some(a=>a.modelId===m.id)?last.prompt:''),
-      name:m.name,modelId:m.id
-    }))
+    const answers=selection.map(m=>{
+      const previous=turns.filter(t=>!t.attachment && t.answers.some(a=>a.modelId===m.id && a.format==='Chat'))
+      return {...localAnswer(state,m,prompt,mode,doc,previous.map(t=>t.prompt)),name:m.name,modelId:m.id}
+    })
     add({id,prompt,attachment:doc?.name,answers})
   }
 
   return <div className="pg-app">
     <header className="pg-top">
-      <FlaskConical size={20}/>
+      {state.brand?<Mark s={state} size={23}/>:<FlaskConical size={20}/>}
       <h2>Playground</h2>
       <span className="pg-company">{state.founder.name}</span>
       <button className={'pg-connect'+(connection?' online':'')} disabled={pending} onClick={()=>connection?setProvider():setDialog('online')}>
@@ -224,10 +225,10 @@ export function Playground({state,change,close}:Props){
         <ArtCovered.Provider value={!!dialog}>
         {!turns.length?<div className="pg-empty">
           <div className="pg-emblem"><format.icon size={28}/></div>
-          <h3>{connection?'Try your provider':compare?'One prompt, two models':mode==='Chat'?'Test '+model?.name:'Create '+(mode==='Audio'?'music':mode==='Image'?'an image':'a clip')}</h3>
+          <h3>{connection?'Try your provider':compare?'One prompt, two models':mode==='Chat'?(state.brand?state.brand.assistant+' · ':'Test ')+model?.name:'Create '+(mode==='Audio'?'music':mode==='Image'?'an image':'a clip')}</h3>
           <p>{connection?'Each message is a separate request. History and lab data stay private.':
             doc?'I’ll search this document for your answer.':
-            mode==='Chat'?'Offline simulation. Rate answers to help future versions of this family.':
+            mode==='Chat'?(state.brand?state.brand.greeting+' · ':'')+'Offline simulation. Rate answers to help future versions of this family.':
             'Simulated output generated on this device. Choose a scene or describe your own.'}</p>
           {!connection&&<div className="pg-samples">
             {samplesList.map(t=><button key={t} onClick={()=>send(t)}>{t}</button>)}

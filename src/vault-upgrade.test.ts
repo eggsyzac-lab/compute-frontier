@@ -35,7 +35,7 @@ vi.mock('@capacitor/preferences',()=>({
 
 const root='compute-frontier.advanced.v5.'
 const key=root+'0'
-const backup=key+'.upgrade43'
+const backup=key+'.upgrade44'
 function legacy(id=0) {
   const state=upgradeSave(createGame())
   state.founder.name='Company '+id
@@ -59,7 +59,7 @@ beforeEach(()=>{
 })
 afterEach(()=>vi.unstubAllGlobals())
 
-describe('Advanced 4.3 update protection',()=>{
+describe('Advanced 4.4 update protection',()=>{
   it('pins a separate unmodified pre-update snapshot for all four companies, retaining each original checkpoint',async()=>{
     for(const id of slotIds) {
       const payload=JSON.stringify(legacy(id))
@@ -70,7 +70,7 @@ describe('Advanced 4.3 update protection',()=>{
     for(const id of slotIds) {
       const before=platform.bridge.get(root+id)
       await secureSlot(id,games[id])
-      const copy=platform.bridge.get(root+id+'.upgrade43')
+      const copy=platform.bridge.get(root+id+'.upgrade44')
       expect(copy).toBe(before)
       expect(platform.bridge.get(root+id)).toBe(before)
       await secureSlot(id,games[id])
@@ -80,16 +80,16 @@ describe('Advanced 4.3 update protection',()=>{
       expect(await weeklyBackup(next,id)).toBe(true)
       await secureSlot(id,(await readSlots())[id])
       expect(await checkpoint(next,id,'replaced')).toBe(true)
-      expect(platform.bridge.get(root+id+'.upgrade43')).toBe(before)
+      expect(platform.bridge.get(root+id+'.upgrade44')).toBe(before)
       expect(platform.bridge.get(root+id+'.start')).toBe(before)
-      const old=(await readBackups(id)).find(x=>x.point==='upgrade43')
+      const old=(await readBackups(id)).find(x=>x.point==='upgrade44')
       expect(old?.data.state).toEqual(s.state)
       expect((await loadSave(id))?.state).toEqual(next.state)
     }
-    expect(platform.write.mock.calls.filter(([c])=>c.key.endsWith('.upgrade43'))).toHaveLength(4)
+    expect(platform.write.mock.calls.filter(([c])=>c.key.endsWith('.upgrade44'))).toHaveLength(4)
     await deleteSlot(2,(await readSlots())[2])
-    expect(platform.bridge.has(root+'2.upgrade43')).toBe(false)
-    expect(platform.bridge.has(root+'3.upgrade43')).toBe(true)
+    expect(platform.bridge.has(root+'2.upgrade44')).toBe(false)
+    expect(platform.bridge.has(root+'3.upgrade44')).toBe(true)
   })
   it('does not pin a fresh company and fails closed for a stale menu or a corrupt slot',async()=>{
     await secureSlot(0,null)
@@ -168,4 +168,28 @@ describe('Advanced 4.3 update protection',()=>{
       expect(unlocked(company,'robotics')).toBe(true)
     }
   })
+})
+
+it('keeps the billion-user 4.3 company, previous protected archive and two demolition days independently',async()=>{
+  const {beforeDemolition}=await import('./saves')
+  const old={...legacy(),writer:'4.3.0'}
+  old.state.users={free:940000000,pro:55000000,ultra:5000000}
+  old.state.cash=100e9
+  const prior=JSON.stringify(legacy())
+  platform.bridge.set(key+'.upgrade43',prior)
+  platform.bridge.set(key,JSON.stringify(old))
+  await secureSlot(0,(await readSlots())[0])
+  expect(platform.bridge.get(backup)).toEqual(JSON.stringify(old))
+  expect(await beforeDemolition(old,0)).toBe(true)
+  old.state.cash+=111
+  expect(await beforeDemolition(old,0)).toBe(true)
+  const first=(await readBackups(0)).find(x=>x.point==='demolition')!
+  expect(first.data.state.cash).toBe(100e9)
+  for(let i=0;i<2;i++){
+    old.state.day++
+    expect(await beforeDemolition(old,0)).toBe(true)
+  }
+  expect((await readBackups(0)).filter(x=>x.point.startsWith('demolition')).map(x=>x.data.state.day)).toEqual([3,2])
+  expect(platform.bridge.get(key+'.upgrade43')).toBe(prior)
+  expect(JSON.parse(platform.bridge.get(backup)!).state.cash).toBe(100e9)
 })

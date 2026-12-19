@@ -1,3 +1,10 @@
+import { design, transfer } from '../research/model'
+import {dailyBrand} from '../brand'
+import {dailyNetwork} from '../network'
+import {dailyInstitute} from '../research'
+import {dailyCouncil} from '../council'
+import {dailyVenture} from '../venture'
+import {dailyTower} from '../tower'
 import {dailyDevices} from '../devices'
 import {rememberPeak} from '../progression'
 import {dailyCommissions} from '../commissions'
@@ -35,6 +42,7 @@ import {
 } from './world'
 
 function benchmark(run: Training, m: Stats, s: GameState): Scores {
+  const profile = design(run)
   const focus = run.specialty ? workloads[run.specialty] : null
   // Positive examples and flagged mistakes are useful to future family iterations.
   const family = run.family?.trim().toLowerCase()
@@ -54,11 +62,11 @@ function benchmark(run: Training, m: Stats, s: GameState): Scores {
   const expertise = Math.min(6, m.skill.research / 65)+proprietary
   const diversity = Math.min(1, web / 15, code / 15, books / 10) * 2.5
   const quality =
-    iteration + expertise + diversity + (run.rlhf ? 2 : 0) - collapse - Math.min(12, run.spikes * 1.5)
-  const ceiling = Math.min(98, [65, 76, 84, 90, 93, 95, 97, 98][tier] + expertise * 1.5)
+    transfer(s,run) + iteration + expertise + diversity + (run.rlhf ? 2 : 0) - collapse - Math.min(12, run.spikes * 1.5)
+  const ceiling = Math.min(98 + Math.max(0,tier-7)*.5, [65, 76, 84, 90, 93, 95, 97, 98, 98.5, 99, 99.5][tier] + expertise * 1.5)
   const mmlu = round(
     clamp(
-      [56, 67, 74, 80, 82, 84, 86, 88][tier] +
+      [56, 67, 74, 80, 82, 84, 86, 88, 89, 90, 91][tier] + profile.reasoning +
         (focus?.general ?? 0) +
         quality +
         Math.min(7, books * 0.2) +
@@ -70,7 +78,7 @@ function benchmark(run: Training, m: Stats, s: GameState): Scores {
   )
   const swe = round(
     clamp(
-      [15, 30, 47, 58, 64, 69, 74, 80][tier] + (focus?.coding ?? 0) + quality + Math.min(18, code * 0.32),
+      [15, 30, 47, 58, 64, 69, 74, 80, 82, 84, 86][tier] + profile.coding + (focus?.coding ?? 0) + quality + Math.min(18, code * 0.32),
       1,
       ceiling - 6,
     ),
@@ -78,7 +86,7 @@ function benchmark(run: Training, m: Stats, s: GameState): Scores {
   )
   const gpqa = round(
     clamp(
-      [22, 37, 51, 64, 69, 74, 79, 84][tier] +
+      [22, 37, 51, 64, 69, 74, 79, 84, 86, 88, 90][tier] + profile.science +
         (focus?.science ?? 0) +
         quality +
         Math.min(15, code * 0.22) +
@@ -89,7 +97,7 @@ function benchmark(run: Training, m: Stats, s: GameState): Scores {
     1,
   )
   const elo = round(
-    649 + Math.max(0, tier-3) * 25 + 4 * mmlu + 3 * swe + 3 * gpqa + (run.rlhf ? 20 : 0) + (run.architecture === 'MoE' ? 6 : 0),
+    649 + profile.elo + Math.max(0, tier-3) * 25 + 4 * mmlu + 3 * swe + 3 * gpqa + (run.rlhf ? 20 : 0) + (run.architecture === 'MoE' ? 6 : 0),
   )
   return { mmlu, swe, gpqa, elo }
 }
@@ -131,6 +139,7 @@ function train(s: GameState, m: Stats) {
       ...(specialty && { specialty }),
       ...(family && { family }),
       ...(version && { version }),
+      ...(run.profile && { profile:{...run.profile} }),
       scores,
       id: s.nextId++,
       day: s.day,
@@ -464,7 +473,12 @@ function advanceDay(s: GameState) {
   if(s.devices) dailyDevices(s,m)
   if(!grace)dailyEnterprise(s,m)
   dailyEmpire(s,m)
+  if(s.institute) dailyInstitute(s,m)
   dailyFrontier(s,m)
+  if(s.brand) dailyBrand(s,m)
+  if(s.network) dailyNetwork(s,m)
+  if(s.venture) dailyVenture(s,m)
+  if(s.tower) dailyTower(s,m)
   if(s.campaign){
     dailyInfra(s,m)
     dailyWorks(s,m)
@@ -492,6 +506,7 @@ function advanceDay(s: GameState) {
     if(excess>0)s.users[k]-=Math.ceil(excess*.25)
   }
   rememberPeak(s,news,m.users)
+  if(s.campaign||s.council) dailyCouncil(s,m)
   protectSandbox(s)
 }
 

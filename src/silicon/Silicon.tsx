@@ -100,11 +100,7 @@ function Lab({ s, z, act, go }: Panel) {
             <p>
               {person.perk} {money(person.salary)}/mo.
             </p>
-            <button
-              className="si-primary"
-              disabled={s.cash < person.fee}
-              onClick={() => act({ type: 'hire' })}
-            >
+            <button className="si-primary" disabled={s.cash < person.fee} onClick={() => act({ type: 'hire' })}>
               Hire {person.name.split(' ')[0]} · {money(person.fee)}
             </button>
           </div>
@@ -128,8 +124,7 @@ function Lab({ s, z, act, go }: Panel) {
         )}
         {!z.team && (
           <p>
-            Hire an architect to name a chip, then order complete racks for your data centers or sell to
-            rivals.
+            Hire an architect to name a chip, then order complete racks for your data centers or sell to rivals.
           </p>
         )}
       </section>
@@ -155,8 +150,8 @@ function Lab({ s, z, act, go }: Panel) {
               <span>{days(Math.ceil(next.work / Math.max(1, z.team)))}</span>
             </div>
             <p>
-              Unlock up to {count(memoryOptions(z.node + 1)[2])} GB and save 8% of base cost on earlier
-              designs.{z.node === 1 ? ' Also unlocks your own fab.' : ''}
+              Unlock up to {count(memoryOptions(z.node + 1)[2])} GB and save 8% of base cost on earlier designs.
+              {z.node === 1 ? ' Also unlocks your own fab.' : ''}
             </p>
             <button
               className="si-primary"
@@ -172,9 +167,7 @@ function Lab({ s, z, act, go }: Panel) {
             )}
           </>
         ) : (
-          <p>
-            All four architectures unlocked. Design a 14,500 compute rack with a wafer-scale chip on Boost.
-          </p>
+          <p>All four architectures unlocked. Design a 14,500 compute rack with a wafer-scale chip on Boost.</p>
         )}
         {z.designs.length > 0 && (
           <button className="si-next" onClick={() => go('foundry')}>
@@ -187,9 +180,9 @@ function Lab({ s, z, act, go }: Panel) {
 }
 
 // The die preview tracks the selected core density, memory stacks and power profile.
-function Chip({ spec }: { spec: Blueprint }) {
+export function Chip({ spec }: { spec: Blueprint }) {
   const id = 'si' + useId().replace(/[^a-zA-Z0-9]/g, '')
-  const color = ['#5ff1c3', '#67d6ff', '#ffbd76'][spec.mode]
+  const color = spec.color ?? ['#5ff1c3', '#67d6ff', '#ffbd76'][spec.mode]
   const columns = 4 + spec.node,
     rows = 2 + Math.round((spec.cores - 50) / 12.5)
   const hbm = 2 + Math.log2(spec.memory / memoryOptions(spec.node)[0])
@@ -320,8 +313,8 @@ function Design({ s, z, act, go }: Panel) {
           </div>
         </div>
         <small>
-          Manufacture from {money(orderQuote(z, draft, z.fabs ? 2 : 0, 1).unit)} per rack. Production is
-          billed separately.
+          Manufacture from {money(orderQuote(z, draft, z.fabs ? 2 : 0, 1).unit)} per rack. Production is billed
+          separately.
         </small>
         {z.designs.length > 0 && (
           <button className="si-next" onClick={() => go('foundry')}>
@@ -484,17 +477,11 @@ function Foundry({ s, z, act, go }: Panel) {
         {foundries.map((lineSpec, i) => {
           const order = z.orders.find((o) => o.line === i)
           return (
-            <button
-              key={lineSpec.name}
-              className="si-option"
-              aria-pressed={line === i}
-              onClick={() => choose(i)}
-            >
+            <button key={lineSpec.name} className="si-option" aria-pressed={line === i} onClick={() => choose(i)}>
               <div>
                 <b>{lineSpec.name}</b>
                 <small>
-                  {count(lineSpec.speed * (i === 2 ? Math.max(1, z.fabs) : 1))} racks/day · {lineSpec.days}d
-                  setup
+                  {count(lineSpec.speed * (i === 2 ? Math.max(1, z.fabs) : 1))} racks/day · {lineSpec.days}d setup
                 </small>
               </div>
               <span>

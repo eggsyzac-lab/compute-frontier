@@ -1,3 +1,5 @@
+import { reserveMW } from '../council/effects'
+import { linkedBanks, ownerOf, rackOf } from '../district/identity'
 import type { Cell } from '../district/types'
 import type { GameState } from '../sim/types'
 import { productById } from '../infra/catalog'
@@ -86,7 +88,8 @@ type Environment = {
   secure: boolean
   grade: number
 }
-function inspectRoom(s: GameState, id: number, r: Room, env: Environment) {
+function inspectRoom(s: GameState, id: number, r: Room, env: Environment, visual: boolean) {
+  const banks = visual && r.at === starterAt ? linkedBanks(s, id, sockets.length) : []
   const units = [...r.cells, ...linkedTiles(s, id, r)]
   const cells = r.lines.map(() => blank('floor'))
   if (r.at === starterAt) for (const k of sockets) cells[k].reserved = true
@@ -96,6 +99,11 @@ function inspectRoom(s: GameState, id: number, r: Room, env: Environment) {
     cells[t.i] = toBay(t)
     if (t.kind === 'gate') door = t.i
     else if (t.kind !== 'corridor') aisles[t.i] = 0
+    if (visual && t.kind === 'rack') {
+      const product = t.sku ? productById.get(t.sku) : undefined
+      cells[t.i].rack = product ? rackOf(product) : banks[sockets.indexOf(t.i)]
+      cells[t.i].owner = ownerOf(s)
+    }
     if (t.base && t.kind === 'rack') cells[t.i].quantity = linkedCount(s, id, r.at, t.i)
   }
   const cable = circuits(r.lines, bits.cable),
@@ -156,6 +164,13 @@ function inspectRoom(s: GameState, id: number, r: Room, env: Environment) {
     c.airflow = pct(0.22 + air - 0.08 * density)
     c.cooling = pct(bath ? 1 : air + chilled)
     c.temperature = Math.max(6, Math.round(env.inlet + density * 3 - air * 4 - chilled * 2))
+    if (visual) {
+      if (c.cable) {
+        c.supplyMW = supply[cable[i]]
+        c.demandMW = watts[cable[i]]
+      }
+      if (c.fiber) c.bandwidth = bandwidth[fiber[i]]
+    }
     c.power = c.cable ? (supply[cable[i]] ? pct(watts[cable[i]] / supply[cable[i]]) : 100) : 0
     c.network = c.fiber ? (bandwidth[fiber[i]] ? pct(traffic[fiber[i]] / bandwidth[fiber[i]]) : 100) : 0
   }
@@ -171,12 +186,13 @@ function inspectRoom(s: GameState, id: number, r: Room, env: Environment) {
       p?.kind === 'quantum' && !around[i].some((j) => cells[j].kind === 'immersion' && powerAt(j) > 0.5)
     if (!t.health) c.issue = 'Offline · needs repair'
     else if (!c.cable) c.issue = 'Route a power cable'
-    else if (!power && t.kind !== 'battery') c.issue = 'Power circuit offline'
+    else if (!power && t.kind !== 'battery')
+      c.issue = env.backup && !env.grid ? 'Grid outage · no backup power' : 'No live panel on this cable'
     else if (requireFiber && !net) c.issue = 'Connect fiber to a live switch'
     else if (t.kind === 'liquid' && !c.pipe) c.issue = 'No coolant pipe connected'
     else if (quantum) c.issue = 'Needs adjacent powered immersion'
     else if (!c.access) c.issue = 'Clear a maintenance path'
-    else if (power < 0.99) c.issue = 'Power panel at capacity'
+    else if (power < 0.99) c.issue = env.grid < 0.99 ? 'Campus power limited' : 'Power panel at capacity'
     else if (requireFiber && net < 0.99) c.issue = 'Switch congested'
     else if (!env.access) c.issue = 'Connect hall to a service road'
     c.draw = demand(t) * power
@@ -235,7 +251,7 @@ function inspectRoom(s: GameState, id: number, r: Room, env: Environment) {
     secure: env.secure,
   }
 }
-export function analyze(s: GameState, e: Estate) {
+export function analyze(s: GameState, e: Estate, visual = true) {
   const loc = locationOf(s, e.id),
     sky = weather(s, loc.id)
   const cells: Bay[] = Array.from({ length: CW * CH }, (_, i) =>
@@ -245,6 +261,7 @@ export function analyze(s: GameState, e: Estate) {
   let office = 0
   for (const t of e.map) {
     cells[t.i] = toBay(t)
+    if (visual && (t.kind === 'office' || t.kind === 'hall')) cells[t.i].owner = ownerOf(s)
     if (t.kind === 'road' || t.kind === 'office') roads[t.i] = 1
     if (t.kind === 'office') office = t.i
   }
@@ -281,25 +298,33 @@ export function analyze(s: GameState, e: Estate) {
     sum(serviced, 'solar') * (sky === 'clear' ? 0.23 : 0.07) +
     sum(serviced, 'turbine') * (sky === 'storm' ? 0 : sky === 'rain' ? 1.04 : 0.8)
   const backup = !!s.effects.outage
-  const cap = (backup ? sum(serviced, 'generator') * 2 : 2.5 + substations * 6) + supply
+  const cap =
+    (backup ? sum(serviced, 'generator') * 2 + (e.id === 0 ? reserveMW(s) : 0) : 2.5 + substations * 6) +
+    supply
   const load = e.rooms.reduce((n, r) => n + r.cells.reduce((v, t) => v + demand(t), 0), 0)
   const grid = clamp(cap / Math.max(0.001, load))
   const secure = sum(serviced, 'checkpoint') > 0,
     depot = sum(serviced, 'warehouse') > 0
   const rooms = e.rooms.map((r) =>
-    inspectRoom(s, e.id, r, {
-      inlet,
-      grid,
-      access: cells[r.at].reachable,
-      secure,
-      backup,
-      grade: 1 + ((cells[r.at].grade ?? 1) - 1) * 0.08,
-    }),
+    inspectRoom(
+      s,
+      e.id,
+      r,
+      {
+        inlet,
+        grid,
+        access: cells[r.at].reachable,
+        secure,
+        backup,
+        grade: 1 + ((cells[r.at].grade ?? 1) - 1) * 0.08,
+      },
+      visual,
+    ),
   )
   let peak = inlet
   for (const [index, a] of rooms.entries()) {
     const b = cells[a.at]
-    b.hallNumber = index+1
+    b.hallNumber = index + 1
     b.temperature = a.peak
     b.power = pct(a.mw / Math.max(0.001, cap))
     b.network = Math.max(...a.cells.map((c) => c.network ?? 0))
@@ -359,7 +384,7 @@ type Totals = Pick<
 >
 const frames = new WeakMap<
   Estate,
-  { day: number; inventory: number; country: string; outage: boolean; heat: boolean; totals: Totals }
+  { day: number; inventory: number; country: string; outage: boolean; reserve: number; heat: boolean; totals: Totals }
 >()
 export function invalidateTotals(e: Estate) {
   frames.delete(e)
@@ -375,13 +400,13 @@ function summarize(s: GameState, e: Estate): Totals {
     prev.day === s.day &&
     prev.inventory === inventory &&
     prev.country === country &&
-    prev.outage === outage &&
+    prev.outage === outage && prev.reserve===reserveMW(s) &&
     prev.heat === heat
   )
     return prev.totals
-  const { compute, memory, expenses, lab, mw, racks, lost } = analyze(s, e)
+  const { compute, memory, expenses, lab, mw, racks, lost } = analyze(s, e, false)
   const totals = { compute, memory, expenses, lab, mw, racks, lost }
-  frames.set(e, { day: s.day, inventory, country, outage, heat, totals })
+  frames.set(e, { day: s.day, inventory, country, outage, heat, reserve:reserveMW(s), totals })
   return totals
 }
 export function worksEffects(s: GameState) {

@@ -1,3 +1,9 @@
+import {validBrand} from './brand'
+import {validNetwork} from './network'
+import {validInstitute} from './research'
+import {validCouncil} from './council'
+import {validVenture} from './venture'
+import {validTower} from './tower'
 import {validDevices} from './devices'
 import {validJourney} from './progression'
 import {validCommissions} from './commissions'
@@ -41,12 +47,12 @@ const classicKey = (id:Slot) => 'compute-frontier.save.v4.' + id
 const legacyKey = (id:Slot) => 'compute-frontier.save.v2.' + id
 const previousKey = (id:Slot) => 'compute-frontier.save.v3.' + id
 const version = 5
-const writer = '4.3.0'
+const writer = '4.4.0'
 export const checkpoints = ['start','weekA','weekB','replaced'] as const
 type Checkpoint = typeof checkpoints[number]
 // Read-only in the normal checkpoint API. Neither the weekly rotation nor a
 // subsequent Restore / Replace action can overwrite this slot's upgrade copy.
-const allPoints = [...checkpoints, 'upgrade43'] as const
+const allPoints = [...checkpoints, 'upgrade43','upgrade44','demolition','demolitionB'] as const
 const checkpointKey = (slot:Slot, point:typeof allPoints[number]) => keyFor(slot)+'.'+point
 let latestTime = 0
 let pending = Promise.resolve(true)
@@ -140,6 +146,7 @@ function valid({ state: s, speed, audio }: Save): boolean {
     if(s.fleet.sites.some(site=>site.lots.some(l=>!table.has(l.id))))return false
   }
   if(s.commissions!==undefined&&(!s.campaign||!validCommissions(s.commissions,s)))return false
+  if(!validBrand(s)||!validNetwork(s)||!validInstitute(s)||!validCouncil(s)||!validVenture(s)||!validTower(s))return false
   if(!validJourney(s)||!validDevices(s.devices,s)) return false
   if(s.campaign!==undefined&&(!validCampaign(s.campaign,s)||!s.works||!s.economy||!s.discovery))return false
   if((s.works!==undefined&&!validWorks(s.works,s))||(s.infra!==undefined&&!validInfra(s.infra,s))||
@@ -282,7 +289,7 @@ export async function secureSlot(slot: Slot, expected: Snapshot|null) {
     return
   }
   if (data.writer === writer) return
-  const key = checkpointKey(slot,'upgrade43')
+  const key = checkpointKey(slot,'upgrade44')
   if (await readKey(key)) return
   const value = JSON.stringify(data)
   if (hasVault()) {
@@ -382,4 +389,21 @@ export function checkpoint(save:Save,id:Slot,point:Checkpoint){
 }
 export function weeklyBackup(save:Save,id:Slot){
   return checkpoint(save,id,Math.floor((save.state.day-1)/7)%2?'weekA':'weekB')
+}
+
+// Preserve the beginning of each demolition session, including a whole sequence
+// of same-day removals. Alternate between the last two days and verify readback.
+export async function beforeDemolition(save:Save, slot:Slot):Promise<boolean>{
+  try {
+    const keys = [checkpointKey(slot,'demolition'),checkpointKey(slot,'demolitionB')]
+    const copies=await Promise.all(keys.map(readKey))
+    const start=await readKey(checkpointKey(slot,'start'))
+    if(copies.some(c=>c && c.savedAt>(start?.savedAt??0) && c.state.day===save.state.day &&
+      c.state.founder.name===save.state.founder.name && c.state.founder.ceo===save.state.founder.ceo))return true
+    const key=keys[!copies[0]||copies[1]&&copies[0].savedAt<copies[1].savedAt?0:1]
+    const before=JSON.stringify(save.state)
+    if(!await storeSave({...save,speed:0},key))return false
+    const copy=await readKey(key)
+    return !!copy && copy.speed===0 && JSON.stringify(copy.state)===before
+  } catch { return false }
 }

@@ -16,7 +16,7 @@ export type HardwareKind =
   | 'solar'
   | 'backup'
 export type Role = 'research' | 'cuda' | 'tech' | 'safety' | 'sales'
-export type Size = '7B' | '70B' | '400B' | '1.8T' | '5T' | '10T' | '50T' | '100T'
+export type Size = '7B' | '70B' | '400B' | '1.8T' | '5T' | '10T' | '50T' | '100T' | '250T' | '500T' | '1Q'
 export type Architecture = 'Dense' | 'MoE'
 export type Mix = { web: number; code: number; books: number; synthetic: number }
 export type Research = 'fp8' | 'int4' | 'speculative'
@@ -76,6 +76,7 @@ export interface LaunchSummary extends Launch {
   sentiment: number
 }
 export interface ModelConfig {
+  profile?: import('../research/model').Profile
   specialty?: Specialization
   family?: string
   version?: string
@@ -117,6 +118,13 @@ export interface Contract {
   skill: number
 }
 export interface GameState {
+  brand?:import('../brand').Brand
+  network?:import('../network').Network
+  tower?:import('../tower').Tower
+  venture?:import('../venture').Venture
+  institute?:import('../research').Institute
+  council?:import('../council').Council
+
   journey?: import('../progression').Journey
   devices?: import('../devices').DevicesState
   commissions?: import('../commissions/terms').Commissions

@@ -61,6 +61,7 @@ type Props = {
   state: GameState
   change: (fn: (s: GameState) => void) => void
   close: () => void
+  desk?: () => void
   marketing?: () => void
 }
 type Filter = 'For you' | 'Following' | 'Mentions' | 'Profile' | 'Trending'
@@ -616,7 +617,7 @@ function Chat({ author }: { author: number }) {
   )
 }
 function Discussion({ p }: { p: Post }) {
-  const { c, app, change, visit } = usePhone()
+  const { s, c, app, change, visit } = usePhone()
   const thread = useRef<HTMLDivElement>(null)
   return (
     <>
@@ -624,11 +625,11 @@ function Discussion({ p }: { p: Post }) {
       <div className="sn-comments" ref={thread}>
         {p.comments.map((r, i) => (
           <div key={i}>
-            <button onClick={() => r.author !== official && visit('person', r.author)}>
-              <Portrait author={r.author} size={28} />
+            <button onClick={() => r.author >= 0 && visit('person', r.author)}>
+              {r.author===-2?<Avatar avatar={s.founder.avatar} color={s.founder.color} size={28}/>:<Portrait author={r.author} size={28} />}
             </button>
             <span>
-              <b>@{r.author === official ? c.account?.handle : meta(r.author)[1]}</b>
+              <b>@{r.author === -2 ? s.network?.ceo?.handle || s.founder.ceo : r.author === official ? c.account?.handle : meta(r.author)[1]}</b>
               {r.text}
             </span>
           </div>
@@ -724,7 +725,7 @@ function Dialog({ entry, showBack }: { entry: Overlay; showBack: boolean }) {
   )
 }
 
-export function Phone({ state: s, change, close, marketing }: Props) {
+export function Phone({ state: s, change, close, marketing, desk }: Props) {
   const [app, setApp] = useState<Network>('Pulse')
   const [selected, setSelected] = useState<Filter>('For you')
   const [stack, setStack] = useState<Overlay[]>([])
@@ -787,6 +788,7 @@ export function Phone({ state: s, change, close, marketing }: Props) {
             <small>{dateLabel(s.day)}</small>
           </div>
           <div className="sn-tools">
+            {desk && <button className="sn-market" aria-label="Social desk" title="Social desk" onClick={desk}><Layers3/><span>Desk</span></button>}
             {marketing && (
               <button
                 className="sn-market"

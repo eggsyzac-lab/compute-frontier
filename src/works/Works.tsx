@@ -1,4 +1,6 @@
-import { useMemo, useRef, useState } from 'react'
+import { classes, ownerOf, rackOf, type Owner, type Rack } from '../district/identity'
+import { Cabinets, elevations, liveRack } from '../district/cabinets'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Archive,
   ArrowUpRight,
@@ -158,8 +160,9 @@ const labels: Partial<Record<Kind, string>> = {
 }
 const layers = {
   none: ['Natural', ''],
+  maker: ['Rack ID', 'Maker + class 1–5 · Q = cryostat. Tap a rack for its full name.'],
   heat: ['Heat', 'Rack temperature · 49°C slows service, 64°C accelerates wear.'],
-  power: ['Power', 'Panel load · red circuits need more power.'],
+  power: ['Power', 'OFF = no supply · >100% = overload. Tap for kW.'],
   cooling: ['Coverage', 'Cooling coverage · add pipes, chillers or air.'],
   airflow: ['Airflow', 'Airflow · align fans with racks and leave a gap.'],
   network: ['Network', 'Fiber load · a second switch shares traffic.'],
@@ -175,21 +178,79 @@ function ToolIcon({ kind }: { kind: Kind }) {
   const Icon = icons[kind] ?? Focus
   return <Icon size={17} />
 }
-export default function Works({ s, update, initial, train }: Control & { initial?: string; train: () => void }) {
-  const [start] = useState(() => constructionTarget(s,initial))
+function RackCard({ rack, owner }: { rack: Rack; owner: Owner }) {
+  const image = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const c = image.current?.getContext('2d')
+    if (!c) return
+    const kit = new Cabinets()
+    c.resetTransform()
+    c.clearRect(0, 0, 136, 192)
+    c.translate(68, 141 + Math.round((elevations[rack.tier] - 105) * 0.5))
+    kit.paint(c, rack, 0, false, owner)
+    liveRack(c, rack, 0, 1, 1, false, '#62dcff', true)
+    kit.clear()
+  }, [rack.face, rack.paint, rack.tier, owner.primary, owner.symbol])
+  return (
+    <div className="wk-rack">
+      <canvas ref={image} width="136" height="192" aria-hidden="true" />
+      <div>
+        <strong>
+          <i style={{ background: rack.paint }} />
+          {rack.code} {rack.tier === 5 ? 'Q' : rack.tier + 1} · {classes[rack.tier]}
+        </strong>
+        <div>
+          {rack.maker} {rack.model}
+        </div>
+        <small>
+          {money(rack.price)} {rack.custom ? 'base value' : 'list'} · {owner.symbol}
+        </small>
+        {!!rack.mixed && (
+          <small>
+            {rack.count} of this model + {rack.mixed} other model{rack.mixed === 1 ? '' : 's'}
+          </small>
+        )}
+      </div>
+    </div>
+  )
+}
+export default function Works({
+  s,
+  update,
+  initial,
+  train,
+  beforeDemolish,
+}: Control & {
+  initial?: string
+  train: () => void
+  beforeDemolish?: () => Promise<boolean>
+}) {
+  const [start] = useState(() => constructionTarget(s, initial))
   const [site, setSite] = useState(start.site)
   const [hall, setHall] = useState<number | null>(start.hall)
-  const [tab, setTab] = useState<Panel>(initial === 'manager' ? 'manager' : initial==='rack'?'build':'inspect')
+  const [tab, setTab] = useState<Panel>(
+    initial === 'manager' ? 'manager' : initial === 'rack' ? 'build' : 'inspect',
+  )
   const [closed, setClosed] = useState(false)
   const [path, setPath] = useState<number[]>(start.path)
-  const [tool, setTool] = useState<Kind>(initial==='rack'?'rack':'inspect')
+  const [tool, setTool] = useState<Kind>(initial === 'rack' ? 'rack' : 'inspect')
   const [from, setFrom] = useState<number>()
   const [dir, setDir] = useState(0)
   const [layer, setLayer] = useState<Layer>('none')
   const [sku, setSku] = useState('finch-1')
   const [pattern, setPattern] = useState<number>()
   const [planName, setPlanName] = useState('')
-  const [undo, setUndo] = useState<Rollback | null>(null)
+  const [history, setHistory] = useState<Rollback[]>([])
+  const undo = history.at(-1)
+  const [armed, setArmed] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const pending = useRef(0)
+  useEffect(
+    () => () => {
+      pending.current++
+    },
+    [],
+  )
   const [note, setNote] = useState('')
   const scroll = useRef<HTMLDivElement>(null)
   const w = getWorks(s),
@@ -210,6 +271,17 @@ export default function Works({ s, update, initial, train }: Control & { initial
   const unit = tile?.sku ? productById.get(tile.sku) : undefined
   const stock = useMemo(() => availableHardware(s).filter((p) => p.compute > 0), [s])
   const part = stock.find((x) => x.id === sku) ?? stock[0]
+  const destructive = tool === 'erase' || tool === 'strip'
+  const owner = ownerOf(s)
+  const previewRack =
+    tool === 'rack'
+      ? rackOf(productById.get(part.id) ?? part)
+      : tool === 'move' && from !== undefined
+        ? cells[from]?.rack
+        : undefined
+  const outage = Math.max(0, (s.effects.outage ?? 0) - s.day)
+  const panelLimited = cell && (cell.demandMW ?? 0) > (cell.supplyMW ?? Infinity)
+  const campusLimited = analysis.cap < analysis.load
   const installing = tool !== 'inspect' || pattern !== undefined
   const order: Order = {
     site,
@@ -233,7 +305,12 @@ export default function Works({ s, update, initial, train }: Control & { initial
   const delta = forecast ? forecast.compute - analysis.compute : 0
   const denied = !!proposal && proposal.amount > 0 && s.cash < proposal.amount
   const current = e.rooms.findIndex((r) => r.at === hall)
-  const back = undo && undo.day === s.day && estateOf(s, undo.previous.id).edits === undo.revision
+  const back =
+    !saving &&
+    undo &&
+    undo.previous.id === site &&
+    undo.day === s.day &&
+    estateOf(s, undo.previous.id).edits === undo.revision
   const alert = w.crisis || w.proposal
   const mode = { auto: 'Auto', review: 'Review', manual: 'Manual' }[m.mode]
   const report = previewReport ?? roomReport ?? analysis
@@ -253,6 +330,9 @@ export default function Works({ s, update, initial, train }: Control & { initial
   const suggested = tab === 'inspect' && selected !== null && room ? serviceRoute(room, selected) : []
   const linesOn = cell ? lines.filter((k) => cell[k]) : []
   const moved = () => {
+    pending.current++
+    setArmed(false)
+    setSaving(false)
     setClosed(false)
     scroll.current?.scrollTo(0, 0)
   }
@@ -267,6 +347,8 @@ export default function Works({ s, update, initial, train }: Control & { initial
   }
   function area(next: number | null, id = site) {
     change('inspect')
+    if (id !== site) setHistory([])
+    if (next === null && layer === 'maker') setLayer('none')
     setHall(next)
     setSite(id)
     setDir(0)
@@ -297,11 +379,38 @@ export default function Works({ s, update, initial, train }: Control & { initial
     setPath(o.indices)
     if (o.sku) setSku(o.sku)
   }
-  function confirm() {
+  async function confirm() {
+    if (saving) return
+    if (destructive) {
+      if (!armed) {
+        setArmed(true)
+        return
+      }
+      if (beforeDemolish) {
+        const request = ++pending.current
+        setSaving(true)
+        let safe = false
+        try {
+          safe = await beforeDemolish()
+        } catch {
+          safe = false
+        }
+        if (request !== pending.current) return
+        setSaving(false)
+        if (!safe) {
+          change('inspect', true)
+          setNote('Backup unavailable. Nothing was removed.')
+          return
+        }
+      }
+    }
     update((d) => {
+      if (destructive && (d.day !== s.day || estateOf(d, site).edits !== e.edits))
+        return 'The site changed. Inspect it again before removing equipment.'
       const result = build(d, order)
       if (typeof result === 'string') return result
-      setUndo(result)
+      const chain = back && undo.revision === result.previous.edits ? history.slice(-7) : []
+      setHistory([...chain, result])
       change('inspect', true)
       setNote(
         (proposal?.summary ?? 'Project') +
@@ -318,8 +427,15 @@ export default function Works({ s, update, initial, train }: Control & { initial
       if (error) return error
       const prev = undo.previous
       area(prev.rooms.some((r) => r.at === hall) ? hall : starterAt, prev.id)
-      setUndo(null)
-      setNote('Last order reversed')
+      // rollback advances edits to invalidate old receipts. Only the contiguous
+      // predecessor can now be reversed, never a stale or replayed receipt.
+      const earlier = history.slice(0, -1)
+      const prior = earlier.at(-1)
+      if (prior && prior.revision === prev.edits)
+        earlier[earlier.length - 1] = { ...prior, revision: undo.revision + 1 }
+      else earlier.length = 0
+      setHistory(earlier)
+      setNote('Last order reversed' + (earlier.length ? ' · ' + earlier.length + ' more available' : ''))
     })
   }
   function option(k: Kind) {
@@ -334,6 +450,50 @@ export default function Works({ s, update, initial, train }: Control & { initial
       </button>
     )
   }
+  function campusTool(kind: Kind) {
+    area(null)
+    setLayer('none')
+    choose(kind)
+  }
+  const powerHelp = outage ? (
+    <section className="wk-fault">
+      <b>
+        <Zap /> Grid outage · {outage} {outage === 1 ? 'day' : 'days'} left
+      </b>
+      <p>
+        Keep your racks. Resume time for grid service to return. Backup supply is {watts(analysis.cap)} across
+        this campus, plus any local UPS.
+      </p>
+      <div className="wk-pair">
+        {!campus && <button onClick={() => choose('battery')}>Plan UPS</button>}
+        <button onClick={() => campusTool('generator')}>Plan generator</button>
+      </div>
+      <small>Connect a UPS to the affected cable or a generator to a road.</small>
+    </section>
+  ) : campusLimited ? (
+    <section className="wk-fault">
+      <b>
+        <Zap /> Campus supply limit
+      </b>
+      <p>
+        Demand {watts(analysis.load)} exceeds {watts(analysis.cap)}. Add a substation on a service road.
+      </p>
+      <button onClick={() => campusTool('substation')}>Plan substation</button>
+    </section>
+  ) : cell?.supplyMW === 0 || panelLimited ? (
+    <section className="wk-fault">
+      <b>
+        <Zap /> {cell?.supplyMW === 0 ? 'No live panel' : 'Circuit overload'}
+      </b>
+      <p>
+        Keep your racks.{' '}
+        {cell?.supplyMW === 0
+          ? 'Connect this cable to a working panel.'
+          : 'Add a second panel on this cable run.'}
+      </p>
+      <button onClick={() => choose('power')}>Plan power panel</button>
+    </section>
+  ) : null
   const areaSelector = (
     <select
       value={hall ?? -1}
@@ -371,11 +531,13 @@ export default function Works({ s, update, initial, train }: Control & { initial
             data-on={layer !== 'none'}
             onChange={(ev) => setLayer(ev.target.value as Layer)}
           >
-            {Object.entries(layers).map(([key, v]) => (
-              <option key={key} value={key}>
-                {v[0]}
-              </option>
-            ))}
+            {Object.entries(layers)
+              .filter(([key]) => key !== 'maker' || !campus)
+              .map(([key, v]) => (
+                <option key={key} value={key}>
+                  {v[0]}
+                </option>
+              ))}
           </select>
           <button title="Undo last order" aria-label="Undo last order" disabled={!back} onClick={undoLast}>
             <Undo2 />
@@ -393,6 +555,8 @@ export default function Works({ s, update, initial, train }: Control & { initial
             selected={selected}
             path={path}
             preview={installing && pattern === undefined ? (previewKind ?? null) : null}
+            previewRack={previewRack}
+            owner={owner}
             orientation={dir}
             overlay={layer}
             onPick={(i) => pick([i])}
@@ -416,11 +580,14 @@ export default function Works({ s, update, initial, train }: Control & { initial
             </div>
             {layer !== 'none' && <small>{layers[layer][1]}</small>}
           </div>
-          {alert || analysis.off || analysis.hot ? (
+          {outage || campusLimited || alert || analysis.off || analysis.hot ? (
             <button
               className="wk-pin"
               onClick={() => {
-                if (alert) change('manager')
+                if (outage || campusLimited) {
+                  setLayer('power')
+                  change('inspect')
+                } else if (alert) change('manager')
                 else {
                   setLayer('heat')
                   change('inspect')
@@ -428,7 +595,17 @@ export default function Works({ s, update, initial, train }: Control & { initial
               }}
             >
               <TriangleAlert />
-              {w.crisis ? 'Crisis' : w.proposal ? 'Review' : analysis.hot ? 'Heat' : 'Offline'}
+              {outage
+                ? 'Grid · ' + outage + 'd'
+                : campusLimited
+                  ? 'Low power'
+                  : w.crisis
+                    ? 'Crisis'
+                    : w.proposal
+                      ? 'Review'
+                      : analysis.hot
+                        ? 'Heat'
+                        : 'Offline'}
             </button>
           ) : null}
         </div>
@@ -458,10 +635,19 @@ export default function Works({ s, update, initial, train }: Control & { initial
                     {note}
                   </p>
                 )}
-                {note && tile?.kind === 'rack' && !cell?.issue && !s.training && !s.models.length &&
-                  !s.commissions?.order && report.compute > 0 && (
-                  <button className="wk-go" onClick={train}><FlaskConical />Train your first model</button>
-                )}
+                {note &&
+                  tile?.kind === 'rack' &&
+                  !cell?.issue &&
+                  !s.training &&
+                  !s.models.length &&
+                  !s.commissions?.order &&
+                  report.compute > 0 && (
+                    <button className="wk-go" onClick={train}>
+                      <FlaskConical />
+                      Train your first model
+                    </button>
+                  )}
+                {powerHelp}
                 {cell && selected !== null && selectedKind ? (
                   <div className="wk-stack">
                     <div className="wk-title">
@@ -479,6 +665,7 @@ export default function Works({ s, update, initial, train }: Control & { initial
                       </span>
                       {tile && <b>{tile.base ? 'Built in' : 'Tier ' + ['I', 'II', 'III'][tile.grade - 1]}</b>}
                     </div>
+                    {cell.rack && <RackCard rack={cell.rack} owner={owner} />}
                     {cell.issue && (
                       <p className="wk-warn">
                         <TriangleAlert />
@@ -603,9 +790,24 @@ export default function Works({ s, update, initial, train }: Control & { initial
                         <div className="wk-line">
                           <span>Panel / Fiber load</span>
                           <b>
-                            {cell.power}% / {cell.network}%
+                            {!cell.cable
+                              ? '—'
+                              : cell.supplyMW === 0
+                                ? 'OFF'
+                                : panelLimited
+                                  ? '>100%'
+                                  : cell.power + '%'}{' '}
+                            / {!cell.fiber ? '—' : cell.bandwidth === 0 ? 'OFF' : cell.network + '%'}
                           </b>
                         </div>
+                        {cell.cable && (
+                          <div className="wk-line">
+                            <span>Load / supply</span>
+                            <b>
+                              {watts(cell.demandMW ?? 0)} / {watts(cell.supplyMW ?? 0)}
+                            </b>
+                          </div>
+                        )}
                         <div className="wk-line">
                           <span>Service access</span>
                           <b>{cell.service ? 'Priority' : cell.access ? 'Clear' : 'Blocked'}</b>
@@ -623,9 +825,13 @@ export default function Works({ s, update, initial, train }: Control & { initial
                     {!campus && rackBay >= 0 && (
                       <div className="wk-start">
                         <button className="wk-go" onClick={() => choose('rack', rackBay)}>
-                          <Server />Preview rack
+                          <Server />
+                          Preview rack
                         </button>
-                        <p>Bay {coord(rackBay, W)} has power, fiber and cooling. Review the price before you install.</p>
+                        <p>
+                          Bay {coord(rackBay, W)} has power, fiber and cooling. Review the price before you
+                          install.
+                        </p>
                       </div>
                     )}
                     <div className="wk-line">
@@ -765,12 +971,44 @@ export default function Works({ s, update, initial, train }: Control & { initial
                     ))}
                   </select>
                 )}
+                {previewRack && <RackCard rack={previewRack} owner={owner} />}
                 {proposal ? (
                   <div className="wk-stack">
-                    <button className="wk-go" disabled={denied} onClick={confirm}>
-                      <ClipboardCheck />
-                      {tool === 'erase' ? 'Salvage +' : 'Confirm '}
-                      {cash(Math.abs(proposal.amount))}
+                    {destructive && (
+                      <>
+                        {powerHelp}
+                        <section className="wk-fault">
+                          <b>
+                            <TriangleAlert />{' '}
+                            {tool === 'erase'
+                              ? 'Remove ' + (tile ? title(tile) : 'equipment') + '?'
+                              : 'Disconnect services?'}
+                          </b>
+                          <p>
+                            {tool === 'erase'
+                              ? 'Salvage returns only ' + cash(Math.abs(proposal.amount)) + '.'
+                              : 'This removes all lines along the route. Equipment stays in place.'}{' '}
+                            Undo here before leaving this site or advancing the day.
+                          </p>
+                          <button onClick={() => change('inspect', true)}>Keep everything</button>
+                        </section>
+                      </>
+                    )}
+                    <button
+                      className={destructive ? 'wk-go wk-remove' : 'wk-go'}
+                      disabled={denied || saving}
+                      onClick={confirm}
+                    >
+                      {destructive ? <Trash2 /> : <ClipboardCheck />}
+                      {destructive
+                        ? saving
+                          ? 'Backing up…'
+                          : armed
+                            ? tool === 'erase'
+                              ? 'Dismantle now'
+                              : 'Disconnect now'
+                            : 'Review removal'
+                        : 'Confirm ' + cash(Math.abs(proposal.amount))}
                     </button>
                     {denied && (
                       <p className="wk-warn">Need {cash(Math.ceil(proposal.amount - s.cash))} more.</p>
@@ -886,7 +1124,9 @@ export default function Works({ s, update, initial, train }: Control & { initial
                       <span>Fiber</span>
                       <b>{number(part.network)} Gbps</b>
                     </div>
-                    <p>Striped rows carry power, fiber and coolant. Tap an empty bay to preview your server.</p>
+                    <p>
+                      Striped rows carry power, fiber and coolant. Tap an empty bay to preview your server.
+                    </p>
                   </>
                 )}
                 <button onClick={() => change(tab)}>Back to {tab === 'build' ? 'tools' : 'plans'}</button>

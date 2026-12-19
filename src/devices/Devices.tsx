@@ -1,3 +1,6 @@
+import Design from './Design'
+import { standard, engineering, reaction } from './parts'
+import { Factory, Tablet, Monitor, Watch, Headphones, Tv, Bot, Car } from 'lucide-react'
 import { useState } from 'react'
 import {
   X,
@@ -26,14 +29,38 @@ type Props = {
   m: Stats
   initial?: string
   close: () => void
-  go: (dest: string) => void
+  go: (dest: string, detail?: string) => void
   guide: (topic: string) => void
   update: (edit: (d: GameState) => void | string) => void
 }
-const icons = { phone: Smartphone, laptop: Laptop, speaker: Speaker, glasses: Glasses }
+const icons = {
+  tablet: Tablet,
+  desktop: Monitor,
+  watch: Watch,
+  earbuds: Headphones,
+  tv: Tv,
+  robot: Bot,
+  car: Car,
+  phone: Smartphone,
+  laptop: Laptop,
+  speaker: Speaker,
+  glasses: Glasses,
+}
 const count = (n: number) => n.toLocaleString('en-US')
 const dollars = (n: number) => (n < 0 ? '−' : '') + '$' + count(Math.abs(n))
-const blank: Record<Kind, string> = { phone: 'One', laptop: 'Book', speaker: 'Home', glasses: 'View' }
+const blank: Record<Kind, string> = {
+  tablet: 'Pad',
+  desktop: 'Studio',
+  watch: 'Time',
+  earbuds: 'Air',
+  tv: 'Cinema',
+  robot: 'Rover',
+  car: 'Drive',
+  phone: 'One',
+  laptop: 'Book',
+  speaker: 'Home',
+  glasses: 'View',
+}
 const wrap = (n: number) => Math.max(0, Math.min(100, n)) + '%'
 const numberInput = (v: string) => v.replace(/\D/g, '').slice(0, 7)
 function Values({ items }: { items: [string, string][] }) {
@@ -55,11 +82,12 @@ function Line({ s, m, kind, update, go }: Props & { kind: Kind }) {
   const [id, choose] = useState(line?.model ?? s.liveId)
   const [local, mode] = useState(line?.local ?? false)
   const [price, tag] = useState(String(line?.price ?? spec.price))
+  const [parts, setParts] = useState(line ? line.parts : standard(s))
   const [qty, setQty] = useState('10000')
   const [agreedCost, ask] = useState<number | null>(null)
   const [error, showError] = useState('')
   const units = Number(qty)
-  const draft: Draft = { name: name.trim(), kind, local, model: id, price: Number(price) }
+  const draft: Draft = { name: name.trim(), kind, local, model: id, price: Number(price), parts }
   const edited = !!line && (line.price !== draft.price || line.model !== draft.model)
   const pilot = s.models.find((x) => x.id === id)
   const q = quote(s, draft, units),
@@ -111,9 +139,19 @@ function Line({ s, m, kind, update, go }: Props & { kind: Kind }) {
                       : 'New line'}
             </strong>
           </div>
-          <Render kind={kind} />
+          <Render kind={kind} parts={parts} symbol={s.brand?.symbol} />
           <h2>{line?.name || name.trim() || spec.label}</h2>
           <p>{spec.description}</p>
+          {parts && (
+            <>
+              <div className="dv-row dv-live">
+                <strong>{dollars(q.unit)} / unit</strong>
+                <span>{engineering(s, kind, parts).quality}/100 quality</span>
+                <strong>{count(demand)} buyers/day</strong>
+              </div>
+              <p>Buyer panel · “{reaction(s, kind, parts, draft.price / spec.price)}”</p>
+            </>
+          )}
         </div>
         {line ? (
           <div className="dv-block">
@@ -168,8 +206,8 @@ function Line({ s, m, kind, update, go }: Props & { kind: Kind }) {
               ]}
             />
             <p>
-              Fund a first batch to open this line. The product name and delivery method stay fixed. You can update
-              the price and AI model later.
+              Fund a first batch to open this line. The product name and delivery method stay fixed. You can
+              update the price and AI model later.
             </p>
           </div>
         )}
@@ -215,6 +253,17 @@ function Line({ s, m, kind, update, go }: Props & { kind: Kind }) {
                   <input inputMode="numeric" value={price} onChange={(e) => tag(numberInput(e.target.value))} />
                 </label>
               </div>
+              <Design
+                s={s}
+                kind={kind}
+                value={parts}
+                set={(p) => {
+                  setParts(p)
+                  reset()
+                }}
+                locked={!!line?.order || !!line?.stock}
+                go={go}
+              />
               {!line ? (
                 <div className="dv-mode">
                   {[false, true].map((value) => (
@@ -320,7 +369,7 @@ function Line({ s, m, kind, update, go }: Props & { kind: Kind }) {
                   </div>
                   {!!q.setup && (
                     <div className="dv-row">
-                      <span>One-time tooling</span>
+                      <span>{line ? 'Retooling' : 'One-time tooling'}</span>
                       <strong>{dollars(q.setup)}</strong>
                     </div>
                   )}
@@ -358,7 +407,7 @@ function Line({ s, m, kind, update, go }: Props & { kind: Kind }) {
               <p>{priceHint(kind)}</p>
             </div>
             <button onClick={() => go('global')}>
-              Open global network · Devices use {count(deviceDemand(s))} t/s <ArrowRight size={16} />
+              Open global network · Products use {count(deviceDemand(s))} t/s <ArrowRight size={16} />
             </button>
           </>
         )}
@@ -383,7 +432,8 @@ function Standings({ s, m, go }: Props) {
           </div>
           <Trophy size={53} strokeWidth={1.4} />
           <h2>{money(value)}</h2>
-          <p>{won ? 'Market leader · $10 trillion reached' : 'Lead the market at $10 trillion'}</p>
+          <p>{won ? 'Market leader · $100 trillion reached' : 'Lead the market at $100 trillion'}</p>
+          <p>{value >= goal / 10 ? '✓ $10 trillion milestone' : 'First milestone · $10 trillion'}</p>
           <div className="dv-gauge">
             <i style={{ width: wrap((value / goal) * 100) }} />
           </div>
@@ -444,7 +494,11 @@ function Standings({ s, m, go }: Props) {
 export default function Devices(props: Props) {
   const { s, guide, close, initial } = props
   const [tab, setTab] = useState<Kind | 'rank'>(
-    initial === 'rank' ? 'rank' : (s.devices?.lines[0]?.kind ?? 'phone'),
+    initial === 'rank'
+      ? 'rank'
+      : kinds.includes(initial as Kind)
+        ? (initial as Kind)
+        : (s.devices?.lines[0]?.kind ?? 'phone'),
   )
   const rank = tab === 'rank'
   return (
@@ -454,7 +508,10 @@ export default function Devices(props: Props) {
         <h1>{rank ? 'Valuation' : 'Devices'}</h1>
         <span>{s.founder.name}</span>
         <strong>{money(s.cash)}</strong>
-        <button aria-label="Device guide" onClick={() => guide('updates')}>
+        <button onClick={() => props.go('factory')}>
+          <Factory size={17} /> Factory
+        </button>
+        <button aria-label="Device guide" onClick={() => guide(tab==='rank'?'79':'56')}>
           <HelpCircle size={19} />
         </button>
         <button aria-label="Close devices" onClick={close}>
@@ -462,10 +519,24 @@ export default function Devices(props: Props) {
         </button>
       </header>
       <nav aria-label="Production lines">
-        {kinds.map((k) => {
+        <select
+          aria-label="Choose product"
+          value={tab}
+          className="dv-select-line"
+          onChange={(e) => setTab(e.target.value as Kind)}
+        >
+          {rank && <option value="rank">Products</option>}
+          {kinds.map((k) => (
+            <option value={k} key={k}>
+              {specs[k].label}
+              {lineFor(s, k) ? ' · active' : ''}
+            </option>
+          ))}
+        </select>
+        {kinds.slice(0, 4).map((k) => {
           const Icon = icons[k]
           return (
-            <button key={k} aria-pressed={k === tab} onClick={() => setTab(k)}>
+            <button className="dv-quick" key={k} aria-pressed={k === tab} onClick={() => setTab(k)}>
               <Icon size={17} />
               {specs[k].label}
               {lineFor(s, k) && <i />}

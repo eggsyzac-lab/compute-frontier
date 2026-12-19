@@ -74,7 +74,7 @@ export function Welcome({start,initial,initialAudio,recovery,onAcademy}:Props) {
     let open=true
     archivesChanged(null)
     void Promise.all(slotIds.map(readBackups)).then(results=>{
-      if(open)archivesChanged(results.flat().sort((a,b)=>Number(b.point==='upgrade43')-Number(a.point==='upgrade43')||b.data.savedAt-a.data.savedAt))
+      if(open)archivesChanged(results.flat().sort((a,b)=>Number(b.point==='upgrade44')-Number(a.point==='upgrade44')||b.data.savedAt-a.data.savedAt))
     }).catch(()=>{if(open)setError('Could not access device storage.')})
     return ()=>{open=false}
   },[page])
@@ -164,7 +164,7 @@ export function Welcome({start,initial,initialAudio,recovery,onAcademy}:Props) {
     if(crash===slot){
       setGraphics(safeGraphics)
       start(slot,{state:data.state,speed:0,audio})
-    }else start(slot,{state:data.state,speed:data.speed,audio})
+    }else start(slot,{state:data.state,speed:data.writer==='4.4.0'?data.speed:0,audio})
   }
   async function install(slot:Slot,save:Save){
     if(!await prepare(slot))return
@@ -224,7 +224,7 @@ export function Welcome({start,initial,initialAudio,recovery,onAcademy}:Props) {
           <button onClick={()=>goto('settings')}><Settings2/>Settings<ChevronRight/></button>
         </nav>
       </div>
-      <span className="menu-build"><b>4.3.0</b> DETECH × Codex GPT 6.3 Astra</span>
+      <span className="menu-build"><b>4.4.0</b> DETECH × Codex GPT 6.3 Astra</span>
     </>:<section className="setup-window">
       <header>
         <button aria-label="Back" onClick={back}><ArrowLeft/></button>
@@ -288,7 +288,7 @@ export function Welcome({start,initial,initialAudio,recovery,onAcademy}:Props) {
           <p>Other slots, Classic saves and exported files stay intact.</p>
         </section>}
         {(page==='load'||page==='replace')&&<div className="company-list" data-replace={page==='replace'}>
-          {page==='load'&&games.some(g=>g!=null&&!g.writer)&&<p className="cf-upgrade-advice"><ShieldCheck size={20}/>Opening a company from an earlier version first creates a protected copy under Backups.</p>}
+          {page==='load'&&games.some(g=>g!=null&&g.writer!=='4.4.0')&&<p className="cf-upgrade-advice"><ShieldCheck size={20}/>Opening a company from an earlier version first creates a protected copy under Backups.</p>}
           {page==='replace'&&<p>All slots are full. Choose one to replace, or go back to keep every company.</p>}
           {!games.length&&<p>{storage||'Checking saves…'}</p>}
           {games.length>0&&slotIds.map(id=>{
@@ -311,8 +311,8 @@ export function Welcome({start,initial,initialAudio,recovery,onAcademy}:Props) {
         {page==='backups'&&<div className="company-list">
           <p>Open a paused copy in a free slot. Your active company stays where it is. If all four slots are full, you can cancel or choose one to replace.</p>
           {archives===null?<p>Loading backups…</p>:!archives.length?<p>Start or import a company to create your first backup.</p>:
-            archives.map(({point,data,slot})=><button className="slot" data-protected={point==='upgrade43'} key={slot+point} onClick={()=>begin({state:data.state,speed:0,audio},'backups')}>
-              {point==='upgrade43'?<ShieldCheck size={20}/>:<History size={20}/>}<div><strong>{data.state.founder.name}</strong><small>Slot {slot+1} · {point==='upgrade43'?'Before 4.3 · Protected':point==='start'?'Original':point==='replaced'?'Before replacement':'Weekly'}</small></div>
+            archives.map(({point,data,slot})=><button className="slot" data-protected={point.startsWith('upgrade')} key={slot+point} onClick={()=>begin({state:data.state,speed:0,audio},'backups')}>
+              {point.startsWith('upgrade')?<ShieldCheck size={20}/>:<History size={20}/>}<div><strong>{data.state.founder.name}</strong><small>Slot {slot+1} · {point==='upgrade44'?'Before 4.4 · Protected':point.startsWith('demolition')?'Before demolition':point==='upgrade43'?'Before 4.3 · Protected':point==='start'?'Original':point==='replaced'?'Before replacement':'Weekly'}</small></div>
               <div><b>Day {data.state.day}</b><small>{money(data.state.cash)}</small></div><ChevronRight/>
             </button>)}
         </div>}

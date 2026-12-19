@@ -1,4 +1,6 @@
-import {locked} from '../progression'
+import { ventureLedger } from '../venture/platform'
+import { division } from '../venture'
+import { locked } from '../progression'
 import type { GameState, Stats } from '../sim/types'
 import { news } from '../sim/world'
 
@@ -76,7 +78,16 @@ const maxDesigns = 96
 const isInt = (n: number, min: number, max: number) => Number.isSafeInteger(n) && n >= min && n <= max
 const positive = (n: number) => isInt(n, 0, Number.MAX_SAFE_INTEGER)
 const named = (s: string) => typeof s === 'string' && s.trim().length > 0 && s.length <= 26
-export type Blueprint = { name: string; node: number; mode: number; cores: number; memory: number }
+export type Blueprint = {
+  name: string
+  node: number
+  mode: number
+  cores: number
+  memory: number
+  architecture?: number
+  cooling?: number
+  color?: string
+}
 type Design = Blueprint & { made: number; stock: number; sold: number }
 type Project = { spec: Blueprint | null; left: number; total: number }
 type Batch = { design: number; line: number; count: number; total: number; left: number }
@@ -120,6 +131,9 @@ function validSpec(c: Blueprint, level: number) {
   return (
     !!c &&
     named(c.name) &&
+    (c.architecture === undefined || isInt(c.architecture, 0, 2)) &&
+    (c.cooling === undefined || isInt(c.cooling, 0, 2)) &&
+    (c.color === undefined || (typeof c.color === 'string' && /^#[0-9a-f]{6}$/i.test(c.color))) &&
     isInt(c.node, 0, level) &&
     isInt(c.mode, 0, profiles.length - 1) &&
     isInt(c.cores, 50, 100) &&
@@ -192,17 +206,22 @@ export function validSilicon(f: unknown): boolean {
 export function rating(c: Blueprint) {
   const t = nodes[c.node],
     p = profiles[c.mode],
-    fraction = c.cores / 100
+    fraction = c.cores / 100,
+    arch = c.architecture ?? 0,
+    cool = c.cooling ?? 0,
+    density = [1, 1.23, 0.9][arch] * [1, 1.05, 1.1][cool],
+    energy = [1, 1.31, 0.7][arch] * [1, 0.94, 0.88][cool],
+    premium = [1, 1.18, 1.09][arch] * [1, 1.13, 1.26][cool]
   return {
-    compute: Math.round(t.peak * fraction * p.speed),
+    compute: Math.round(t.peak * fraction * p.speed * density),
     power: Math.max(
       0.08,
-      Math.round((t.watts * fraction ** 1.4 * p.power + c.memory / 165000) * 1000) / 1000,
+      Math.round((t.watts * fraction ** 1.4 * p.power + c.memory / 165000) * energy * 1000) / 1000,
     ),
     memory: c.memory,
-    base: Math.round((t.price * (0.35 + 0.65 * fraction) * p.cost + c.memory * 44) / 1000) * 1000,
-    fee: Math.round((t.design * (0.52 + 0.48 * fraction) * p.cost + c.memory * 35) / 1000) * 1000,
-    work: Math.ceil(t.days * fraction) + Math.log2(c.memory / memoryOptions(c.node)[0]),
+    base: Math.round(((t.price * (0.35 + 0.65 * fraction) * p.cost + c.memory * 44) * premium) / 1000) * 1000,
+    fee: Math.round(((t.design * (0.52 + 0.48 * fraction) * p.cost + c.memory * 35) * premium) / 1000) * 1000,
+    work: Math.ceil(t.days * fraction * premium) + Math.log2(c.memory / memoryOptions(c.node)[0]),
   }
 }
 export function customChips(s: GameState): CustomChip[] {
@@ -222,10 +241,13 @@ export function consumeChips(s: GameState, id: string, quantity: number): string
   c.stock -= quantity
 }
 export function siliconEffects(s: GameState) {
-  const z = s.silicon
+  const z = s.silicon,
+    books = ventureLedger(s)
   return {
-    expenses: z ? engineers.slice(0, z.team).reduce((v, h) => v + h.salary, 0) + z.fabs * fabOverhead : 0,
-    income: 0,
+    expenses:
+      books.expenses +
+      (z ? engineers.slice(0, z.team).reduce((v, h) => v + h.salary, 0) + z.fabs * fabOverhead : 0),
+    income: books.income,
   }
 }
 export function orderQuote(z: SiliconState, spec: Blueprint, line: number, n: number) {
@@ -261,7 +283,7 @@ type Action =
   | { type: 'sale'; design: number; rival: number; count: number }
 
 export function siliconAction(s: GameState, a: Action): string | void {
-  const limit=locked(s,'silicon')
+  const limit = locked(s, 'silicon')
   if (limit) return limit
   const z = s.silicon ?? createSilicon()
   const pay = (cash: number) => {
@@ -398,6 +420,7 @@ export function dailySilicon(s: GameState, _m: Stats): void {
   if (p && (p.left -= z.team) <= 0) {
     if (p.spec) {
       z.designs.push({ ...p.spec, stock: 0, made: 0, sold: 0 })
+      if (p.spec.color) division(s).chip = { ...p.spec }
       news(s, p.spec.name + ' passed validation. Place a manufacturing order in Silicon.', 'good')
     } else {
       z.node++

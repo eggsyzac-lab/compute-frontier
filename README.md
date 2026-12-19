@@ -1,4 +1,4 @@
-# Compute Frontier · Advanced Edition 4.3.0
+# Compute Frontier · Advanced Edition 4.4.0
 
 **Made by DETECH × Codex GPT 6.3 Astra**
 
@@ -8,13 +8,29 @@
 
 Run an AI company from its first GPU to a worldwide network. Design four-view server halls, fund research, bid on jobs and compete with twelve offline rival labs. The Android game is free and works offline. The browser game needs a connection to load. The optional Playground service is separate and may have provider fees. No subscription, ads, sign-in or connected AI service is required to play.
 
-## What’s new in 4.3
+## Compute Frontier Advanced 4.4.0 · Corporate Empire
+
+**Returning players** — export a backup file in Settings first. Keep Advanced installed. Open Compute-Frontier-v4.4.0.apk on the same phone and choose Update. Your first load from an older version pauses time and protects a copy in Load game → Backups → Before 4.4. Android and browser saves are separate.
+
+- Give your company a logo, colors, division names, custom plans, a simulated website and a chatbot.
+- Read seven social platforms, reply as CEO, sponsor creators and stage developer conferences.
+- Identify racks by their chassis, trace power failures, undo recent work and keep recovery points before dismantling.
+- Build a ten-floor headquarters, enjoy personal milestones and review company history.
+- Manufacture devices, design GPUs, launch software and compete toward a $100 trillion valuation.
+- Recruit university faculty, pass experimental trials and scale to 250T, 500T and 1Q models.
+- Fund seven frontier projects. Choose how much capacity to lease and whether to delegate emergency spending.
+
+[Read the full guide](https://compute-frontier.eggsyzac85545.chatgpt.site/academy/index.html#guide) · [New in 4.4](https://compute-frontier.eggsyzac85545.chatgpt.site/academy/index.html#36) · [Download the PDF](https://compute-frontier.eggsyzac85545.chatgpt.site/Compute-Frontier-v4.4-Guide.pdf)
+
+[Technical notes and verification](docs/ADVANCED-44.md)
+
+## Changes in 4.3
 
 [Read the complete illustrated guide](https://compute-frontier.eggsyzac85545.chatgpt.site/academy/index.html#guide) · [Changes, mechanics, tests and package hashes](docs/ADVANCED-43.md)
 
 Start at **Frontier Academy** on the title screen, or choose **Academy** while playing. Open **Menu** to change coaching, find a department or read its lesson. Walk the server halls as CEO, ask ARIA for offline advice and grow a consumer electronics business. Compare valuations against twelve rivals.
 
-**Updating a company?** First export a backup file in Settings. Keep Advanced installed and choose Update when opening the signed APK. We protect a copy before upgrading an old slot. Check **Load game → Backups → Before 4.3**. Existing companies keep their access. Only new Careers use the audience unlocks.
+**Updating a company?** First export a backup file in Settings. Keep Advanced installed and choose Update when opening the signed APK. We protect a copy before upgrading an old slot. Check **Load game → Backups → Before 4.4**. Existing companies keep their access. Only new Careers use the audience unlocks.
 
 ## Changes in 4.2
 
@@ -36,7 +52,7 @@ On a keyboard, **L** switches between Lab and Campus, **B** opens Data center, *
 
 ## Install and transfer on a phone
 
-**Already playing Advanced 4.0, 4.1 or 4.2?** Keep the game installed, export a backup through Settings and open the signed [4.3.0 APK](https://compute-frontier.eggsyzac85545.chatgpt.site/#android) on that device. Choose Update, then Continue. A test build with the .debug suffix uses a separate app identity. Use a file backup if moving from a test build or another device.
+**Already playing Advanced 4.0, 4.1, 4.2 or 4.3?** Keep the game installed, export a backup through Settings and open the signed [4.4.0 APK](https://compute-frontier.eggsyzac85545.chatgpt.site/#android) on that device. Choose Update, then Continue. A test build with the .debug suffix uses a separate app identity. Use a file backup if moving from a test build or another device.
 
 **Moving from Classic?**
 
@@ -87,7 +103,7 @@ chmod +x gradlew
 
 The APK appears in `android/app/build/outputs/apk/debug/app-debug.apk`. For a release, set **CF_KEYSTORE** to the absolute file path of the owner key and **CF_PASSWORD** in the local environment. Run `./gradlew assembleRelease bundleRelease` in android. The outputs are `app/build/outputs/apk/release/app-release.apk` and `app/build/outputs/bundle/release/app-release.aab`. Verify them with the Android SDK's apksigner and JDK jarsigner. Do not distribute an unsigned build.
 
-Run `npm run dev` for local development. With Python Playwright and Chromium installed, run `python3 scripts/touch.py 844 390` after a build. Append an APK path to serve its bundled files in an isolated browser test. Set CF_GL=1 for SwiftShader WebGL. Set CF_GUIDE=1 to verify rack orders, the training shortcut, cancellation and permanent deletion in an isolated browser context. Set CF_CAMPUS=1 to play through a commission and test the new shortcuts. Set CF_LAB=1 to test twenty round trips to the lab and check event listener counts. In Actions, **Test Android installation** accepts a build run ID or signed release tag. To check upgrades enter v4.2.0 as build_run and v4.1.1 as previous_tag.
+Run `npm run dev` for local development. With Python Playwright and Chromium installed, run `python3 scripts/touch.py 844 390` after a build. Append an APK path to serve its bundled files in an isolated browser test. Set CF_GL=1 for SwiftShader WebGL. Set CF_GUIDE=1 to verify rack orders, the training shortcut, cancellation and permanent deletion in an isolated browser context. Set CF_CAMPUS=1 to play through a commission and test the new shortcuts. Set CF_LAB=1 to test twenty round trips to the lab and check event listener counts. In Actions, **Test Android installation** accepts a build run ID or signed release tag. To check upgrades enter v4.4.0 as build_run and v4.3.0 as previous_tag.
 
 ## Project guide
 

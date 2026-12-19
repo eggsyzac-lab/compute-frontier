@@ -28,7 +28,8 @@ for(const [key,level] of Object.entries(science)){
  const p=parameters[key]
  add("Models",key+' parameters',13, n(p)+' billion parameters', level ? 'Requires '+level+' research skill' : 'Available on day one',
    p>7 && 'Working InfiniBand switch or qualifying rack',p>=1800 && 'MoE required',p>=5000 && 'At least '+n(p)+' GB memory to train',
-   p===100000 && 'Complete Independent safety trials first')
+   p===100000 && 'Complete Independent safety trials first',
+   p>100000 && 'Pass the AI university trial for '+key+' after all four AGI studies')
 }
 for(const item of Object.values(technologies))add('Models',item.name,14,item.description,cash(item.cost))
 for(const item of Object.values(lab)){

@@ -1,3 +1,6 @@
+import { experimentalGate } from '../research'
+import { design, standard, voices, contexts, memories, agents, eligibleTeacher, type Profile } from '../research/model'
+import { operating } from '../sim/metrics'
 import type { GlobalPage } from './Global'
 import { createContext, useContext, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import {
@@ -21,6 +24,7 @@ import './drawers.css'
 
 export type Panel = 'build' | 'models' | 'team' | 'finance' | 'news' | 'asset' | 'staff'
 interface Props {
+  institute?: (initial?:string)=>void
   global: (page:GlobalPage,initial?:string)=>void
   panel: Panel
   state: GameState
@@ -405,7 +409,7 @@ const bySpecialty:Record<Specialization,string>={
   Agents:'Multi-step work and tools',
 }
 function NewRun(){
-  const {state,metrics,open,global}=useLab()
+  const {state,metrics,open,global,institute}=useLab()
   const latest=state.models[state.models.length-1]
   const families=[...new Set(state.models.map(m=>m.family||m.name))]
   const [config, setConfig] = useState<ModelConfig>(()=>({
@@ -413,7 +417,25 @@ function NewRun(){
     mix:{web:35,code:35,books:20,synthetic:10}, rlhf:true, lr:1,
   }))
   const original = useRef(config.mix)
-  function edit(changes:Partial<ModelConfig>){ setConfig(last=>({...last,...changes})) }
+  function edit(changes:Partial<ModelConfig>){
+    setConfig(last=>{
+      const next={...last,...changes}
+      if(next.profile?.teacher && !state.models.some(m=>m.id===next.profile?.teacher&&eligibleTeacher(m,next))){
+        next.profile={...next.profile,teacher:undefined}
+      }
+      return next
+    })
+  }
+  const profile=config.profile??standard
+  const designStats=design(config)
+  const teachers=state.models.filter(m=>eligibleTeacher(m,config))
+  const updateDesign=(values:Partial<Profile>)=>edit({profile:{...profile,...values}})
+  const needsNetwork=(config.size!=='7B'||config.architecture==='MoE')&&!operating(state,'switch')&&!metrics.fleetRacks
+  const needsStudy=config.size==='100T'&&(state.frontier?.stage??0)<3
+  const trial=experimentalGate(state,config.size)
+  const memoryFloor=parameters[config.size]>=5000?parameters[config.size]:0
+  const missingSkill=Math.max(0,science[config.size]-metrics.skill.research)
+  const factor=(n:number)=>Number(n.toFixed(2))+'×'
   const cost = money(trainCost(config,state))
   const estimate=trainDays(state,config)
   const days = duration(estimate)
@@ -456,7 +478,7 @@ function NewRun(){
       </div>
       <Command action={action}><BrainCircuit size={17}/>Start training · {cost}{days==='Paused'?'':' · '+days}</Command>
       <div className="cf-training-spec">
-        <Metrics items={[['Reach',workload.reach+'×'],['Serving VRAM',count(need)+' GB'],['Demand',workload.demand+'×']]} />
+        <Metrics items={[['Reach',factor(workload.reach*designStats.reach)],['Serving VRAM',count(need)+' GB'],['Demand',factor(workload.demand*designStats.load)]]} />
         {need>metrics.memory && <p className="cf-alert">Serving this model will exceed available VRAM and reduce throughput.</p>}
       </div>
       {!state.models.length && config.size==='7B' && <p className="cf-strong">Discounted first 7B run. No staff required.</p>}
@@ -483,11 +505,57 @@ function NewRun(){
         <p className={science[config.size]>metrics.skill.research?'cf-alert':''}>
           {science[config.size] ? 'Research skill '+metrics.skill.research+' / '+science[config.size]+' required' : '7B is available at any research skill level.'}
         </p>
+        {missingSkill>0&&<div className="cf-actions">
+          <button onClick={()=>open('team')}>Hire scientists · +{count(missingSkill)} needed</button>
+          {institute&&<button onClick={()=>institute()}>University</button>}
+        </div>}
+        {needsNetwork&&<button onClick={()=>open('build')}>Install an InfiniBand switch</button>}
+        {memoryFloor>0&&<p className={metrics.memory<memoryFloor?'cf-alert':''}>Training memory · {count(metrics.memory)} / {count(memoryFloor)} GB</p>}
+        {metrics.memory<memoryFloor&&<button onClick={()=>global('fleet')}>Add capacity · {count(memoryFloor-metrics.memory)} GB needed</button>}
+        {needsStudy&&<button onClick={()=>global('frontier')}>Complete independent safety trials</button>}
+        {trial&&institute&&<button onClick={()=>institute('trials')}>{trial}</button>}
         <b>Architecture</b>
         {parameters[config.size]>=1800?<p>Mixture of experts (MoE) required for {config.size}.</p>:
           <Options label="Architecture" choices={['Dense','MoE'] as const} value={config.architecture}
             change={architecture=>edit({architecture})}/>}
         <p>Mixture of experts uses a subset of parameters per token. MoE and models above 7B need an InfiniBand switch or a global rack.</p>
+      </section>
+    </details>
+    <details className="cf-tune">
+      <summary><ChevronsUpDown size={16}/>Personality &amp; distillation <b>{profile.context}K</b></summary>
+      <section className="cf-card">
+        <div className="cf-model-fields">
+          <label className="cf-stack cf-gap">Personality
+            <select aria-label="Personality" value={profile.voice} onChange={e=>updateDesign({voice:e.currentTarget.value as Profile['voice']})}>
+              {voices.map(v=><option key={v}>{v}</option>)}
+            </select>
+          </label>
+          <label className="cf-stack cf-gap">Memory
+            <select aria-label="Memory" value={profile.memory} onChange={e=>updateDesign({memory:e.currentTarget.value as Profile['memory']})}>
+              {memories.map(v=><option key={v}>{v}</option>)}
+            </select>
+          </label>
+          <label className="cf-stack cf-gap">Context window
+            <select aria-label="Context window" value={profile.context} onChange={e=>updateDesign({context:Number(e.currentTarget.value) as Profile['context']})}>
+              {contexts.map(v=><option key={v} value={v}>{v}K tokens</option>)}
+            </select>
+          </label>
+          <label className="cf-stack cf-gap">Agents
+            <select aria-label="Agents" value={profile.agents} onChange={e=>updateDesign({agents:Number(e.currentTarget.value) as Profile['agents']})}>
+              {agents.map(v=><option key={v} value={v}>{v||'Off'}</option>)}
+            </select>
+          </label>
+        </div>
+        <p>{({Neutral:'A balanced voice for any specialty.',Concise:'Short answers reduce serving demand. Best for code, robots and agents.',Socratic:'Guided questions improve reasoning. Best for language, reasoning and science.',Creative:'Imaginative answers cost more to serve. Best for media and multimodal models.'})[profile.voice]}</p>
+        <p>Memory boosts signups. Longer context improves reasoning and agents help coding. All three cost more GPU time and VRAM. Recall is simulated in the Playground.</p>
+        <label className="cf-stack cf-gap">Distillation teacher
+          <select aria-label="Distillation teacher" value={profile.teacher??''} onChange={e=>updateDesign({teacher:Number(e.currentTarget.value)||undefined})}>
+            <option value="">Train independently</option>
+            {teachers.map(m=><option key={m.id} value={m.id}>{m.name} · {m.size}</option>)}
+          </select>
+        </label>
+        <p>{teachers.length?'Transfer skills from a larger model for 40% less training time and a higher upfront fee.':'Train a larger model in this specialty to teach smaller versions.'}</p>
+        <Metrics items={[['Data fee',factor(designStats.cost)],['Run time',factor(designStats.duration)],['VRAM',factor(designStats.ram)]]}/>
       </section>
     </details>
     <details className="cf-tune">
@@ -567,6 +635,7 @@ function ModelCard({model}:{model:Model}){
       {live?<Tag><Check size={12}/>Live</Tag>:<Tag tone="purple">Trained</Tag>}
     </div>
     <p>{model.family||model.name} {model.version} · {dateLabel(model.day)}</p>
+    {model.profile&&<p>{model.profile.voice} · {model.profile.memory} memory · {model.profile.context}K context · {model.profile.agents} agents{model.profile.teacher?' · Taught by '+state.models.find(m=>m.id===model.profile?.teacher)?.name:''}</p>}
     <Metrics items={[['MMLU',s.mmlu],['SWE',s.swe],['GPQA',s.gpqa],['Arena Elo',s.elo]]}/>
     <p className={mem>metrics.memory?'cf-alert':''}>{count(mem)} GB required · {count(metrics.memory)} GB available</p>
     {mem>metrics.memory&&<p className="cf-alert">Insufficient VRAM will slow inference.</p>}
@@ -639,9 +708,11 @@ function Ranking(){
   </>
 }
 function Models(){
-  const {state}=useLab()
+  const {state,institute}=useLab()
   return <Tabs preserve={0} runActive={!!state.training} items={[
-    ['Training',<Training/>],['Library',<Library/>],['Research',<><Gateway page="frontier" title="AGI research" caption="Five trillion to 100T parameters"/><ResearchLab/></>],['Rankings',<Ranking/>],
+    ['Training',<Training/>],['Library',<Library/>],['Research',<><Gateway page="frontier" title="AGI research" caption="Five trillion to 100T parameters"/>
+      {institute&&<button className="cf-list cf-link" onClick={()=>institute()}><Mark icon={GraduationCap} tone="sky"/><span><b>AI university</b><small>Hire research teams · 250T to 1Q trials</small></span><ChevronRight size={17}/></button>}
+      <ResearchLab/></>],['Rankings',<Ranking/>],
   ]}/>
 }
 

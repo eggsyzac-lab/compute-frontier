@@ -1,3 +1,4 @@
+import Mark from '../brand/Mark'
 import {useState} from 'react'
 import {Landmark,Building2,Microscope,Globe2,BriefcaseBusiness,GraduationCap,Server,Megaphone,LifeBuoy,X,Compass,ChevronRight,LockKeyhole,CheckCircle2,BookOpen,ShieldCheck,ArrowLeft} from 'lucide-react'
 import type {GameState,Stats} from '../sim/types'
@@ -9,6 +10,11 @@ import AriaFace from '../aria/AriaFace'
 type Row=[string,string,string,string]
 const groups:[string,typeof Landmark,Row[]][]=[
  ['Headquarters',Building2,[
+  ['brand', 'Brand studio', 'Design a logo, chatbot, public site and team identities.', 'brand44'],
+  ['tower', 'Executive tower', 'Explore headquarters and visit your teams.', 'tower44'],
+  ['council', 'Executive council', 'Protect the grid and delegate emergency decisions.', 'council44'],
+  ['history', 'Company history', 'Revisit major decisions, records and results.', 'history44'],
+  ['tower:life', 'Personal life', 'Spend your own salary and manage your assets.', '65'],
   ['tour','CEO walk','Walk the campus and inspect a working server.','1'],
   ['company','Company','Office design, identity and company settings','1'],
   ['ceo','Founder life','Salary, homes and personal wealth','29'],
@@ -16,21 +22,27 @@ const groups:[string,typeof Landmark,Row[]][]=[
   ['operations','Departments','Appoint managers and read CEO reports','19'],
   ['meetings','Meetings','Staff, board reviews and invitations','30']]],
  ['Infrastructure',Server,[
+  ['projects', 'Frontier projects', 'Finance major energy, orbital and compute facilities.', 'projects44'],
   ['works','Data center','Build racks, power, cooling and network lines.','15'],
   ['lab','GPU Lab','Install a discounted rig for training.','6'],
   ['manager','Construction manager','Spending limits, approvals and maintenance','16'],
   ['fleet','Regional sites','Open campuses and order equipment in bulk.','25'],
   ['infra','Dispatch','Separate equipment for outside computing jobs','23']]],
  ['AI laboratory',Microscope,[
+  ['institute', 'University', 'Recruit faculty and pursue models up to 1Q.', 'science44'],
   ['models','Models','Train, launch and compare AI models.','7'],
   ['playground','Playground','Test your models and rate their output.','21'],
   ['global','Compute allocation','Balance new training against your live service.','11']]],
  ['Business',BriefcaseBusiness,[
+  ['factory', 'Manufacturing', 'Manage assembly, design GPUs and launch software.', 'factory44'],
   ['commissions','Commissions','Get paid for a new rack, training or uptime.','3'],
   ['enterprise','Enterprise','Bid for phone makers and other major clients.','24'],
   ['products','Products','Build apps, route traffic and sell robots.','27'],
-  ['devices','Devices','Manufacture phones, laptops and electronics.','updates']]],
+  ['devices','Devices','Manufacture phones, laptops and electronics.','56']]],
  ['Marketing',Megaphone,[
+  ['network', 'Social desk', 'Follow seven platforms, reply to creators and track reach.', 'social44'],
+  ['personal', 'CEO profile', 'Speak directly to followers.', 'personal44'],
+  ['conference', 'Developer conference', 'Host a live event for your community.', 'conference44'],
   ['social','Social','Read mentions, create profiles and share work.','21'],
   ['marketing','Marketing team','Hire a marketer and approve campaigns.','22']]],
  ['Finance',Landmark,[
@@ -45,15 +57,16 @@ const groups:[string,typeof Landmark,Row[]][]=[
  ['Global',Globe2,[
   ['global','Global operations','Map, energy, capacity and site management','11'],
   ['world','World map','Open regional offices and data centers.','26'],
-  ['rank','Valuation ranking','Compare companies and pursue $10 trillion.','updates'],
+  ['rank','Valuation ranking','Compare companies and pursue $100 trillion.','79'],
   ['news','Industry news','Review company activity and market events.','31']]],
  ['Academy',GraduationCap,[
+  ['academy:36', 'What’s new in 4.4', 'Find the new tools and protect your company.', '36'],
   ['courses','Courses','Practice skills and earn course badges.','courses'],
-  ['academy','Full illustrated guide','35 topics from your first rack to AGI','guide'],
+  ['academy','Full illustrated guide','80 topics from your first rack to 1Q','guide'],
   ['calculator','Calculator','Check uptime, daily income and salary limits.','calculator'],
   ['wiki','Game wiki','Look up terms, equipment and discoveries.','wiki'],
   ['campaign','Career','Your next objective, statements and awards','33'],
-  ['settings','Settings and backups','Export your company or adjust performance.','35']]]
+  ['settings','Settings and backups','Export your company or adjust performance.','80']]]
 ]
 type Props={s:GameState;m:Stats;close:()=>void;go:(key:string,detail?:string)=>void;guide:(topic:string)=>void;mode:(v:Guidance)=>void;focus?:string}
 export function Menu({s,m,go,guide,close,mode,focus}:Props){
@@ -63,13 +76,13 @@ export function Menu({s,m,go,guide,close,mode,focus}:Props){
  const current=s.journey?.mode??'Expert'
  const display=(n:number)=>n.toLocaleString('en-US',{notation:'compact'})
  return <section className="lead-menu" role="dialog" aria-label="Company directory" aria-modal="true">
- <header><button aria-label="Close menu" onClick={close}><X/></button><div><small>CEO OFFICE</small><b>{s.founder.name}</b></div>
+ <header><button aria-label="Close menu" onClick={close}><X/></button>{s.brand&&<Mark s={s} size={32}/>}<div><small>CEO OFFICE</small><b>{s.founder.name}</b></div>
  <button className="lead-goal" onClick={()=>select(-1)}><Compass/>Milestones</button>
  <button onClick={()=>go('aria')} className="lead-aria"><AriaFace/> Ask ARIA</button></header>
  <div className="lead-layout">
-  <nav aria-label="Management groups">{groups.map(([name,Symbol],i)=><button key={name} aria-pressed={group===i} onClick={()=>select(i)}><Symbol/>{name}</button>)}</nav>
+  <nav aria-label="Management groups">{groups.map(([name,Symbol],i)=><button key={name} aria-pressed={group===i} onClick={()=>select(i)}><Symbol/>{s.brand?.departments[i]||name}</button>)}</nav>
   <div className="lead-detail" key={group}>
-  <small>{group===-1?'PROGRESSION':'COMPANY DIRECTORY'}</small><h2><Icon/>{title}</h2>
+  <small>{group===-1?'PROGRESSION':'COMPANY DIRECTORY'}</small><h2><Icon/>{s.brand?.departments[group]&&s.brand.departments[group]!==title?s.brand.departments[group]+' · '+title:title}</h2>
   {group===-1?<><p>{s.journey?.career?'Keep each unlock once earned, even when users leave. App customers and followers count separately.':'Existing companies and non-Career games keep access without new audience requirements. Original requirements still apply.'}</p>
    <button className="lead-btn" onClick={()=>go('campaign')}>View Career goals <ChevronRight/></button>
    <h3>{users.toLocaleString('en-US')} core users · best recorded</h3>
@@ -78,7 +91,7 @@ export function Menu({s,m,go,guide,close,mode,focus}:Props){
    <div><b>{name}</b><p>{desc}</p>{!unlocked(s,k)&&<progress value={users} max={goal}/>}</div><strong>{display(goal)}</strong>
    </div>)}</>:
   rows.map(([k,name,hint,topic])=><div className="lead-entry" key={k}>
-   <button onClick={()=>go(k)}><span><b>{name}</b><p>{locked(s,k)??hint}</p></span>{locked(s,k)?<LockKeyhole/>:<ChevronRight/>}</button>
+   <button onClick={()=>go(k.split(':')[0],k.split(':')[1])}><span><b>{name}</b><p>{locked(s,k)??hint}</p></span>{locked(s,k)?<LockKeyhole/>:<ChevronRight/>}</button>
    <button aria-label={'Guide to '+name} onClick={()=>guide(topic)}><BookOpen/></button>
    </div>)}
   </div>

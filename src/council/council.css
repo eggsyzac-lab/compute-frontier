@@ -1,0 +1,24 @@
+.co-panel{display:grid;grid-template-rows:auto auto minmax(0,1fr);height:100%;background:radial-gradient(ellipse at 65% 10%,#174450,transparent 70%),#0b1722;color:#edf8fc;font:500 clamp(13px,1.2vw,18px)/1.42 Inter,system-ui,sans-serif;--border:1px solid #84acbd35}
+.co-panel header,.co-panel nav,.co-panel button,.co-panel label{display:flex;align-items:center;gap:.7em}
+.co-panel header,.co-panel nav{border-bottom:var(--border);padding:5px 2%}
+.co-panel header strong{font-size:1.24em;margin-right:auto}
+.co-panel :is(input,button,select){font:inherit;padding:.6em .86em;min-height:41px;border:var(--border);border-radius:9px;color:inherit;background:#203543}
+.co-panel :is(select,input){width:100%;accent-color:#8ff4ce}
+.co-panel svg:not(.co-ill){width:1.28em;height:1.28em;flex-shrink:0}
+.co-panel :is(nav button, .co-primary){justify-content:center;flex:1}
+.co-panel nav button{background:transparent;border:0}
+.co-panel button[aria-pressed=true]{background:#284b53;color:#a1ffdc}
+.co-panel .co-primary{background:#94efd1;color:#103135;font-weight:750;width:100%}
+.co-panel button:disabled{opacity:.55}
+.co-scroll{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:clamp(8px,1.4vw,25px);max-width:1260px;width:100%;margin:0 auto;min-height:0}
+.co-scroll article{background:#102330ee;padding:1em 1.25em;border-radius:14px;border:var(--border);min-width:0;overflow:auto;touch-action:pan-y;overflow-wrap:anywhere}
+.co-panel small{display:block;font-size:.81em;color:#8edfc9;letter-spacing:.06em;margin:.22em 0}
+.co-panel h2{font:700 1.55em/1.14 'Space Grotesk Variable',sans-serif;margin:.25em 0 .45em}
+.co-panel p{color:#c0d1d8;margin:.6em 0 .95em}
+.co-panel dl{display:grid;grid-template-columns:1fr auto;gap:6px}
+.co-panel dd{margin:0;text-align:right;color:#fdcd90}
+.co-panel label{flex-direction:column;align-items:start;margin:.8em 0}
+.co-panel .co-row{width:100%;text-align:left;justify-content:space-between;background:#183141;margin:5px 0}
+.co-entry{border-left:2px solid #528d90;padding:.25em 1em .7em}
+.co-ill{width:100%;max-height:24vh;border-radius:8px}
+@media(max-width:700px){.co-panel header span{display:none}.co-panel nav{gap:0}.co-panel nav button{padding:6px;gap:4px}.co-scroll article{padding:.75em}}

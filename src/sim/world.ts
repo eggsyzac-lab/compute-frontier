@@ -1,3 +1,4 @@
+import { checkProfile, design } from '../research/model'
 import type {
   GameState,
   HardwareKind,
@@ -54,6 +55,7 @@ export function forkSimulation(current: GameState): GameState {
     news: news.slice(),
     models: models.map((model) => ({
       ...model,
+      ...(model.profile && { profile: { ...model.profile } }),
       ...(model.release && { release: { ...model.release } }),
       ...(model.feedback && { feedback: { ...model.feedback } }),
     })),
@@ -317,6 +319,7 @@ export function validCareer(s: GameState): boolean {
     p.sentiment <= 100 &&
     modelIds.has(p.id)
   const config = (m: ModelConfig) =>
+    !checkProfile(s,m) &&
     (m.specialty === undefined || specialties.includes(m.specialty)) &&
     (m.family === undefined || (typeof m.family === 'string' && m.family.length <= 24)) &&
     (m.version === undefined || (typeof m.version === 'string' && m.version.length <= 12))
@@ -391,7 +394,7 @@ function audience(s: GameState, p: LaunchSummary, model: Model, reach: number) {
   )
   const views = round(
     reach *
-      workloads[model.specialty ?? 'Language'].reach *
+      workloads[model.specialty ?? 'Language'].reach * design(model).reach *
       (p.access === 'open' ? 1.55 : 1) *
       (0.7 + quality * 0.7) *
       businessEffects(s).growth,

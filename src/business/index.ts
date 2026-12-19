@@ -1,3 +1,4 @@
+import {privateAssets} from '../tower'
 import {locked} from '../progression'
 import {economicAssets,economyEffects} from '../economy/finance'
 import {discoveryEffects} from '../discovery'
@@ -621,7 +622,7 @@ export function netWorth(s: GameState) {
   const b = s.business
   const market = b.listingDay ? sharePrice(s) * 1e6 : valuation(s)
   return Math.round(
-    b.wallet +
+    privateAssets(s) + b.wallet +
       sum(lifestyle.filter((a) => b.assets.includes(a.id)).map((a) => a.price)) +
       (b.equity / 100) * market,
   )

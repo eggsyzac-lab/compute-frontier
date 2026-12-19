@@ -67,6 +67,7 @@ type Area = keyof typeof directory
 export type GlobalPage = Area | 'overview'
 export type Destination = { page: GlobalPage; initial?: string }
 type Props = {
+  beforeDemolish?:()=>Promise<boolean>
   s: GameState
   m: Stats
   update: (fn: (d: GameState) => void | string) => void
@@ -439,7 +440,7 @@ function Overview({ s, m, go, update, dest, launchPage }: Props) {
           )
         })}
         <button aria-label="Devices" onClick={()=>launchPage('devices')}><Smartphone/><strong>Devices</strong><span>{locked(s,'devices')?'1M users':'Hardware'}</span><ChevronRight/></button>
-        <button aria-label="Valuation ranking" onClick={()=>launchPage('rank')}><ChartNoAxesColumnIncreasing/><strong>Valuation ranking</strong><span>$10T</span><ChevronRight/></button>
+        <button aria-label="Valuation ranking" onClick={()=>launchPage('rank')}><ChartNoAxesColumnIncreasing/><strong>Valuation ranking</strong><span>$100T</span><ChevronRight/></button>
       </nav>
       <section className="gx-region" inert={allocation}>
         <Atlas s={s} current={c} choose={choose} sites={sites} />
@@ -692,7 +693,7 @@ export default function Global(props: Props) {
           {locked(s,page)?<section className="lead-locked"><LockKeyhole/><h2>{locked(s,page)}</h2><p>Free, Pro and Ultra customers all count. The unlock stays with this company.</p><button className="lead-btn" onClick={()=>props.launchPage('milestones')}>View milestones</button><button className="lead-btn" onClick={()=>props.guide(page==='enterprise'?'24':'28')}>Read the guide</button></section>:page === 'overview' ? (
             <Overview {...props} />
           ) : page === 'works' ? (
-            <Works s={s} update={update} initial={initial} train={props.train} />
+            <Works beforeDemolish={props.beforeDemolish} s={s} update={update} initial={initial} train={props.train} />
           ) : page === 'fleet' ? (
             <Fleet s={s} update={update} initial={initial} design={(id) => go('works', 'site:' + id)} />
           ) : page === 'campaign' ? (

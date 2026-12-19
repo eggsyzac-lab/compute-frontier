@@ -29,6 +29,11 @@ function note(heading:string,advice:string,why:string,label:string,dest:string,c
 
 export const topics = {
   today: 'What should I do next?',
+  outage: 'Why is the power circuit offline?',
+  identity: 'Can I change my logo or company brand?',
+  media: 'How do I host a developer conference?',
+  trials: 'How can I train a 1Q model?',
+  investment: 'Where can I build an orbital data center?',
   capacity: 'Why are users leaving?',
   money: 'Am I losing money?',
   buy: 'Which GPU should I buy?',
@@ -78,6 +83,11 @@ export const glossary = [
 
 // Only map local questions to known calculations. Unknown prompts stay on the device.
 const rules: [RegExp, Topic][] = [
+  [/\b(outages?|blackouts?|grid failure|power circuit|power cut|power offline|backup power|generator|no power|panel offline)\b/,'outage'],
+  [/\b(branding|logo|rebrand|brand|website|chatbot|slogan|rename my company)\b/,'identity'],
+  [/\b(conference|sponsorship|keynote|social desk|relay)\b/,'media'],
+  [/\b(1q|250t|500t|university|quadrillion|trials)\b/,'trials'],
+  [/\b(orbital|quantum campus|frontier projects|fusion|meridian)\b/,'investment'],
   [/\b(help|examples?|questions?)\b/,'help'],
   [/\b(what|how|why)\b.*\b(unlock|reach)\b.*\b(milestones?|features?|level|progress)\b/,'stage'],
   [/\b(release|train|build|publish|launch|make|improve|upgrade)\b.*\b(model|7b|70b|400b)\b/,'training'],
@@ -274,7 +284,13 @@ function milestones(s:GameState,m:Stats) {
 export function answer(s:GameState,m:Stats,topic:Topic):Insight {
   const issues=s.hardware.filter(x=>!!x.fault)
   switch(topic){
+    case 'identity':return note('Design your company','Open Brand studio. Pick your mark, palette and public name, then check Review before you apply.','Check the cost and recognition change before a relaunch. Publishing the simulated site also lets you track visitors.','Brand studio','brand',37)
+    case 'media':return note('Put your model on stage','In Social desk select Conference, choose a product and set your production budget.','Live demonstrations are sensitive to downtime. Your service is at '+pct(m.uptime)+' now. Aim for 97% or higher.','Open conference','conference',48,m.uptime<97)
+    case 'trials':return note('Open an AI university','After the AGI demonstration, pass the university trials in order. Start with a 100T RLHF model.','The next evaluations need a 250T model with 128K context and a 500T model with four agents. Use RLHF on both.','Open university','institute',55)
+    case 'investment':return note('Build a distributed AI city','Complete Tidevault, Farlink and Parallax. In parallel complete Helios, Catalyst and Frostline. Then commission Meridian.','Select a project to see its capital cost, construction time, lease income and running cost.','Frontier projects','projects',75)
+    case 'outage':return s.effects.outage?note('Grid outage · '+Math.max(1,s.effects.outage-s.day)+' days left','Keep your racks. Resume time for the grid to return or install a generator on a roadside plot in the affected campus.','During a blackout the panel can be offline even when there is a cable under it. Removing servers will not restore the grid.','Review backup power','council',73,true):note('The grid is available','Trace a cable from the problem rack to a working power panel. Inspect panel load and check site capacity.','Generators only supply a hall during a grid outage. Service roads must reach the hall.','Inspect the hall','works',71)
     case 'today':
+      if(s.effects.outage)return answer(s,m,'outage')
       if(s.works?.crisis)return note('A facility needs attention',s.works.crisis,'A new facility incident can pause the clock. Review the equipment before resuming.','Review incident','manager',16,true)
       if(s.discovery?.crisis)return note('A decision is waiting','Open Discovery → Decisions and review the options.','There is a free response. If seven simulation days pass without an answer, the fallback applies.','Review decision','discovery',20,true)
       if(s.liveId && m.demand>m.tokens)return capacity(s,m)
@@ -349,7 +365,7 @@ export function answer(s:GameState,m:Stats,topic:Topic):Insight {
       unlocked(s,'devices')?'Open devices':'View goals',unlocked(s,'devices')?'devices':'campaign',27)
     case 'recovery':return note('Keep a backup file','Pause the game. In Settings, export your company to a file before changing devices or updating.',
       'Load game contains weekly backups. Android and browser saves are separate. Deleting a slot also removes its local recovery copies.','Settings','settings',35)
-    case 'rank':return note('Company value · '+usd(valuation(s)),'Check your valuation against rival firms and the $10 trillion goal.',
+    case 'rank':return note('Company value · '+usd(valuation(s)),'Check your valuation against rival firms and the $100 trillion goal.',
       'Valuation estimates what the business is worth. Your spendable cash is '+usd(s.cash)+'. Model Elo is a separate competition in Models → Rankings.','Compare firms','rank',31)
     case 'funding':return note('Protect your ownership','You own '+n(s.business.equity)+'% of the company. '+(s.business.listingDay?'You are already publicly listed. Check your shares in Investors.':'Review investor funding if you need cash. An IPO requires Series A, $200,000 MRR, 60% board confidence and the CEO role.'),
       'Funding gives investors a stake. Treasury loans preserve ownership but require repayments. Your board confidence is '+pct(s.business.confidence)+'.','Investors','investors',30)

@@ -1,3 +1,6 @@
+import { reserveMW, councilEffects } from '../council/effects'
+import { design } from '../research/model'
+import { facultyCost, instituteSkill, campusUpkeep } from '../research'
 import {deviceDemand} from '../devices/load'
 import {radioDemand} from '../commissions/terms'
 import {worksEffects} from '../works'
@@ -87,7 +90,7 @@ export function counterCost(s: GameState, offer: 'bonus' | 'raise' | 'decline' |
 export function trainCost(config: ModelConfig, s?: GameState) {
   const { mix, size, architecture, rlhf } = config
   return round(
-    (s && !s.models.length && size === '7B' ? 145 : licenses[size]) *
+    design(config).cost * (s && !s.models.length && size === '7B' ? 145 : licenses[size]) *
       (0.55 +
         mix.web * 0.001 +
         mix.synthetic * 0.002 +
@@ -104,7 +107,7 @@ export const effectiveness = (p: Staff) =>
 function skills(s: GameState) {
   const levels: Record<Role, number> = { research: 0, tech: 0, safety: 0, sales: 0, cuda: 0 }
   for (const p of s.staff) levels[p.role] += effectiveness(p)
-  for (const role of Object.keys(levels) as Role[]) levels[role] = round(levels[role])
+  for (const role of Object.keys(levels) as Role[]) levels[role] = round(levels[role] + instituteSkill(s,role))
   return levels
 }
 
@@ -117,7 +120,7 @@ export function leaderboard(s: GameState): Rival[] {
 
 export function memoryNeed(s: GameState, config: ModelConfig, cuda = skills(s).cuda) {
   const precision = s.research.includes('int4') ? 0.5 : s.research.includes('fp8') ? 1 : 2
-  return Math.ceil(parameters[config.size] * precision * (1 + 0.35 / (1 + cuda / 80)))
+  return Math.ceil(parameters[config.size] * design(config).ram * precision * (1 + 0.35 / (1 + cuda / 80)))
 }
 
 function daysFor(s: GameState, config: ModelConfig, compute: number, progress = 0) {
@@ -128,7 +131,7 @@ function daysFor(s: GameState, config: ModelConfig, compute: number, progress = 
   const rate = 0.35 + config.lr * 0.65
   // First 7B starts with a public base checkpoint. Later runs train from scratch.
   const work = !s.models.length && config.size === '7B' ? 46 : trainingWork[config.size]
-  return (work * architecture * post * open * (1 - progress / 100)) / (compute * rate)
+  return (work * design(config).duration * architecture * post * open * (1 - progress / 100)) / (compute * rate)
 }
 
 // Use full- and zero-training capacity to account for dedicated servers
@@ -166,6 +169,7 @@ export function stats(s: GameState): Stats {
   const pricing = planPrices(s, live)
   const fleet = fleetEffects(s)
   const district=worksEffects(s)
+  const council=councilEffects(s)
   const research=discoveryEffects(s)
   const infra=infraEffects(s)
   const market=economyEffects(s)
@@ -223,7 +227,7 @@ export function stats(s: GameState): Stats {
     upkeep += purchaseValue(h) * 0.009
   }
   if (s.effects.outage) grid *= company>=3?.58:.32
-  const powerCap = grid + solar + backup
+  const powerCap = grid + solar + backup + (s.effects.outage ? reserveMW(s) : 0)
   cooling*=research.cooling
   heat*=research.power
   const ratio = heat / Math.max(0.035, cooling)
@@ -243,22 +247,22 @@ export function stats(s: GameState): Stats {
 
   const grants = Math.min(0.5, Object.keys(s.computeGrants).length * 0.05)
   const pool =
-    (gpu * efficiency * (1 + Math.min(network, 3) * 0.08) + economy.compute + fleet.compute + district.compute) * (1 - grants)
+    (gpu * efficiency * (1 + Math.min(network, 3) * 0.08) + economy.compute + fleet.compute + district.compute + council.compute) * (1 - grants)
   const reservedCompute=clamp(infra.reserved,0,pool)
   const shared=pool-reservedCompute
   const compute = shared + (fleet.inference + fleet.training) * (1 - grants)
   const inferenceCompute = shared * (1 - (!s.training&&company>=2 ? 0 : s.allocation / 100)) + fleet.inference * (1 - grants)
-  const trainingCompute = research.training * (company===8&&s.training?.size==='100T'?1.3:1) *
+  const trainingCompute = research.training * (s.institute?.remaining ? 0.9 : 1) * (company===8&&s.training&&parameters[s.training.size]>=100000?1.3:1) *
     ((shared * s.allocation) / 100 + fleet.training * (1 - grants)) *
     (1 + Math.min(skill.research / 400, 1.5)) *
     (stage === 4 ? 1.25 : 1 + stage * 0.05)
-  memory += fleet.memory + district.memory
+  memory += fleet.memory + district.memory + council.memory
   if (economy.compute) memory += Math.round(economy.compute * 4)
   const requiredMemory = live.id ? memoryNeed(s, live, skill.cuda) : 0
   const precisionGain = (s.research.includes('fp8') ? 1.4 : 1) * (s.research.includes('int4') ? 1.5 : 1)
   const decoder = s.research.includes('speculative') ? 1.8 : 1
   const scale =
-    Math.pow(parameters[live.size] / 7, 0.48) *
+    design(live).load * Math.pow(parameters[live.size] / 7, 0.48) *
     (live.architecture === 'MoE' ? 0.64 : 1) *
     workloads[live.specialty ?? 'Language'].demand
   const tokens = !live.id
@@ -283,13 +287,13 @@ export function stats(s: GameState): Stats {
     ultra: pricing.ultra * s.users.ultra,
   }
   const marketingPayroll = s.marketing?.staff.reduce((sum, member) => sum + member.salary, 0) ?? 0
-  const payroll = s.staff.reduce((sum, p) => sum + p.salary, s.business.salary + marketingPayroll)
-  const otherRevenue = market.income + research.income + infra.income + district.income + fleet.income + products.income + silicon.income + empire.income
+  const payroll = s.staff.reduce((sum, p) => sum + p.salary, s.business.salary + marketingPayroll + (s.institute?facultyCost(s.institute):0))
+  const otherRevenue = market.income + council.income + research.income + infra.income + district.income + fleet.income + products.income + silicon.income + empire.income
   // Consumer distribution and account servicing above the small-lab allowance.
   const distribution=s.campaign&&s.day>=s.campaign.importedUntil&&users>1e6?
     round((1-1e6/users)*(.045*users+.12*(revenue.pro+revenue.ultra))):0
   const expansionExpenses =
-    market.expenses + research.expenses + infra.expenses + district.expenses + fleet.expenses + products.expenses + silicon.expenses + empire.expenses + deals.expenses
+    market.expenses + council.expenses + (s.institute?.campuses??0)*campusUpkeep + research.expenses + infra.expenses + district.expenses + fleet.expenses + products.expenses + silicon.expenses + empire.expenses + deals.expenses
   const mrr = revenue.free + revenue.pro + revenue.ultra + enterprise + otherRevenue
   const profit = mrr - distribution - payroll - utility - penalties - round(upkeep) - expansionExpenses
   const tax = round((Math.max(0, profit) * economy.tax) / 100)

@@ -284,7 +284,12 @@ export class Stage {
   private wheel = (e: WheelEvent) => {
     e.preventDefault()
     const p = this.position(e)
-    this.target = this.zoomAt(this.target || this.camera, Math.exp(-clamp(e.deltaY * 0.0025, -0.6, 0.6)), p, p)
+    this.target = this.zoomAt(
+      this.target || this.camera,
+      Math.exp(-clamp(e.deltaY * 0.0025, -0.6, 0.6)),
+      p,
+      p,
+    )
     this.dirty = true
   }
   private down = (e: PointerEvent) => {
@@ -384,7 +389,8 @@ export class Stage {
     let actor
     if (this.inspector) {
       const q = { x: (p.x - v.cx) / v.scale, y: (p.y - v.cy) / v.scale }
-      if (!this.props.walker && (!this.props.overlay || this.props.overlay === 'none')) actor = this.crew.hit(q)
+      if (!this.props.walker && (!this.props.overlay || this.props.overlay === 'none'))
+        actor = this.crew.hit(q)
       id = hitSign(this.signs, p.x, p.y) ?? actor?.id ?? hitModel(q, this.area)
     }
     if (id === -1) id = plotAt(p, v)
@@ -444,7 +450,13 @@ export class Stage {
     const founder = walk?.frame(this.camera, this.t)
     // Follow walking out of frame when zoomed in. Leave pinch/pan, fit and
     // rotation gestures in control of the camera.
-    if (founder && walk?.follow && !this.touches.size && !this.target && this.camera.scale > this.base * 1.05) {
+    if (
+      founder &&
+      walk?.follow &&
+      !this.touches.size &&
+      !this.target &&
+      this.camera.scale > this.base * 1.05
+    ) {
       const v = this.camera
       const f = 1 - Math.exp(-delta / 105)
       this.camera = this.bound({
@@ -474,7 +486,8 @@ export class Stage {
       t = this.t
     const scene = this.scene
     if (!scene) return
-    const overlay = p.overlay && p.overlay !== 'none'
+    const maker = p.overlay === 'maker'
+    const overlay = p.overlay && p.overlay !== 'none' && !maker
     const W = this.width,
       H = this.height,
       D = this.density
@@ -552,7 +565,8 @@ export class Stage {
     if (!overlay) this.crew.drawBefore(c, this.art, Infinity)
     if (drawCEO) p.walker?.draw(c, v, t)
     if (p.campus && night > 0) bar(c, 'rgba(5,19,49,' + night * 0.51 + ')', x0, y0, W / v.scale, H / v.scale)
-    if (!p.campus && night > 0) bar(c, 'rgba(10,26,54,' + night * 0.255 + ')', x0, y0, W / v.scale, H / v.scale)
+    if (!p.campus && night > 0)
+      bar(c, 'rgba(10,26,54,' + night * 0.255 + ')', x0, y0, W / v.scale, H / v.scale)
     if (!overlay && night > 0.02)
       for (const { cell, x, y } of this.area) {
         if (p.campus && cell.kind === 'road' && !this.low) {
@@ -577,7 +591,15 @@ export class Stage {
     for (const { cell, x, y, id } of this.area) {
       if (x < x0 - U || x > x1 + U || y < y0 - 54 || y > y1 + 166) continue
       const hue = light(cell, p.active)
-      if (overlay) {
+      if (maker && cell.rack) {
+        const r = cell.rack
+        const wide = v.scale > 0.84
+        const name = wide ? r.face : r.code
+        const caption = name + ' ' + (r.tier === 5 ? 'Q' : r.tier + 1)
+        tag(c, caption, '#ffffff', x, y - height(cell) * 0.55, clamp(11 / v.scale, 11, 19))
+        if (cell.disabled || (cell.health ?? 100) < 30)
+          tag(c, '!', '#ff8a7a', x, y - height(cell) - 9, clamp(12 / v.scale, 16, 25))
+      } else if (overlay) {
         const m = metric(cell, p.overlay)
         if (m && cell.kind !== 'locked' && (!openKinds.has(cell.kind) || v.scale > 1 || id === show)) {
           tag(c, m.label, m.color, x, y, clamp(11 / v.scale, 13, 22))
@@ -586,7 +608,8 @@ export class Stage {
         const h = height(cell)
         if (cell.disabled || (cell.health ?? 100) < 30)
           tag(c, '!', '#ff8a7a', x, y - h - 9, clamp(12 / v.scale, 16, 25))
-        else if ((cell.temperature || 0) >= 49) tag(c, Math.round(cell.temperature!) + '°', hue, x, y - h - 8, 16)
+        else if ((cell.temperature || 0) >= 49)
+          tag(c, Math.round(cell.temperature!) + '°', hue, x, y - h - 8, 16)
         else if ((cell.quantity || 0) > 1) tag(c, '×' + cell.quantity, '#b7f6ed', x, y - h - 4, 16)
         else if ((cell.grade || 0) > 1 && v.scale > 0.41)
           tag(c, cell.grade === 2 ? 'II' : 'III', '#ffe1a7', x, y - h - 6, 14)
@@ -601,10 +624,18 @@ export class Stage {
         c.save()
         c.translate(x, y)
         c.globalAlpha = bad ? 0.46 : 0.77
-        this.art.model(c, { kind: p.preview, orientation: p.orientation }, v.turn)
+        this.art.model(
+          c,
+          { kind: p.preview, orientation: p.orientation, rack: p.previewRack, owner: p.owner },
+          v.turn,
+        )
         c.restore()
       }
-      const top = y - Math.max(h, p.preview ? height({ kind: p.preview }) : 0) - 29 + Math.sin(t * 4) * 3
+      const top =
+        y -
+        Math.max(h, p.preview ? height({ kind: p.preview, rack: p.previewRack }) : 0) -
+        29 +
+        Math.sin(t * 4) * 3
       const color = bad ? '#ff7357' : '#83ffcf'
       polygon(c, '#153643', x - 16, top - 7, x + 16, top - 7, x, top + 11)
       polygon(c, color, x - 12, top - 5, x + 12, top - 5, x, top + 8)
@@ -612,7 +643,8 @@ export class Stage {
     }
     c.setTransform(D, 0, 0, D, 0, 0)
     if (p.campus && p.weather !== 'clear') {
-      if (p.weather === 'fog') bar(c, linear(c, 0, 0, 0, H, '#d1e3e692', '#d6e3e517', '#c2d2d53e'), 0, 0, W, H)
+      if (p.weather === 'fog')
+        bar(c, linear(c, 0, 0, 0, H, '#d1e3e692', '#d6e3e517', '#c2d2d53e'), 0, 0, W, H)
       if (p.weather === 'rain' || p.weather === 'storm') {
         const storm = p.weather === 'storm'
         bar(c, storm ? '#172b4950' : '#253c5929', 0, 0, W, H)
