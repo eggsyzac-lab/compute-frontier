@@ -35,10 +35,22 @@ const courses = [
     ['A project lists a $40,000 price. A patent costs 25% of that. What is the filing fee?', 'USD',10000,'A patent lets you license the discovery for royalties. Licensing halves its internal benefit until you withdraw the license.'],
     ['Which choice makes a new proprietary design available as physical stock?', ['Publish the blueprint','Schedule a foundry batch','Hire a salesperson'],1,'A design describes a chip. A completed fabrication batch supplies units you can install or sell.'],
     ['You want to train 100T after meeting the Career user milestone. Which trial must be complete?', ['A new IPO','The first 7B run','Independent safety trials'],2,'Finish the 50T model with RLHF, then the safety study. Next check 100T memory, staffing and funding.']
+  ]],
+  ['Your first year', 'Choose a safe next move with ARIA', 'Careful founder', [81,87,91,92], [
+    ['Your power panels have gone dark during a temporary grid outage. What should you do first?', ['Dismantle all the servers','Check the blackout timer and backup options','Buy another training rack'],1,'Keep the layout. Power can return when the clock advances. Review the proposed repair or backup cost before spending.'],
+    ['You have $25,000. Training costs $6,000 today and the business loses $3,000 over 30 days. With no other changes, how much cash remains?', 'USD',16000,'The data fee leaves $19,000. Subtract monthly losses of $3,000 to reach $16,000.'],
+    ['You disabled executive Autopilot. A marketing campaign still spent money. Where should you check next?', ['Marketing team settings','A rack’s fiber connection','Your model’s name'],0,'Turning off executive automation leaves independent team and construction instructions in place. Review their budgets individually.']
   ]]
 ]
 
 const glossary = [
+ ['ARIA',85,'Your offline CEO assistant. Ask for a recommendation, choose a topic or check the health of your company.'],
+ ['Autopilot',91,'The switch that allows executives to act automatically within their authority. Other teams have their own controls.'],
+ ['Forecast',92,'An estimate of your cash if current conditions continue. Check the assumptions before making a purchase.'],
+ ['Practice',94,'A way to try decisions without keeping them in your company. Academy courses offer shorter exercises.'],
+ ['Quick create',89,'A guided way to choose a training plan from a purpose and a budget.'],
+ ['Relaxed',83,'A way to learn the business with bankruptcy protection.'],
+ ['Reserve',91,'Money set aside to keep an automated purchase from consuming all your operating cash. Ordinary bills still need paying.'],
  ['AGI',32,'Artificial general intelligence. The final sequence of model studies in this simulation.'],
  ['API',24,'An interface that lets another company’s software request results from your model.'],
  ['Arena Elo',13,'A competitive preference score. A higher live score raises your position against rivals.'],

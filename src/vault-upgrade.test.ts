@@ -1,9 +1,12 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
-import {startCompany,upgradeSave} from './campaign'
+import {startCompany,upgradeSave,defaultMode} from './campaign'
 import {legacyFounder} from './expansion'
+import {applyBrand,draftFor,quoteBrand} from './brand'
+import {commission,delegate} from './council'
+import {createOperations} from './operations'
 import {unlocked} from './progression'
 import {createGame, tick} from './sim'
-import {checkpoint, deleteSlot, loadSave, readBackups, readSlots, saveDirectory, saveGame, secureSlot, slotIds, weeklyBackup} from './saves'
+import {backupLabels,exportSave,parseSave,requiresUpgrade,resumeSpeed,checkpoint, deleteSlot, loadSave, readBackups, readSlots, saveDirectory, saveGame, secureSlot, slotIds, weeklyBackup} from './saves'
 import {pinUpgradeSnapshot, putSnapshot} from './vault'
 
 const platform=vi.hoisted(()=>({
@@ -35,9 +38,10 @@ vi.mock('@capacitor/preferences',()=>({
 
 const root='compute-frontier.advanced.v5.'
 const key=root+'0'
-const backup=key+'.upgrade44'
+const backup=key+'.upgrade45'
 function legacy(id=0) {
   const state=upgradeSave(createGame())
+  delete state.guidance
   state.founder.name='Company '+id
   state.users={free:16_500_000,pro:1_380_000,ultra:120_000}
   return {state,speed:2 as const,audio:false,savedAt:500+id,version:5}
@@ -59,7 +63,7 @@ beforeEach(()=>{
 })
 afterEach(()=>vi.unstubAllGlobals())
 
-describe('Advanced 4.4 update protection',()=>{
+describe('Advanced 4.5 update protection',()=>{
   it('pins a separate unmodified pre-update snapshot for all four companies, retaining each original checkpoint',async()=>{
     for(const id of slotIds) {
       const payload=JSON.stringify(legacy(id))
@@ -70,7 +74,7 @@ describe('Advanced 4.4 update protection',()=>{
     for(const id of slotIds) {
       const before=platform.bridge.get(root+id)
       await secureSlot(id,games[id])
-      const copy=platform.bridge.get(root+id+'.upgrade44')
+      const copy=platform.bridge.get(root+id+'.upgrade45')
       expect(copy).toBe(before)
       expect(platform.bridge.get(root+id)).toBe(before)
       await secureSlot(id,games[id])
@@ -80,16 +84,92 @@ describe('Advanced 4.4 update protection',()=>{
       expect(await weeklyBackup(next,id)).toBe(true)
       await secureSlot(id,(await readSlots())[id])
       expect(await checkpoint(next,id,'replaced')).toBe(true)
-      expect(platform.bridge.get(root+id+'.upgrade44')).toBe(before)
+      expect(platform.bridge.get(root+id+'.upgrade45')).toBe(before)
       expect(platform.bridge.get(root+id+'.start')).toBe(before)
-      const old=(await readBackups(id)).find(x=>x.point==='upgrade44')
+      const old=(await readBackups(id)).find(x=>x.point==='upgrade45')
       expect(old?.data.state).toEqual(s.state)
       expect((await loadSave(id))?.state).toEqual(next.state)
     }
-    expect(platform.write.mock.calls.filter(([c])=>c.key.endsWith('.upgrade44'))).toHaveLength(4)
+    expect(platform.write.mock.calls.filter(([c])=>c.key.endsWith('.upgrade45'))).toHaveLength(4)
     await deleteSlot(2,(await readSlots())[2])
-    expect(platform.bridge.has(root+'2.upgrade44')).toBe(false)
-    expect(platform.bridge.has(root+'3.upgrade44')).toBe(true)
+    expect(platform.bridge.has(root+'2.upgrade45')).toBe(false)
+    expect(platform.bridge.has(root+'3.upgrade45')).toBe(true)
+  })
+  it.each([100e9, 2e12])('opens a 4.4 empire with $%i paused without changing authority, milestones, models or prior pins',async(cash)=>{
+    const source={...legacy(),writer:'4.4.0',speed:5 as const}
+    const s=source.state
+    s.cash=150e9
+    s.users={free:940000000,pro:55000000,ultra:5000000}
+    s.models[0].name='GPT-6'
+    s.journey={mode:'Expert',career:false,peak:1_050_000_000}
+    s.works!.manager.mode='manual'
+    s.operations=createOperations()
+    s.operations.plans.research.mode='review'
+    const design={...draftFor(s),name:'Custom Systems',primary:'#de3812',online:true}
+    expect(applyBrand(s,design,quoteBrand(s,design).cost)).toBeUndefined()
+    expect(delegate(s,{power:true,tech:false,limit:800000,reserve:9000000})).toBeUndefined()
+    expect(commission(s,0)).toBeUndefined()
+    s.cash=cash
+    const saved=JSON.stringify(source)
+    const previous=[JSON.stringify(legacy(1)),JSON.stringify({...legacy(2),writer:'4.3.0'})]
+    platform.bridge.set(key,saved)
+    platform.bridge.set(key+'.upgrade43',previous[0])
+    platform.bridge.set(key+'.upgrade44',previous[1])
+
+    const selected=(await readSlots())[0]!
+    expect(requiresUpgrade(selected)).toBe(true)
+    expect(resumeSpeed(selected)).toBe(0)
+    await secureSlot(0,selected)
+    const opened=(await loadSave())!
+    expect(opened.speed).toBe(0)
+    expect(opened.state.guidance).toBeUndefined()
+    expect(JSON.stringify(opened.state)).toBe(JSON.stringify(s))
+    expect(await saveGame({...opened,speed:2})).toBe(true)
+    const resumed=(await readSlots())[0]!
+    expect(resumed.writer).toBe('4.5.0')
+    expect(resumeSpeed(resumed)).toBe(2)
+    expect(JSON.stringify(resumed.state)).toBe(JSON.stringify(s))
+    expect(platform.bridge.get(backup)).toBe(saved)
+    const labels=(await readBackups(0)).map(b=>backupLabels[b.point])
+    expect(labels.sort()).toEqual(['Before 4.3 · Protected','Before 4.4 · Protected','Before 4.5 · Protected'])
+    for(const [i,name] of ['upgrade43','upgrade44'].entries()){
+      await expect(putSnapshot(key+'.'+name,saved)).rejects.toThrow('Protected')
+      expect(platform.bridge.get(key+'.'+name)).toBe(previous[i])
+    }
+    await deleteSlot(0,resumed)
+    expect((await readBackups(0))).toEqual([])
+  })
+  it('round-trips guided companies and refuses corrupt guidance or executive orders without changing their slot',async()=>{
+    const original=startCompany(legacyFounder,{...defaultMode,assistance:'beginner',relaxed:true})
+    const save={state:original,speed:1 as const,audio:true}
+    expect(original.guidance?.relaxed).toBe(true)
+    expect(await saveGame(save)).toBe(true)
+    const copy=exportSave(save)
+    const pristine=JSON.parse(copy)
+    expect(parseSave(copy)).toEqual(save)
+    for(const invalid of [
+      null,
+      {...original.guidance,level:'bogus'},
+      {...original.guidance,relaxed:'yes'},
+      {...original.guidance,reports:[{}]},
+      {...original.guidance,lessons:-1},
+      {...original.guidance,cabinet:{...original.guidance!.cabinet,reserve:-1}},
+    ]){
+      const broken={...pristine,state:{...pristine.state,guidance:invalid}}
+      expect(parseSave(JSON.stringify(broken))).toBeNull()
+      expect(await saveGame(broken)).toBe(false)
+    }
+    expect(await loadSave()).toEqual(save)
+    expect((await readBackups(0))).toEqual([])
+  })
+  it('blocks upgrades if the archive is unreadable instead of overwriting it or the company',async()=>{
+    const saved=JSON.stringify({...legacy(),writer:'4.4.0'})
+    platform.bridge.set(key,saved)
+    platform.bridge.set(backup,'unreadable')
+    await expect(secureSlot(0,(await readSlots())[0])).rejects.toThrow()
+    expect(platform.bridge.get(backup)).toBe('unreadable')
+    expect(platform.bridge.get(key)).toBe(saved)
+    expect(platform.write).not.toHaveBeenCalled()
   })
   it('does not pin a fresh company and fails closed for a stale menu or a corrupt slot',async()=>{
     await secureSlot(0,null)
@@ -139,6 +219,8 @@ describe('Advanced 4.4 update protection',()=>{
     platform.files.set(key,payload)
     const selected=(await readSlots())[0]
     await secureSlot(0,selected)
+    expect(platform.files.get(backup)).toBe(payload)
+    expect(await checkpoint(legacy(1),0,'upgrade45' as never)).toBe(false)
     expect(platform.files.get(backup)).toBe(payload)
     await saveGame(legacy(1))
     await deleteSlot(0,(await readSlots())[0])

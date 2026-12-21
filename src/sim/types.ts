@@ -118,6 +118,7 @@ export interface Contract {
   skill: number
 }
 export interface GameState {
+  guidance?: import("../guided/state").GuidanceState
   brand?:import('../brand').Brand
   network?:import('../network').Network
   tower?:import('../tower').Tower
@@ -215,6 +216,7 @@ export interface Stats {
   enterprise: number
 }
 export type Action =
+  | { type: 'engineering'; order: import('../works/site').Order; amount: number; revision: number; day: number }
   | { type: 'rate'; id: number; helpful: boolean }
   | { type: 'rename'; id: number; name: string }
   | { type: 'launch'; plan: Launch }

@@ -335,3 +335,20 @@
 @media(max-width:470px){
   .slot[data-protected=true] small{white-space:normal}
 }
+.ad-setup .relax-toggle{display:flex;align-items:center;justify-content:space-between;width:100%;border:1px solid #425762;background:#132631;color:#e6f4f4;padding:7px 12px;min-height:37px;border-radius:8px}
+.ad-setup .relax-toggle span{color:#b3c7cc;font-weight:700}
+.ad-setup .relax-toggle[aria-pressed=true]{border-color:#70e0bd;background:#1b3f41}
+.ad-setup .relax-toggle[aria-pressed=true] span{color:#80edcf}
+/* Never center a tall settings form past the scroll origin of a short phone. */
+.setup-window .setup-grid{align-self:safe center}
+@media (max-height:370px) and (orientation:landscape){
+  .setup-window .ad-setup{align-self:start;gap:14px}
+  .ad-setup .cf-mode-intro{gap:5px}
+  .ad-setup .cf-mode-intro h3{display:none}
+  .ad-setup .cf-mode-intro p{font-size:11.5px;line-height:1.21}
+  .ad-setup .difficulty{align-self:start}
+  .ad-setup .difficulty button small{display:inline;margin-left:6px}
+  .ad-setup .difficulty button{font-size:12px;gap:5px;min-height:42px}
+  .ad-setup .start-guidance{display:flex;align-items:center;gap:10px}
+  .ad-setup .start-guidance select{margin-top:0}
+}

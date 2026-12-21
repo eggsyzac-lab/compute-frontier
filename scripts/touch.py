@@ -25,7 +25,7 @@ with sync_playwright() as pw:
         try:
             assert req.hostname=='localhost' and '..' not in path
             if apk:r.fulfill(body=apk.read('assets/public/'+path),content_type=mimetypes.guess_type(path)[0] or 'application/octet-stream')
-            else:r.fulfill(path=root/'dist'/path)
+            else:r.fulfill(path=Path(os.getenv('CF_DIST',root/'dist'))/path)
         except Exception as e:failures.append(str(e) or str(req));r.abort()
     p.route('**/*',serve)
     def tap(name):p.get_by_role('button',name=name,exact=True).first.tap()
@@ -90,13 +90,80 @@ with sync_playwright() as pw:
     p.get_by_text('Import company',exact=True).wait_for()
     print('Menu ms',int(1000*(monotonic()-start)),'network blocked, local assets only',flush=True)
     shot('menu')
-    tap('New game');shot('mode');tap('Next')
+    tap('New game');shot('mode')
+    if not os.getenv('CF_45'):
+        p.get_by_role('combobox',name='Assistance',exact=True).select_option('standard')
+    tap('Next')
     p.get_by_placeholder('Name your AI lab').fill('Aster Compute')
     p.get_by_placeholder('Your CEO name').fill('Mira')
     tap('Next');shot('location');tap('Found company')
     p.get_by_role('button',name='Data center',exact=True).wait_for()
     shot('home',800)
     assert slot()['state']['day']==1
+    if os.getenv('CF_45'):
+        def ready(label):p.get_by_role('button',name=label,exact=True).first.wait_for()
+        def choose(label):p.get_by_role('button',name=label,exact=False).last.tap()
+        def panel(name):
+            tap(name)
+            p.locator('.guide45').wait_for()
+            shot(name)
+        def close():tap('Close assistant panel')
+        company=slot()['state']
+        assert company['guidance']['level']=='beginner'
+        assert company['guidance']['compact']
+        tap('Review offer')
+        choose('Accept')
+        tap('Close commissions')
+        panel('Review rack')
+        assert slot()['state']['cash']==company['cash']-83
+        choose('Build rack')
+        shot('rack')
+        assert slot()['state']['cash']<company['cash']-83
+        tap('5x speed')
+        ready('File report')
+        tap('File report')
+        shot('earned')
+        tap('Review offer')
+        choose('Accept')
+        tap('Quick create')
+        choose('Add starter rig')
+        shot('quick')
+        p.locator('.q45-actions .q45-start').last.tap()
+        shot('train')
+        assert slot()['state']['training']
+        tap('5x speed')
+        p.get_by_role('button',name='Run at 1×',exact=True).wait_for(timeout=32000)
+        tap('5x speed')
+        ready('File report')
+        tap('File report')
+        panel('Review launch')
+        tap('Launch now')
+        shot('debut')
+        assert slot()['state']['liveId']
+        p.reload()
+        tap('Continue')
+        ready('Data center')
+        tap('Settings')
+        panel('Play style')
+        tap('Expert')
+        tap('Apply Expert')
+        close()
+        assert slot()['state']['guidance']['level']=='expert'
+        tap('Menu')
+        p.locator('.lead-entry b',has_text='Play style').tap()
+        tap('Beginner')
+        tap('Apply Beginner')
+        tap('Inbox')
+        tap('Reports')
+        shot('reports')
+        close()
+        tap('ARIA')
+        shot('aria')
+        tap('Close ARIA')
+        assert slot()['state']['liveId'] and not failures, failures
+        print('Beginner campus, commission, smart quote, training, launch, reports, ARIA and style switching passed.')
+        b.close()
+        sys.exit(0)
     if os.getenv('CF_43'):
         def academy(label):
             frame=p.frame_locator('iframe[title="Frontier Academy"]')
@@ -105,7 +172,7 @@ with sync_playwright() as pw:
             shot(label)
             frame.locator('#exit').tap()
             p.locator('iframe').wait_for(state="detached")
-        assert slot()['state']['journey']['mode']=='Guided'
+        assert slot()['state']['journey']['mode']=='Experienced'
         tap('Menu')
         shot('directory')
         tap('Guide to CEO walk')

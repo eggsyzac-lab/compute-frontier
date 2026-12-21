@@ -648,6 +648,12 @@ export default function Works({
                     </button>
                   )}
                 {powerHelp}
+                {(powerHelp || cell?.issue || (tile?.kind === 'rack' && tile.health < 55) ||
+                   (!cell && (report.off > 0 || report.hot > 0))) && (
+                  <button className="wk-go" onClick={() => window.dispatchEvent(new CustomEvent('cf:engineer', {detail: site}))}>
+                    <Wrench />Diagnose &amp; fix
+                  </button>
+                )}
                 {cell && selected !== null && selectedKind ? (
                   <div className="wk-stack">
                     <div className="wk-title">

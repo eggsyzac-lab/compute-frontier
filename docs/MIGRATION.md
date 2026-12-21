@@ -5,7 +5,7 @@
 | Original | 1 | Legacy single save |
 | 2.0 and 2.1 | 2 and 3 | Four Classic slots |
 | 3.0 | 4 | Four Classic slots and checkpoints |
-| Advanced 4.0 through 4.3 | 5 | Four independent Advanced slots and checkpoints |
+| Advanced 4.0 through 4.5 | 5 | Four independent Advanced slots and checkpoints |
 
 The release Android application ID is **com.computefrontier.tycoon.advanced**. Classic uses **com.computefrontier.tycoon.empire**. Android isolates their storage. Use a private exported file to transfer. The debug ID ends with **.debug**. The signing certificate and package name must both match for in-place upgrades.
 
@@ -57,3 +57,11 @@ The current container version and four slot keys stay unchanged. New optional st
 When opening an older slot the game pins and verifies a separate .upgrade44 snapshot before allowing edits. A failure to secure this copy stops the upgrade. Load game → Backups lists Before 4.4 and any older Before 4.3 copy. Select a free slot for recovery. The pre-demolition snapshots alternate between two days, capturing the layout before the first removal of that day. A readback failure aborts removal. Undo remains a separate, temporary construction history.
 
 Deleting a slot permanently removes its protected local copies and checkpoints. A backup exported outside the app is independent. Never clear storage or uninstall to resolve an update error. Browser and installed app storage are independent. Transfer by file if changing devices, browser origin or app variants.
+
+## Advanced 4.4 to 4.5
+
+Export a private file backup in Settings first. Leave the Android app installed and use the signed update in the same phone profile. Android app data stays under com.computefrontier.tycoon.advanced. On the web, keep the same site, browser and profile. Close other tabs running the company. The two platforms do not synchronize.
+
+Writer 4.5.0 retains schema 5. Before an older local slot can be continued or replaced, the game pins its state in a separate add-only .upgrade45 record and verifies it. If storage cannot secure the record, the game stops the update of that slot. An existing protected copy is never overwritten. The current slot resumes paused for review. Older .upgrade43 and .upgrade44 copies remain accessible. Load game → Backups → Before 4.5 · Protected restores the saved company to an empty slot if available. Replacing a full slot needs approval. Deleting a slot removes its local recovery copies too. Keep file exports independently.
+
+Returning companies have no guidance object by default. The new reports and executive jobs run only after opt-in. A layout toggle alone leaves the construction manager intact and creates no new automatic authority. Choosing Apply Beginner, Standard or Expert changes the seven new seats and construction settings as shown in Play style. Manual department, Council and other mandates remain independent. Practice flushes the paused company before copying it and skips autosaves, backup rotation, imports and demolition checkpoints until the copy is discarded. Device preferences and Academy reading progress are shared.

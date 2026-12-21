@@ -1,3 +1,4 @@
+import { quickDraft } from '../guided/trainingPlan'
 import { experimentalGate } from '../research'
 import { design, standard, voices, contexts, memories, agents, eligibleTeacher, type Profile } from '../research/model'
 import { operating } from '../sim/metrics'
@@ -412,10 +413,11 @@ function NewRun(){
   const {state,metrics,open,global,institute}=useLab()
   const latest=state.models[state.models.length-1]
   const families=[...new Set(state.models.map(m=>m.family||m.name))]
-  const [config, setConfig] = useState<ModelConfig>(()=>({
+  const [config, setConfig] = useState<ModelConfig>(()=>quickDraft.get(state)??({
     name:'', architecture:'Dense', size:'7B', specialty:'Language', family:'', version:'1.0',
     mix:{web:35,code:35,books:20,synthetic:10}, rlhf:true, lr:1,
   }))
+  useLayoutEffect(()=>{quickDraft.delete(state)},[state])
   const original = useRef(config.mix)
   function edit(changes:Partial<ModelConfig>){
     setConfig(last=>{
@@ -465,6 +467,7 @@ function NewRun(){
     </section>}
     <section className="cf-card">
       <div className="cf-pair"><h3>New training run</h3><Tag tone="gold">{config.size} · {config.architecture}</Tag></div>
+      <button onClick={()=>{quickDraft.set(state,config);window.dispatchEvent(new Event('cf:quick'))}}><Zap size={15}/>Quick create</button>
       <div className="cf-model-fields">
         <label className="cf-stack cf-gap">Model name
           <input type="text" value={config.name} maxLength={32} autoComplete="off"

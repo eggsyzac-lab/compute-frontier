@@ -11,15 +11,15 @@ const chapters = [
       ],
       [
         "Look for the orange sign",
-        "The short building with rooftop fans is your Data center. Tap its orange sign or the orange button at bottom left. The taller Office opens the business menu. Tapping the company name does the same thing."
+        "The short building with rooftop fans is your Data center. Choose Data center to see the racks. The taller Office houses your people. Opening the company controls takes you back to business decisions."
       ],
       [
         "Where did the campus go?",
-        "The room with desks and numbered floor pads is the GPU Lab. Tap Campus along the bottom to go outdoors. If you see an office with marketing staff, back out to the company menu and close it with ×."
+        "The room with desks and numbered floor pads is the GPU Lab. Choose Campus to go outdoors. If you see an office with marketing staff, back out to the company menu and close it with ×."
       ],
       [
         "Your next goal",
-        "Open Global → Career. The current stage tells you what to do next. If you already have millions of users, start with the later chapters on capacity and career goals."
+        "Open Menu → Academy → Career. The current stage tells you what to do next. If you already have millions of users, start with the later chapters on capacity and career goals."
       ]
     ]
   ],
@@ -53,7 +53,7 @@ const chapters = [
     [
       [
         "Choose The night crossing",
-        "With time paused, tap Commissions on the campus panel or the brief count at the bottom. Accept Bluewake Ferries before buying the rack. Our first setup fee was $83. Your job is to keep the ferry’s passenger list available."
+        "Pause and open Menu → Business → Commissions. Accept Bluewake Ferries before buying the rack. Our first setup fee was $83. Your job is to keep the ferry’s passenger list available."
       ],
       [
         "What counts",
@@ -122,7 +122,7 @@ const chapters = [
     [
       [
         "Find the numbered floor",
-        "Close Commissions. Tap Lab along the bottom, then Build at the top left. Under Compute, find Consumer rig. In our game the founder grant gave us 10 CU and 48 GB for $1,200."
+        "Close Commissions. Open Menu → Infrastructure → GPU Lab, then Build. Under Compute, find Consumer rig. In our game the founder grant gave us 10 CU and 48 GB for $1,200."
       ],
       [
         "Choose Install",
@@ -145,7 +145,7 @@ const chapters = [
     [
       [
         "Give the model a name",
-        "Type a name such as Nova One. Leave the specialty on Language, the model size at 7B and the architecture on Dense. The B stands for billion parameters. Leave RLHF on for human-feedback training."
+        "In the full editor type a name such as Nova One. Leave the specialty on Language, the model size at 7B and the architecture on Dense. The B stands for billion parameters. Leave RLHF on for human-feedback training."
       ],
       [
         "Use the defaults once",
@@ -199,7 +199,7 @@ const chapters = [
       ],
       [
         "Why cash still changes",
-        "Equipment, data, setup fees, job payments, loans and other one-time transactions change cash separately. Open Global → Career → Statements for a breakdown and weekly balance history."
+        "Equipment, data, setup fees, job payments, loans and other one-time transactions change cash separately. Open Menu → Academy → Career → Statements for a breakdown and weekly balance history."
       ],
       [
         "Choose a next goal",

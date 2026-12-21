@@ -5,6 +5,13 @@ import type { GameState } from './types'
 import { tick } from './index'
 
 export function interrupt(a:GameState,b:GameState){
+  // Pause only opted-in lessons at decisions the player can make now.
+  const g=b.guidance
+  if(g?.tutorial && b.day-g.start<=365 && (
+    (!!a.training&&!b.training&&!b.liveId) ||
+    (a.commissions?.order?.status==='live' && b.commissions?.order?.status!=='live') ||
+    b.day-g.start===365
+  ))return true
   return !!((!a.works?.crisis && b.works?.crisis) ||
     (!a.discovery?.crisis && b.discovery?.crisis) ||
     (a.campaign?.result==='active' && b.campaign?.result!=='active'))

@@ -1,0 +1,65 @@
+/* ARIA's desk sits on the same steel work surface as the interactive campus. */
+.guide45{height:100%;display:flex;flex-direction:column;background:radial-gradient(80% 140% at 84% 0%,#183843,#0c1821 79%);font:500 clamp(14px,1.07vw,18px)/1.42 'Inter Variable',sans-serif;color:#f6fcfb;--faint:#adc4cc;--aqua:#78e7c8}
+.guide45 header,.guide45 nav button,.guide45-copy button,.guide45-tabs,.guide45-sub,.easy-flow button{display:flex;align-items:center;gap:.65em}
+.guide45 header{padding:8px 1.7%;background:#132732;border-bottom:1px solid #38505a}
+.guide45 header b{font-variant-numeric:tabular-nums;color:var(--aqua)}
+.guide45 h1,.guide45-copy h2,.brief-goal h2{font:700 clamp(21px,2vw,34px)/1.15 'Space Grotesk Variable',sans-serif;letter-spacing:-.035em;flex:1;margin:0}
+.guide45-body{display:grid;grid-template-columns:clamp(160px,19%,300px) minmax(0,1fr);min-height:0;flex:1}
+.guide45-scroll,.guide45 nav,.easy-flow{overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
+.guide45-scroll{padding:clamp(12px,2.3vw,42px);scrollbar-gutter:stable}
+.guide45-scroll>*{max-width:1100px;margin-inline:auto}
+.guide45 nav{background:#0f2029;border-right:1px solid #b2e1e427;padding:9px}
+.guide45 nav button,.guide45 header button,.guide45-copy button{font-size:1em;display:inline-flex;align-items:center;gap:.62em;min-height:42px;border-radius:9px;padding:9px 13px;background:#1f3845;color:#f4faf9;font-weight:620;border:1px solid #b2e1e422;cursor:pointer}
+.guide45 nav button{text-align:left;width:100%;background:transparent;border:1px solid transparent;color:#c3d9df}
+.guide45 nav button:first-child{margin-bottom:6px;background:#132c36}
+.guide45 nav button svg,.guide45 header svg,.guide45-copy button svg,.easy-brief svg{width:1.28em;height:1.28em;flex:none}
+.guide45 .cf-aria-portrait,.easy-brief .cf-aria-portrait{width:2em;height:2em}
+.guide45 nav [aria-pressed=true],.guide45-tabs [aria-pressed=true],.guide45-copy .guide45-line[aria-pressed=true]{background:#17443f;color:var(--aqua);border-color:#66e5c882}
+.guide45-copy p,.guide45-copy small{margin:.45em 0 1.1em;color:var(--faint);line-height:1.5}
+.guide45-copy>small{display:block;letter-spacing:.12em;font-weight:700;color:var(--aqua);font-size:.8em}
+.guide45-copy h3{font-size:1.13em;margin:1.1em 0 .6em}
+.guide45-tabs{flex-wrap:wrap;margin-bottom:1.2em;gap:6px}
+.guide45-copy .guide45-line{width:100%;text-align:left;justify-content:space-between;background:#172e39;margin-bottom:7px;padding:12px 14px}
+.guide45-line span{flex:1}
+.guide45-copy .guide45-line small{display:block;font-size:.94em;font-weight:450;margin:3px 0 0}
+.guide45-line strong{font-size:.95em;min-width:24px}
+.guide45-callout{padding:1em;background:#112833;border-left:3px solid var(--aqua);margin:1em 0}
+.guide45-callout h3{margin-top:0}
+.guide45-item{padding-block:.55em;border-bottom:1px solid #b2e1e432}
+.guide45-item b{color:#fff}
+.guide45-group{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.guide45-group .guide45-line{margin:0}
+.guide45-copy .guide45-main,.easy-flow .brief-cta{background:linear-gradient(#ffac69,#ff924e);color:#251608;justify-content:center;border:none;font-weight:750;border-radius:8px;padding:9px 12px}
+.guide45 button:active,.easy-brief button:active{filter:brightness(1.3)}
+.easy-brief{background:linear-gradient(165deg,#16303d,#0a1720 75%)}
+.easy-brief .yard-label button{gap:6px}
+.easy-flow{padding:0 var(--pad) 14px}
+.easy-flow button{width:100%;min-height:41px;color:#c8dee4;font-weight:650;border-bottom:1px solid #b5d4de22}
+.easy-flow button b,.easy-flow button svg:last-child{margin-left:auto;color:#8adbc9}
+.easy-flow button b+svg:last-child{margin-left:0}
+.brief-goal{padding:.5em 0 .9em;border-bottom:1px solid #53656e}
+.brief-goal h2{font-size:1.54em;overflow-wrap:anywhere}
+.brief-goal p{color:#b9cfd7;font-size:1em;line-height:1.4;margin:.55em 0 .9em}
+.brief-goal .brief-stage{color:#79dfc4;border:0;min-height:34px;font-size:.94em}
+.brief-goal .brief-cta svg:last-child{color:inherit;margin:0}
+.brief-goal progress{width:100%;accent-color:#77dfc6;margin-bottom:6px}
+.yard-head .practice45{background:#ffda87;color:#30200b;font-size:.85em;line-height:1.2;font-weight:700;padding:4px 7px;border-radius:8px;height:90%;flex-shrink:0}
+.plant .yard-foot .guide45-dock button{font-size:1.04em}
+.plant .yard-foot .guide45-dock [data-key=aria] svg{height:2em;width:2em}
+@media(max-width:900px),(max-height:465px){
+ .guide45{font-size:13px}.guide45-scroll{padding:12px}.guide45 nav{padding:5px}.guide45 nav button,.guide45 header button,.guide45-copy button{min-height:36px;padding:7px 9px}.guide45 header{padding:5px 9px}
+ .guide45-body{grid-template-columns:139px minmax(0,1fr)}.guide45-copy .guide45-line{padding:9px 10px}
+ .easy-brief .yard-label{height:34px}.brief-goal{padding:.25em 0 .6em}.brief-goal .brief-stage{min-height:25px}.brief-goal h2{font-size:1.35em}.brief-goal p{margin:.35em 0 .6em}
+ .easy-flow button{min-height:35px}.plant .yard-foot .guide45-dock button{gap:4px}
+}
+@media(max-width:750px) and (orientation:landscape){
+ .plant .yard-head.easy-head .yard-meters button:nth-child(2){display:flex}
+ .plant .yard-head.easy-head .yard-meters button svg,.plant .yard-head.easy-head .yard-quiet{display:none}
+ .plant .yard-head.easy-head .yard-meters button{min-width:45px}
+ .plant .yard-foot .guide45-dock button{flex-direction:column;font-size:10px}
+}
+@media(max-width:590px){
+ .guide45-body{display:flex;flex-direction:column}.guide45 nav{display:flex;flex:none;touch-action:pan-x}
+ .guide45 nav button{width:auto;white-space:nowrap}.guide45 nav button:first-child{margin:0}
+ .guide45-group{grid-template-columns:1fr}.guide45 header b{display:none}
+}

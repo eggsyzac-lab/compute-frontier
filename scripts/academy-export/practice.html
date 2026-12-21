@@ -1,0 +1,46 @@
+<section class="screen" id="practice">
+<header><b>CF</b> PRACTICE <span>ADVANCED / @@VERSION@@</span></header>
+<h2>Check your own numbers</h2>
+<p>Pause and open Global. Put the first number in Demand and the second in Supply. You can type any scenario. This calculator runs locally, never reads a save and cannot change your company.</p>
+<form>
+<label>Demand in tokens per second<input type="number" inputmode="numeric" id="demand" min="0" step="1" value="104"></label>
+<label>Supply in tokens per second<input type="number" inputmode="numeric" id="supply" min="0" step="1" value="1399"></label>
+<label>Monthly recurring revenue in dollars<input type="number" inputmode="numeric" id="mr" min="0" step="1" value="4970"></label>
+<label>Monthly net income in dollars<input type="number" id="net" step="1" value="3760"></label>
+<output aria-live="polite"></output><button type="reset">Restore example</button>
+</form>
+<p>The 10% buffer is the target used by Auto split. The daily figure excludes one-time transactions, including loan principal. The salary shows the maximum for an active CEO, even if taking it would make the company unprofitable. Use exact figures where possible.</p>
+<footer><a href="#contents">Contents</a><a href="#s11">How uptime works ›</a></footer>
+</section>
+<script>
+const el=id=>document.getElementById(id);
+const form = document.querySelector("form");
+const fmt=v=>v.toLocaleString("en-US",{maximumFractionDigits:2});
+function calc(){
+ const [d,s,m,n]=["demand","supply","mr","net"].map(k=>+el(k).value);
+ const buffer=Math.max(0,Math.ceil(d*11/10)-s);
+ document.querySelector("output").innerText=!form.checkValidity()?'Use whole numbers. Only net income can be negative.':[
+ "Uptime  ·  "+fmt(d?Math.min(100,s*100/d):100)+"%",
+ (s>=d?"Spare capacity":"Service shortfall")+"  ·  "+fmt(Math.abs(s-d))+" t/s",
+ "Extra needed for a 10% buffer  ·  "+fmt(buffer)+" t/s",
+ "Daily operating result  ·  "+(n<0?"−":"")+"$"+fmt(Math.abs(n)/30),
+ "CEO monthly limit  ·  $"+fmt(Math.min(5000000,Math.floor(m*15/100)))
+ ].join("\n");
+}
+form.addEventListener('input',calc);
+form.addEventListener('reset',()=>setTimeout(calc,0));
+form.addEventListener('submit',e=>e.preventDefault());
+calc();
+const guide=[...document.querySelectorAll('section.chapter')];
+el('search').addEventListener('input',e=>{
+ const text=e.target.value.toLowerCase().trim();
+ const results=el('answers');
+ results.replaceChildren();
+ if(!text)return;
+ guide.filter(s=>s.textContent.toLowerCase().includes(text)).forEach(s=>{
+ const a=document.createElement('a');a.href='#'+s.id;
+ a.textContent=s.id.slice(1)+'  ·  '+s.querySelector('h2').textContent;results.append(a)
+ });
+ if(!results.children.length)results.textContent='No matches. Try “training”, “salary” or “uptime”.'
+});
+</script>

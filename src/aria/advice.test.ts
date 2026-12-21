@@ -16,7 +16,7 @@ describe('Offline company advisor',()=>{
         expect(JSON.stringify(card)).not.toMatch(/NaN|undefined|Infinity/)
         expect(card.action.dest).toBeTruthy()
         expect(+card.chapter).toBeGreaterThan(0)
-        expect(+card.chapter).toBeLessThanOrEqual(80)
+        expect(+card.chapter).toBeLessThanOrEqual(96)
       }
       expect(JSON.stringify(s)).toEqual(before)
     }

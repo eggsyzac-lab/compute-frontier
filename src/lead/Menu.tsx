@@ -10,6 +10,11 @@ import AriaFace from '../aria/AriaFace'
 type Row=[string,string,string,string]
 const groups:[string,typeof Landmark,Row[]][]=[
  ['Headquarters',Building2,[
+  ['assistance','Play style','Choose help, Relaxed or a temporary practice copy.','83'],
+  ['coach','First year','See your next action and the twelve check-ins.','82'],
+  ['health','Health','See what needs your attention.','86'],
+  ['executives','Executives','Appoint leaders and manage autopilot.','90'],
+  ['inbox','Inbox','Read your monthly report and priority alerts.','93'],
   ['brand', 'Brand studio', 'Design a logo, chatbot, public site and team identities.', 'brand44'],
   ['tower', 'Executive tower', 'Explore headquarters and visit your teams.', 'tower44'],
   ['council', 'Executive council', 'Protect the grid and delegate emergency decisions.', 'council44'],
@@ -22,6 +27,7 @@ const groups:[string,typeof Landmark,Row[]][]=[
   ['operations','Departments','Appoint managers and read CEO reports','19'],
   ['meetings','Meetings','Staff, board reviews and invitations','30']]],
  ['Infrastructure',Server,[
+  ['engineer','Smart build','Find a fault or add a connected rack.','88'],
   ['projects', 'Frontier projects', 'Finance major energy, orbital and compute facilities.', 'projects44'],
   ['works','Data center','Build racks, power, cooling and network lines.','15'],
   ['lab','GPU Lab','Install a discounted rig for training.','6'],
@@ -29,6 +35,7 @@ const groups:[string,typeof Landmark,Row[]][]=[
   ['fleet','Regional sites','Open campuses and order equipment in bulk.','25'],
   ['infra','Dispatch','Separate equipment for outside computing jobs','23']]],
  ['AI laboratory',Microscope,[
+  ['quick','Quick create','Choose a budget and train a model.','89'],
   ['institute', 'University', 'Recruit faculty and pursue models up to 1Q.', 'science44'],
   ['models','Models','Train, launch and compare AI models.','7'],
   ['playground','Playground','Test your models and rate their output.','21'],
@@ -60,9 +67,10 @@ const groups:[string,typeof Landmark,Row[]][]=[
   ['rank','Valuation ranking','Compare companies and pursue $100 trillion.','79'],
   ['news','Industry news','Review company activity and market events.','31']]],
  ['Academy',GraduationCap,[
+  ['academy:81', 'What’s new in 4.5', 'Meet ARIA and try the beginner path.', '81'],
   ['academy:36', 'What’s new in 4.4', 'Find the new tools and protect your company.', '36'],
   ['courses','Courses','Practice skills and earn course badges.','courses'],
-  ['academy','Full illustrated guide','80 topics from your first rack to 1Q','guide'],
+  ['academy','Full illustrated guide','96 topics from your first rack to 1Q','guide'],
   ['calculator','Calculator','Check uptime, daily income and salary limits.','calculator'],
   ['wiki','Game wiki','Look up terms, equipment and discoveries.','wiki'],
   ['campaign','Career','Your next objective, statements and awards','33'],
@@ -96,7 +104,7 @@ export function Menu({s,m,go,guide,close,mode,focus}:Props){
    </div>)}
   </div>
   <aside>
-   <small>COACHING</small>
+   <small>HINTS</small>
    <select aria-label="Coaching" value={current} onChange={e=>mode(e.target.value as Guidance)}>{modes.map(t=><option key={t}>{t}</option>)}</select>
    <p>{current==='Guided'?'Follow highlighted controls as you play.':current==='Experienced'?'Only key events and risks show hints.':'Guidance stays here until you ask.'}</p>
    <div className="lead-tip"><small>NEXT STEP</small><h3>{step?.headline??'Review your career'}</h3><p>{step?.help??'Check your operating results and next milestone.'}</p>

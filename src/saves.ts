@@ -1,3 +1,4 @@
+import {validGuidance} from './guided/state'
 import {validBrand} from './brand'
 import {validNetwork} from './network'
 import {validInstitute} from './research'
@@ -47,12 +48,20 @@ const classicKey = (id:Slot) => 'compute-frontier.save.v4.' + id
 const legacyKey = (id:Slot) => 'compute-frontier.save.v2.' + id
 const previousKey = (id:Slot) => 'compute-frontier.save.v3.' + id
 const version = 5
-const writer = '4.4.0'
+const writer = '4.5.0'
+export const upgradePoint = 'upgrade45'
+export const requiresUpgrade = (snapshot: Snapshot) => snapshot.writer !== writer
+export const resumeSpeed = (snapshot: Snapshot) => requiresUpgrade(snapshot) || snapshot.recovered ? 0 : snapshot.speed
 export const checkpoints = ['start','weekA','weekB','replaced'] as const
 type Checkpoint = typeof checkpoints[number]
 // Read-only in the normal checkpoint API. Neither the weekly rotation nor a
 // subsequent Restore / Replace action can overwrite this slot's upgrade copy.
-const allPoints = [...checkpoints, 'upgrade43','upgrade44','demolition','demolitionB'] as const
+const allPoints = [...checkpoints, 'upgrade43','upgrade44',upgradePoint,'demolition','demolitionB'] as const
+export const backupLabels: Record<typeof allPoints[number], string> = {
+  start:'Original', weekA:'Weekly', weekB:'Weekly', replaced:'Before replacement',
+  upgrade43:'Before 4.3 · Protected', upgrade44:'Before 4.4 · Protected', upgrade45:'Before 4.5 · Protected',
+  demolition:'Before demolition', demolitionB:'Before demolition',
+}
 const checkpointKey = (slot:Slot, point:typeof allPoints[number]) => keyFor(slot)+'.'+point
 let latestTime = 0
 let pending = Promise.resolve(true)
@@ -147,7 +156,7 @@ function valid({ state: s, speed, audio }: Save): boolean {
   }
   if(s.commissions!==undefined&&(!s.campaign||!validCommissions(s.commissions,s)))return false
   if(!validBrand(s)||!validNetwork(s)||!validInstitute(s)||!validCouncil(s)||!validVenture(s)||!validTower(s))return false
-  if(!validJourney(s)||!validDevices(s.devices,s)) return false
+  if(!validGuidance(s.guidance)||!validJourney(s)||!validDevices(s.devices,s)) return false
   if(s.campaign!==undefined&&(!validCampaign(s.campaign,s)||!s.works||!s.economy||!s.discovery))return false
   if((s.works!==undefined&&!validWorks(s.works,s))||(s.infra!==undefined&&!validInfra(s.infra,s))||
      (s.discovery!==undefined&&!validDiscovery(s.discovery,s))||(s.economy!==undefined&&!validEconomy(s.economy,s)))return false
@@ -288,8 +297,8 @@ export async function secureSlot(slot: Slot, expected: Snapshot|null) {
     if ((await occupiedSlots()).includes(slot)) throw new Error('Save changed')
     return
   }
-  if (data.writer === writer) return
-  const key = checkpointKey(slot,'upgrade44')
+  if (!requiresUpgrade(data)) return
+  const key = checkpointKey(slot,upgradePoint)
   if (await readKey(key)) return
   const value = JSON.stringify(data)
   if (hasVault()) {
@@ -339,7 +348,7 @@ export async function deleteSlot(slot:Slot,expected:Snapshot|null) {
 
 export async function loadSave(id:Slot=0):Promise<Save|null>{
   const data=await readSlot(id)
-  return data?{state:data.state,speed:data.speed,audio:data.audio}:null
+  return data?{state:data.state,speed:resumeSpeed(data),audio:data.audio}:null
 }
 
 // Limit a slow Android bridge to the active write and the newest queued value
@@ -385,6 +394,8 @@ export function saveGame(save:Save,id:Slot=0){
   return storeSave(save,keyFor(id))
 }
 export function checkpoint(save:Save,id:Slot,point:Checkpoint){
+  // The localStorage fallback has no vault guard of its own.
+  if(!checkpoints.includes(point))return Promise.resolve(false)
   return storeSave({...save,speed:0},checkpointKey(id,point))
 }
 export function weeklyBackup(save:Save,id:Slot){

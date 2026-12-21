@@ -36,8 +36,12 @@ public class CompanyStore extends Plugin {
                 SQLiteDatabase db=store.getWritableDatabase();
                 db.beginTransaction();
                 try {
-                    db.delete("snapshots","slot=? AND gen=1",new String[]{key});
-                    db.execSQL("UPDATE snapshots SET gen=1 WHERE slot=? AND gen=0",new Object[]{key});
+                    // Mirrors IndexedDB.add() for pinned backups. A second writer
+                    // cannot rotate an existing pin, even across WebView restarts.
+                    if (!key.matches("compute-frontier[.]advanced[.]v5[.][0-3][.]upgrade[0-9]+")) {
+                        db.delete("snapshots","slot=? AND gen=1",new String[]{key});
+                        db.execSQL("UPDATE snapshots SET gen=1 WHERE slot=? AND gen=0",new Object[]{key});
+                    }
                     int page=0;
                     for (int start=0;start<value.length();) {
                         int end=Math.min(value.length(),start+PAGE);

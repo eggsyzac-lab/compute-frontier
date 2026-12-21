@@ -107,3 +107,48 @@ dialog.af-dialog {
   .af-dialog .af-numbers small{font-size:9px;letter-spacing:0}
   .af-dialog .af-numbers b{font-size:12px}
 }
+
+.af-dialog nav .af-group-label {color:#d9ebed;font-size:.88em;font-weight:730;background:#172f38;border-radius:0;border-bottom:1px solid var(--af-edge)}
+.af-dialog .af-group-label[aria-expanded=true] svg {transform:rotate(180deg);color:var(--af-hi)}
+.af-dialog .af-group-label[aria-expanded=true] {color:var(--af-hi)}
+.af-dialog .af-hint,.af-dialog .af-method {font-size:.9em;line-height:1.5;color:#b9d0d4;margin-top:8px}
+.af-dialog .af-hint b {color:#9ae4cd;display:block;margin-bottom:2px}
+.af-dialog .af-score {display:flex;align-items:center;gap:15px;padding:20px 0}
+.af-dialog .af-score h2 {font-size:clamp(20px,2.4vw,29px);margin:0 0 4px}
+.af-dialog .af-score p {font-size:.94em;color:#c0d4d7}
+.af-dialog .af-score>span {padding:4px;display:grid;flex-shrink:0;border-radius:100%}
+.af-dialog .af-score b {display:grid;place-items:center;aspect-ratio:1;width:3.4em;background:#1e393f;border-radius:100%;font-variant-numeric:tabular-nums}
+.af-dialog .af-score button {margin-left:auto}
+.af-dialog .af-area {width:100%;border-top:1px solid #425b61;border-radius:0;text-align:left;display:flex;padding:15px 8px;gap:20px;--signal:var(--af-hi);align-items:flex-start}
+.af-dialog .af-area[data-level=critical] {--signal:#ff9b83}
+.af-dialog .af-area[data-level=recommended] {--signal:#ffc076}
+.af-dialog .af-area-text {flex:1;min-width:0}
+.af-dialog .af-area-title {display:flex;flex-wrap:wrap;align-items:center;gap:3px 9px}
+.af-dialog .af-area-title small {font-weight:600;color:var(--signal);font-size:.78em}
+.af-dialog .af-area b {color:var(--signal);font-size:1.1em;font-variant-numeric:tabular-nums}
+.af-dialog .af-area-reason {display:block;margin:4px 0;color:#c3d5d7;font-weight:500;line-height:1.45;font-size:.95em;overflow-wrap:anywhere}
+.af-dialog .af-area-action {display:flex;align-items:center;gap:5px;color:var(--af-hi);font-size:.9em}
+.af-dialog .af-area-action svg {height:1em}
+@media(max-height:520px),(max-width:740px) {
+  .af-dialog .af-score {gap:10px;padding:10px 0}
+  .af-dialog .af-score>span {padding:3px}
+  .af-dialog .af-score h2 {font-size:19px}
+  .af-dialog .af-score .af-guide {min-height:37px}
+  .af-dialog .af-area {padding:10px 2px;gap:8px}
+  .af-dialog .af-area-reason {margin:3px 0 4px}
+  .af-dialog .af-score .af-guide span {display:none}
+}
+@media(max-width:660px) {
+  .af-dialog header h1 span,.af-dialog .af-speak span {display:none}
+}
+@media(max-width:550px) {
+  .af-dialog .af-group {display:flex;gap:4px}
+  .af-dialog nav .af-group-label {border-radius:6px;background:#2e5057}
+  .af-dialog .af-group-label svg {display:block}
+  .af-dialog header button {padding-inline:7px;gap:4px}
+  .af-dialog header h1 {margin-left:0;font-size:16px}
+}
+@media(max-width:380px) {
+  .af-dialog header button:not(.af-speak,.af-close) svg {display:none}
+  .af-dialog header {gap:4px;padding-inline:5px}
+}

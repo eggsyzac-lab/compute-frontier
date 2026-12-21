@@ -1,4 +1,4 @@
-# Compute Frontier · Advanced Edition 4.4.0
+# Compute Frontier · Advanced Edition 4.5.0
 
 **Made by DETECH × Codex GPT 6.3 Astra**
 
@@ -8,9 +8,22 @@
 
 Run an AI company from its first GPU to a worldwide network. Design four-view server halls, fund research, bid on jobs and compete with twelve offline rival labs. The Android game is free and works offline. The browser game needs a connection to load. The optional Playground service is separate and may have provider fees. No subscription, ads, sign-in or connected AI service is required to play.
 
-## Compute Frontier Advanced 4.4.0 · Corporate Empire
+## Compute Frontier Advanced 4.5.0 · Your first year
 
-**Returning players** — export a backup file in Settings first. Keep Advanced installed. Open Compute-Frontier-v4.4.0.apk on the same phone and choose Update. Your first load from an older version pauses time and protects a copy in Load game → Backups → Before 4.4. Android and browser saves are separate.
+**Returning players** — open Settings in the old game and export a backup file. Keep Advanced installed on the same phone. Open Compute-Frontier-v4.5.0.apk and select Update. The first load pauses the clock and protects a recovery copy in Load game → Backups → Before 4.5. Check your balance and users before starting time. Browser and Android saves are separate.
+
+- New games start with Beginner guidance. Follow ARIA through a real contract, your first AI model, launch and monthly check-ins. Switch to Standard or Expert whenever you like.
+- Try **Settings → Play style → Compact campus** for five management areas. The full Menu stays available. Changing just the layout leaves spending authority alone.
+- Open ARIA → Health to see what needs work. Smart build locates faulty connections and previews the cost of a repair. Quick create shows what you can train and how it affects cash.
+- Appoint seven executives, review proposals and set spending limits. Choose which decisions to automate. Existing managers keep their permissions until you change them.
+- Practice on a temporary copy and return to the paused original. Relaxed covers cash shortfalls in Career and Endless.
+- Explore 96 illustrated chapters and eight interactive courses from the title screen or Settings.
+
+[Play in browser](https://compute-frontier.eggsyzac85545.chatgpt.site/advanced/) · [Start here](https://compute-frontier.eggsyzac85545.chatgpt.site/academy/index.html#81) · [Offline guide](https://compute-frontier.eggsyzac85545.chatgpt.site/Compute-Frontier-v4.5-Guide.pdf)
+
+[Technical notes and verification](docs/ADVANCED-45.md)
+
+## Changes in 4.4
 
 - Give your company a logo, colors, division names, custom plans, a simulated website and a chatbot.
 - Read seven social platforms, reply as CEO, sponsor creators and stage developer conferences.
@@ -30,7 +43,7 @@ Run an AI company from its first GPU to a worldwide network. Design four-view se
 
 Start at **Frontier Academy** on the title screen, or choose **Academy** while playing. Open **Menu** to change coaching, find a department or read its lesson. Walk the server halls as CEO, ask ARIA for offline advice and grow a consumer electronics business. Compare valuations against twelve rivals.
 
-**Updating a company?** First export a backup file in Settings. Keep Advanced installed and choose Update when opening the signed APK. We protect a copy before upgrading an old slot. Check **Load game → Backups → Before 4.4**. Existing companies keep their access. Only new Careers use the audience unlocks.
+**Updating a company?** First export a backup file in Settings. Keep Advanced installed and choose Update when opening the signed APK. We protect a copy before upgrading an old slot. Check **Load game → Backups → Before 4.5**. Existing companies keep their access. Only new Careers use the audience unlocks.
 
 ## Changes in 4.2
 
@@ -52,7 +65,7 @@ On a keyboard, **L** switches between Lab and Campus, **B** opens Data center, *
 
 ## Install and transfer on a phone
 
-**Already playing Advanced 4.0, 4.1, 4.2 or 4.3?** Keep the game installed, export a backup through Settings and open the signed [4.4.0 APK](https://compute-frontier.eggsyzac85545.chatgpt.site/#android) on that device. Choose Update, then Continue. A test build with the .debug suffix uses a separate app identity. Use a file backup if moving from a test build or another device.
+**Already playing Advanced 4.0 through 4.4?** Keep the game installed, export a backup through Settings and open the signed [4.5.0 APK](https://compute-frontier.eggsyzac85545.chatgpt.site/#android) on that device. Choose Update, then Continue. A test build with the .debug suffix uses a separate app identity. Use a file backup if moving from a test build or another device.
 
 **Moving from Classic?**
 
@@ -64,7 +77,7 @@ On a keyboard, **L** switches between Lab and Campus, **B** opens Data center, *
 
 ## First shift
 
-Choose **New game → Career**. Name your company and CEO. Choose a logo, brand color, founding location and budget. Hard starts in a garage with $15,000. Founder challenge starts in a bedroom with $2,500. Normal starts in a rented office with $100,000. Easy starts with $500,000.
+Choose **New game → Career**. Keep Beginner selected to have ARIA guide you. **AI models → GPU Lab** opens the original equipment room. The shortcuts below also work through **Menu**. Name your company and CEO. Choose a logo, brand color, founding location and budget. Hard starts in a garage with $15,000. Founder challenge starts in a bedroom with $2,500. Normal starts in a rented office with $100,000. Easy starts with $500,000.
 
 - Open **Data center** and try **Preview rack**, or start a commission and follow its brief. In **Models**, name a 7B model, choose a dataset and start training. Press 1× to start time. Launch the finished model commercially. Check uptime before increasing subscription prices.
 - Open **Data center** from the bottom bar. Inspect the striped service rows, rotate, tap a bay or drag from the build handle. Zoom and pan to check lines. Tap **View campus** to add a building. The original lab inventory stays on the original floor.
@@ -103,7 +116,7 @@ chmod +x gradlew
 
 The APK appears in `android/app/build/outputs/apk/debug/app-debug.apk`. For a release, set **CF_KEYSTORE** to the absolute file path of the owner key and **CF_PASSWORD** in the local environment. Run `./gradlew assembleRelease bundleRelease` in android. The outputs are `app/build/outputs/apk/release/app-release.apk` and `app/build/outputs/bundle/release/app-release.aab`. Verify them with the Android SDK's apksigner and JDK jarsigner. Do not distribute an unsigned build.
 
-Run `npm run dev` for local development. With Python Playwright and Chromium installed, run `python3 scripts/touch.py 844 390` after a build. Append an APK path to serve its bundled files in an isolated browser test. Set CF_GL=1 for SwiftShader WebGL. Set CF_GUIDE=1 to verify rack orders, the training shortcut, cancellation and permanent deletion in an isolated browser context. Set CF_CAMPUS=1 to play through a commission and test the new shortcuts. Set CF_LAB=1 to test twenty round trips to the lab and check event listener counts. In Actions, **Test Android installation** accepts a build run ID or signed release tag. To check upgrades enter v4.4.0 as build_run and v4.3.0 as previous_tag.
+Run `npm run dev` for local development. With Python Playwright and Chromium installed, run `python3 scripts/touch.py 844 390` after a build. Append an APK path to serve its bundled files in an isolated browser test. Set CF_45=1 for the complete guided path including both commissions, training and launch. Set CF_GL=1 for SwiftShader WebGL. Set CF_GUIDE=1 to verify rack orders, the training shortcut, cancellation and permanent deletion in an isolated browser context. Set CF_CAMPUS=1 to play through a commission and test the new shortcuts. Set CF_LAB=1 to test twenty round trips to the lab and check event listener counts. In Actions, **Test Android installation** accepts a build run ID or signed release tag. To check upgrades enter v4.5.0 as build_run and v4.4.0 as previous_tag.
 
 ## Project guide
 

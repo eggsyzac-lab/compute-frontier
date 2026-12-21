@@ -1,0 +1,53 @@
+.ex45 {container-type:inline-size;display:grid;gap:10px;min-width:0;color:#eff8f9;font:500 13px/1.4 Inter,sans-serif;text-align:left;overflow-wrap:anywhere}
+.ex45 .ex45-row,.ex45 .ex45-option,.ex45 .ex45-seat {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ex45 .ex45-row {justify-content:space-between}
+.ex45 .ex45-row>span,.ex45 p {font-size:12px;color:#b6cdd5;line-height:1.45;margin:0}
+.ex45 strong {font:700 17px/1.25 Space,Inter,sans-serif}
+.ex45 .ex45-seat {flex-wrap:nowrap;color:#a2e3db}
+.ex45 .ex45-seat select {flex:1 1 auto;min-width:0}
+.ex45 :is(input,select,button) {min-height:41px;padding:8px 10px;color:#eaf7f7;border:1px solid #36515e;border-radius:9px;background:#0a1821;font-size:13px;font-weight:630;min-width:0}
+.ex45 button {display:inline-flex;align-items:center;gap:6px;justify-content:center;background:#1a3442;line-height:1.25}
+.ex45 .ex45-power[aria-checked=true],.ex45 button[aria-pressed=true] {background:#174440;border-color:#4e9f92;color:#a3f1d9}
+.ex45 button.ex45-highlight {background:#ffae76;color:#271a0e;border-color:#fac08e;font-weight:720}
+.ex45 button:disabled {opacity:.6}
+.ex45 .ex45-modes {display:grid;grid-template-columns:1fr 1.46fr 1fr;gap:5px}
+.ex45 .ex45-modes button {padding-inline:3px}
+.ex45 .ex45-info {display:grid;gap:3px;min-width:0}
+.ex45 .ex45-pane {display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:12px;background:linear-gradient(120deg,#163440,#10222b);border:1px solid #365161;border-radius:12px}
+.ex45 .ex45-pane button {justify-self:start}
+.ex45 .ex45-pane p svg {display:inline-block;vertical-align:middle;margin-right:5px}
+.ex45 .ex45-notice {color:#ffc38c}
+.ex45 .ex45-fields {display:grid;gap:8px;align-items:end;grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr))}
+.ex45 .ex45-fields label {display:grid;min-width:0;gap:5px;color:#c3d6da;font-size:12px}
+.ex45 .ex45-option {border-top:1px solid #38515a;padding:8px 0}
+.ex45 .ex45-option>*:first-child {flex:1 1 150px}
+.ex45 summary {color:#a0d2e8;padding:8px 0;cursor:pointer}
+.ex45 details p {margin-bottom:8px}
+@container(max-width:360px) {
+ .ex45 .ex45-modes button {font-size:12px}
+ .ex45 .ex45-modes button svg,.ex45 .ex45-seat svg {display:none}
+ .ex45 .ex45-pane {padding:8px}
+ .ex45 .ex45-row>span {order:1;width:100%}
+}
+.ex45 .ex45-work,.ex45 .ex45-role,.ex45 .ex45-task {display:grid;align-content:start;grid-template-columns:minmax(0,1fr);gap:10px;min-width:0}
+.ex45 .ex45-info p:first-of-type {color:#87dbd1;font-weight:650;margin-bottom:3px}
+@container(min-width:445px){
+ .ex45 .ex45-work {grid-template-columns:minmax(207px,.93fr) minmax(0,1.12fr);gap:12px}
+ .ex45 .ex45-role {padding:11px;border:1px solid #2f4b57;background:#102630;border-radius:12px}
+ .ex45 .ex45-info {padding-inline:4px}
+}
+@container(min-width:445px) and (max-width:610px){
+ .ex45 .ex45-role {padding:0;border:0;background:none}
+ .ex45 .ex45-modes button {font-size:12px}
+ .ex45 .ex45-seat svg,.ex45 .ex45-modes button svg {display:none}
+ .ex45 .ex45-pane {padding:9px}
+ .ex45 .ex45-role,.ex45 .ex45-task {gap:6px}
+ .ex45 .ex45-work {gap:9px}
+}
+@container(min-width:800px){
+ .ex45 .ex45-role,.ex45 .ex45-pane {padding:18px}
+ .ex45 .ex45-info {gap:6px}
+ .ex45 .ex45-info p,.ex45 .ex45-pane p,.ex45 summary,.ex45 :is(input,select,button) {font-size:14px}
+ .ex45 strong {font-size:21px}
+}
+.ex45 button.ex45-next {color:#9ef1dc;background:#12332f;border-color:#376962}

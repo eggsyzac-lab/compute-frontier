@@ -1,3 +1,4 @@
+import {copy} from "./sim/world"
 import { createRoot } from 'react-dom/client'
 import { Component, lazy, Suspense, useState, type ReactNode } from 'react'
 import { Welcome } from './ui/Welcome'
@@ -25,12 +26,15 @@ class RecoveryBoundary extends Component<{children:ReactNode},{failed:boolean}>{
 }
 function App() {
   const [guide,showGuide]=useState(false)
-  const [active,activate]=useState<{slot:Slot;initial:Save}|null>(null)
+  const [active,activate]=useState<{slot:Slot;initial:Save;real?:Save}|null>(null)
   const [page,setPage]=useState<'home'|'profile'|'load'>('home')
   const [audio,setAudio]=useState(preferences)
   const [recovery,setRecovery]=useState(interruptedSlot)
   return active?<RecoveryBoundary><Suspense fallback={<div className="loading"><img src="./mark.svg" width="52" alt=""/>OPENING CAMPUS</div>}>
-    <Game slot={active.slot} initial={active.initial} exit={(target,audio)=>{
+    <Game key={active.real?'practice':'company'} practice={!!active.real} switchCopy={snapshot=>{
+      if(active.real)activate({slot:active.slot,initial:active.real})
+      else activate({slot:active.slot,initial:copy(snapshot),real:snapshot})
+    }} slot={active.slot} initial={active.initial} exit={(target,audio)=>{
       running(null);setRecovery(null);setPage(target);setAudio(audio);activate(null)
     }}/>
   </Suspense></RecoveryBoundary>:<>

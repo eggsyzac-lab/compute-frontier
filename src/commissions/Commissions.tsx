@@ -12,7 +12,7 @@ import './commissions.css'
 type Props = {
   s: GameState
   update: (fn: (draft: GameState) => string | void) => void
-  visit: (where: 'build' | 'models' | 'works' | 'infra' | 'discovery') => void
+  visit: (where: 'engineer' | 'quick' | 'build' | 'models' | 'works' | 'infra' | 'discovery') => void
   close: () => void
 }
 const money = (v: number) => '$' + v.toLocaleString('en-US', { maximumFractionDigits: 0 })
@@ -241,8 +241,8 @@ export default function Commissions({ s, update, visit, close }: Props) {
               ) : (
                 <>
                   <button onClick={() => ask(true)}>Withdraw</button>
-                  <button className="cm-cta" onClick={() => visit(check.next)}>
-                    {actions[check.next]}
+                  <button className="cm-cta" onClick={() => check.ok?close():visit(s.guidance?.compact&&id===0?'engineer':s.guidance?.compact&&id===1&&!s.training?'quick':check.next)}>
+                    {check.ok?'Back to campus':s.guidance?.compact&&id===0?'Smart build':s.guidance?.compact&&id===1&&!s.training?'Quick create':actions[check.next]}
                     <ArrowRight />
                   </button>
                 </>

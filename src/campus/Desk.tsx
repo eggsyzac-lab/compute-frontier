@@ -59,7 +59,7 @@ import { commissionSummary, inspect } from '../commissions'
 import { yard } from './route'
 import './desk.css'
 
-export type Route =
+export type Route = import('../guided/year').Route45
   | 'council' | 'brand' | 'tower'
   | 'aria' | 'academy' | 'tour' | 'menu' | 'milestones' | 'devices' | 'rank'
   | 'campus'
@@ -102,12 +102,14 @@ export function Instruments({
   nav,
   speed,
   run,
+  endPractice,
   audio,
   mute,
-}: Session & { speed: Speed; run: (n: Speed) => void; audio: boolean; mute: () => void }) {
+}: Session & { endPractice?:()=>void; speed: Speed; run: (n: Speed) => void; audio: boolean; mute: () => void }) {
+  const compact=s.guidance?.compact
   const critical = m.throttle > 0 || m.temp > 44
   return (
-    <header className="yard-head">
+    <header className={'yard-head'+(compact?' easy-head':'')}>
       <button
         className="yard-company"
         onClick={() => nav('company')}
@@ -134,8 +136,8 @@ export function Instruments({
         <button onClick={() => nav('finance')}>
           <TrendingUp />
           <span>
-            <small>MRR</small>
-            <b>{money(m.mrr)}</b>
+            <small>{compact?'Profit/mo':s.guidance?.plain?'Revenue/mo':'MRR'}</small>
+            <b>{money(compact?m.net:m.mrr)}</b>
           </span>
         </button>
         <button onClick={() => nav('finance')}>
@@ -145,25 +147,25 @@ export function Instruments({
             <b>{count(m.users)}</b>
           </span>
         </button>
-        <button onClick={() => nav('site')}>
+        {!compact&&<button onClick={() => nav('site')}>
           <Zap />
           <span>
             <small>Power</small>
             <b>{watts(m.power + m.fleetPower)}</b>
           </span>
-        </button>
-        <button onClick={() => nav('site')} data-alarm={critical}>
+        </button>}
+        {!compact&&<button onClick={() => nav('site')} data-alarm={critical}>
           <Thermometer />
           <span>
             <small>Lab temp</small>
             <b>{m.temp.toFixed(1)}°C</b>
           </span>
-        </button>
+        </button>}
       </div>
-      <div className="yard-date">
+      {endPractice?<button className="practice45" aria-label="Return to company" onClick={endPractice}>Practice<br/>Return to company</button>:<div className="yard-date">
         <small>Day {s.day.toLocaleString('en-US')}</small>
         <b>{dateLabel(s.day)}</b>
-      </div>
+      </div>}
       <div className="yard-speed">
         {([0, 1, 2, 5] as const).map((v) => (
           <button
@@ -581,7 +583,16 @@ export function Dock({
   )
   return (
     <footer className="yard-foot">
-      <nav aria-label="Management">
+      <nav aria-label="Management" className={s.guidance?.compact?'guide45-dock':''}>
+        {s.guidance?.compact?<>{link('menu',<LayoutGrid/>,'Menu')}
+          {link('office45',<Building2/>,'Company',!!s.poach)}
+          {link('works',<Server/>,'Data center',alert,yard(site,starterAt))}
+          {link('ai45',<Cpu/>,'AI models',!!s.models.length&&!s.liveId)}
+          {link('business45',<Landmark/>,'Business',s.cash<0)}
+          {link('world45',<Globe2/>,'World')}
+          {link('aria',<AriaFace/>,'ARIA')}
+          {lab&&link('campus',<Building2/>,'Campus')}
+        </>:<>
         {link('menu',<LayoutGrid/>,'Menu',!!(s.poach||s.discovery?.crisis||countNews))}
         {link('works', <Server />, 'Data center', alert, yard(site, starterAt))}
         {link(lab ? 'campus' : 'lab', lab ? <Building2 /> : <FlaskConical />, lab ? 'Campus' : 'Lab')}
@@ -599,7 +610,7 @@ export function Dock({
         {link('global', <Globe2 />, 'Global')}
         {link('tour',<Footprints/>,'CEO walk')}
         {link('aria',<AriaFace/>,'ARIA')}
-        {link('academy',<GraduationCap/>,'Academy')}
+        {link('academy',<GraduationCap/>,'Academy')}</>}
         <button
           data-key="expand"
           aria-pressed={!collapsed && !view}
@@ -612,11 +623,11 @@ export function Dock({
         </button>
       </nav>
       <div className="yard-wire">
-        <button className="yard-bulletin" onClick={() => nav('news')} aria-label="News">
+        {s.guidance?.compact?<button className="yard-bulletin" onClick={()=>nav('inbox')}><Inbox/><b>Inbox</b><span>{s.guidance.reports.length?'CEO report · Day '+s.guidance.reports[0].day:'Company updates'}</span></button>:<button className="yard-bulletin" onClick={() => nav('news')} aria-label="News">
           <Radio />
           <b>WIRE</b>
           <span>{latest?.title ?? 'No company news yet'}</span>
-        </button>
+        </button>}
         <button onClick={() => nav('commissions')} title="Commissions">
           <Inbox />
           {job.pending
@@ -627,10 +638,10 @@ export function Dock({
                 ? '1 brief'
                 : job.offers + ' briefs'}
         </button>
-        <button onClick={() => nav('campaign')}>
+        {s.guidance?.compact?<button onClick={()=>nav('academy')}><GraduationCap size={16}/> Academy</button>:<button onClick={() => nav('campaign')}>
           <Emblem size={17} />
           {count(m.rawCompute)} CU
-        </button>
+        </button>}
         <button className="yard-play" onClick={() => run(speed ? 0 : 1)}>
           {speed ? <Pause /> : <Play />}
           {speed ? 'Pause · ' + speed + '×' : 'Start clock'}

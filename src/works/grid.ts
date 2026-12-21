@@ -117,7 +117,8 @@ function inspectRoom(s: GameState, id: number, r: Room, env: Environment, visual
     bandwidth = zeros(),
     cooling = zeros(),
     heat = zeros()
-  let mw = 0,
+  let delivered = 0,
+    mw = 0,
     expenses = 0,
     racks = 0,
     compute = 0,
@@ -216,6 +217,7 @@ function inspectRoom(s: GameState, id: number, r: Room, env: Environment, visual
       if (id !== 0) lost += (1 - throughput) * (c.quantity ?? 1)
       continue
     }
+    delivered += throughput
     if (c.temperature >= 64) hot++
     if (throughput === 0) off++
     racks++
@@ -236,6 +238,7 @@ function inspectRoom(s: GameState, id: number, r: Room, env: Environment, visual
     }
   return {
     at: r.at,
+    delivered,
     cells,
     mw,
     expenses,
@@ -380,8 +383,8 @@ export function analyze(s: GameState, e: Estate, visual = true) {
 // undo. Daily health loss invalidates the old estate explicitly.
 type Totals = Pick<
   ReturnType<typeof analyze>,
-  'compute' | 'memory' | 'expenses' | 'lab' | 'mw' | 'racks' | 'lost'
->
+  'compute' | 'memory' | 'expenses' | 'lab' | 'mw' | 'racks' | 'lost' | 'off' | 'hot'
+> & { delivered: number }
 const frames = new WeakMap<
   Estate,
   { day: number; inventory: number; country: string; outage: boolean; reserve: number; heat: boolean; totals: Totals }
@@ -389,7 +392,7 @@ const frames = new WeakMap<
 export function invalidateTotals(e: Estate) {
   frames.delete(e)
 }
-function summarize(s: GameState, e: Estate): Totals {
+export function summarize(s: GameState, e: Estate): Totals {
   const prev = frames.get(e),
     inventory = attached(s, e.id),
     country = locationOf(s, e.id).id
@@ -404,8 +407,9 @@ function summarize(s: GameState, e: Estate): Totals {
     prev.heat === heat
   )
     return prev.totals
-  const { compute, memory, expenses, lab, mw, racks, lost } = analyze(s, e, false)
-  const totals = { compute, memory, expenses, lab, mw, racks, lost }
+  const { compute, memory, expenses, lab, mw, racks, lost, off, hot, rooms } = analyze(s, e, false)
+  const delivered = rooms.reduce((sum, room) => sum + room.delivered, 0)
+  const totals = { compute, memory, expenses, lab, mw, racks, lost, off, hot, delivered }
   frames.set(e, { day: s.day, inventory, country, outage, heat, reserve:reserveMW(s), totals })
   return totals
 }

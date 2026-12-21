@@ -1,3 +1,5 @@
+import { monthly, safetyNet } from "../guided/state"
+import { runCabinet } from "../guided/executives"
 import { design, transfer } from '../research/model'
 import {dailyBrand} from '../brand'
 import {dailyNetwork} from '../network'
@@ -507,6 +509,15 @@ function advanceDay(s: GameState) {
   }
   rememberPeak(s,news,m.users)
   if(s.campaign||s.council) dailyCouncil(s,m)
+  if(s.guidance){
+    runCabinet(s)
+    safetyNet(s)
+    const g=s.guidance
+    if(s.day>g.start && (s.day-g.start)%30===0){
+      g.reports.unshift(monthly(s,stats(s)))
+      g.reports.length=Math.min(12,g.reports.length)
+    }
+  }
   protectSandbox(s)
 }
 

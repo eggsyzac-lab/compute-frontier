@@ -1,4 +1,6 @@
 import { runDesignError } from '../research'
+import { build, quote } from '../works/orders'
+import { estateOf } from '../works/site'
 import { balance } from './frontier'
 import { rememberPeak } from '../progression'
 import type { Action, GameState, ModelConfig } from './types'
@@ -80,6 +82,18 @@ function firstFree(s: GameState) {
 export function reason(s: GameState, a: Action): string | null {
   const funds = (cost: number) => (s.cash < cost ? 'Not enough cash.' : null)
   switch (a.type) {
+    case 'engineering': {
+      // An engineering quote can only add utilities, install equipment or service it.
+      // Never accept property purchases, demolition, blueprints or a stale order.
+      const o = a.order
+      if (o.pattern !== undefined || !['rack','repair','cable','fiber','pipe','power','switch','air',
+        'liquid','immersion','generator','substation','road'].includes(o.kind)) return 'Use the construction editor for this order.'
+      if (s.day !== a.day || estateOf(s, o.site).edits !== a.revision) return 'This site changed. Review the new quote.'
+      const q = quote(s, o)
+      if (typeof q === 'string') return q
+      if (q.amount <= 0 || a.amount !== q.amount) return 'The cost changed. Review the new quote.'
+      return funds(q.amount)
+    }
     case 'rename': {
       const name = a.name.trim()
       if (!s.models.some((m) => m.id === a.id)) return 'Model unavailable.'
@@ -210,6 +224,9 @@ function execute(s: GameState, a: Action) {
   // These actions remove subscribers immediately, before the daily settlement.
   if (a.type === 'tier' || a.type === 'rescue') rememberPeak(s, news)
   switch (a.type) {
+    case 'engineering':
+      build(s, a.order)
+      break
     case 'rename': {
       const m = s.models.find((m) => m.id === a.id)!
       const previous = m.name

@@ -1,3 +1,7 @@
+import { applyAction } from './sim/commands'
+import { fileReport } from './commissions'
+import { routes, visitLesson, type Route45 } from './guided/year'
+import Brief from './guided/Brief'
 import {chronicle} from "./council"
 import { Menu, Gate } from './lead/Menu'
 import { nextStep } from './lead/Coach'
@@ -48,6 +52,7 @@ import { running } from './recovery'
 import './ui/game.css'
 import './lead/lead.css'
 
+const Guide45=lazy(()=>import('./guided/Guide'))
 const ARIA=lazy(()=>import('./aria/ARIA'))
 const Academy=lazy(()=>import('./academy/Academy'))
 const Devices=lazy(()=>import('./devices/Devices'))
@@ -64,7 +69,7 @@ const extensions={
   history:lazy(()=>import('./council/Council')),
   projects:lazy(()=>import('./council/Council')),
 }
-type OverlayPage=keyof typeof extensions|'tour'|'aria'|'menu'|'milestones'|'devices'|'rank'
+type OverlayPage=Route45|keyof typeof extensions|'tour'|'aria'|'menu'|'milestones'|'devices'|'rank'
 const Commissions = lazy(() => import('./commissions/Commissions'))
 const Global = lazy(() => import('./ui/Global'))
 const Marketing = lazy(() => import('./marketing/Marketing').then((m) => ({ default: m.Marketing })))
@@ -99,10 +104,13 @@ const titles = {
 type View = keyof typeof titles
 export default function Game({
   initial,
+  practice, switchCopy,
   slot,
   exit,
 }: {
   initial: Save
+  practice:boolean
+  switchCopy:(snapshot:Save)=>void
   slot: Slot
   exit: (page: 'home' | 'profile' | 'load', audio: boolean) => void
 }) {
@@ -159,7 +167,26 @@ export default function Game({
     if(target && locked(state,target)){showGate(target);return}
     setScreen(target)
   }
+  const extraAction=useRef<(key:string,detail?:string)=>void>(()=>{})
+  extraAction.current=launchPage
+  useEffect(()=>{
+    const smart=(e:Event)=>extraAction.current('engineer',String((e as CustomEvent).detail??0))
+    const quick=()=>extraAction.current('quick')
+    window.addEventListener('cf:engineer',smart)
+    window.addEventListener('cf:quick',quick)
+    return ()=>{window.removeEventListener('cf:engineer',smart);window.removeEventListener('cf:quick',quick)}
+  },[])
   function launchPage(key:string,detail?:string){
+    if(key==='clock'||key==='pause'){overlay(null);open(null);run(key==='clock'?1:0);return}
+    if(key==='debut'){launchPage('coach');return}
+    if(key==='file'){
+      updateGlobal(d=>fileReport(d));overlay(null);return
+    }
+    if(state.guidance?.tutorial && ['finance','team','social','health','executives','discovery','fleet','inbox'].includes(key)){
+      const next={...state,guidance:{...state.guidance}}
+      visitLesson(next,key)
+      if(next.guidance.lessons!==state.guidance.lessons)change(d=>visitLesson(d,key))
+    }
     if(['academy','calculator','courses','wiki'].includes(key)){
       guide(detail??(key==='academy'?'guide':key))
       return
@@ -171,7 +198,7 @@ export default function Game({
     setPortal(null)
     setScreen(null)
     open(null)
-    if(Object.hasOwn(extensions,key)||['menu','aria','milestones','devices','rank','tour'].includes(key)){
+    if(Object.hasOwn(routes,key)||Object.hasOwn(extensions,key)||['menu','aria','milestones','devices','rank','tour'].includes(key)){
       overlay(key as OverlayPage); return
     }
     if(['marketing','ceo','investors','meetings','world','operations','social','playground','commissions'].includes(key)){
@@ -230,8 +257,40 @@ export default function Game({
   function closeScreen() {
     visit(null)
   }
+  async function togglePractice(){
+    if(leaving)return
+    if(practice){switchCopy(snapshot.current);return}
+    setLeaving(true)
+    const real={...snapshot.current,speed:0 as const}
+    const ok=await saveGame(real,slot)
+    if(!ok||snapshot.current.state!==real.state){
+      setLeaving(false)
+      notice('Practice could not start. Check storage and try again.')
+      return
+    }
+    switchCopy(real)
+  }
+  function apply(actions:Action[]){
+    if(!actions.length||snapshot.current.state!==state)return
+    const current=snapshot.current
+    const draft=forkSimulation(state)
+    for(const action of actions){
+      const problem=applyAction(draft,action)
+      if(problem){notice(problem);return}
+    }
+    rememberPeak(draft,news)
+    chronicle(draft)
+    protectSandbox(draft)
+    upgradeSite(draft)
+    snapshot.current={...current,state:draft,speed:0}
+    setSave(snapshot.current)
+    overlay(null)
+    if(actions.some(a=>a.type==='train')) notice('Training queued · Start the clock')
+    else if(actions.some(a=>a.type==='engineering'))notice('Work complete · Review your next step')
+  }
   async function leave(page: 'home' | 'profile' | 'load') {
     if (leaving) return
+    if(practice){switchCopy(snapshot.current);return}
     setLeaving(true)
     if (!(await saveGame(snapshot.current, slot))) {
       setSaveError(true)
@@ -282,6 +341,7 @@ export default function Game({
     if (action.type === 'sell' || action.type === 'fire') open(action.type === 'sell' ? 'build' : 'team')
   }
   async function restore(next: Save) {
+    if(practice)return
     const before = snapshot.current
     if (!(await checkpoint(before, slot, 'replaced'))) {
       notice('Storage full. Your current game has been kept.')
@@ -321,6 +381,7 @@ export default function Game({
   }
   const run = (speed: Save['speed']) => setSave((p) => ({ ...p, speed }))
   const navigate: Navigate = (key, detail) => {
+    if(Object.hasOwn(routes,key))return launchPage(key,detail)
     switch (key) {
       case 'council': case 'brand': case 'tower': case 'menu': case 'aria': case 'academy': case 'tour': case 'milestones': case 'devices': case 'rank':
         return launchPage(key,detail)
@@ -352,7 +413,7 @@ export default function Game({
         dispatch({ type: 'build', kind: 'rig' })
         return
       default:
-        toggle(key)
+        toggle(key as View)
     }
   }
   const back = useRef(() => {})
@@ -440,7 +501,7 @@ export default function Game({
     const key = (e: KeyboardEvent) => shortcuts.current(e)
     const persist = () => {
       running(null)
-      void saveGame(snapshot.current, slot)
+      if(!practice)void saveGame(snapshot.current, slot)
     }
     const visibility = () => {
       sound.setHidden(document.hidden)
@@ -469,6 +530,7 @@ export default function Game({
     } catch {}
   }, [audio])
   useEffect(() => {
+    if(practice)return
     const id = window.setTimeout(() => {
       void saveGame(save, slot).then((ok) => {
         if (snapshot.current === save) {
@@ -524,7 +586,9 @@ export default function Game({
     } else if (state.models.length > last.models.length) {
       notice(state.models[state.models.length - 1].name + ' complete · Review in Models')
       sound.milestone()
-    } else if (state.news[0]?.id !== last.news[0]?.id && state.news[0]?.kind === 'bad') {
+    } else if (state.guidance?.reports.length&&state.guidance.reports[0].day!==last.guidance?.reports[0]?.day) {
+      notice('Monthly CEO report ready · Inbox')
+    } else if (!state.guidance?.compact && state.news[0]?.id !== last.news[0]?.id && state.news[0]?.kind === 'bad') {
       sound.alert()
       if (!view) notice(state.news[0].title)
     }
@@ -546,10 +610,12 @@ export default function Game({
         if ((e.target as Element).closest('button')) sound.click()
       }}
     >
+
       {lab && <div className="world" ref={el} />}
       <div className="interface" inert={hidden||modal}>
         <Instruments
           {...session}
+          endPractice={practice?()=>void togglePractice():undefined}
           run={run}
           speed={speed}
           audio={audio}
@@ -633,6 +699,7 @@ export default function Game({
           )
         )}
         {!view && !placing && !collapsed && (
+          state.guidance?.compact?<Brief s={state} m={metrics} speed={speed} go={launchPage} hide={()=>collapse(true)}/>:
           <Shift
             {...session}
             allocate={(value) => dispatch({ type: 'allocate', value })}
@@ -690,8 +757,10 @@ export default function Game({
                     onClick={() => leave('home')}
                     disabled={leaving}
                   >
-                    Save & return to menu <SaveIcon size={18} />
+                    {practice?'Return to company':'Save & return to menu'} <SaveIcon size={18} />
                   </button>
+                  <button className="setting-button" onClick={()=>launchPage('assistance')}>Play style</button>
+                  <button className="setting-button" onClick={()=>guide('81')}>Frontier Academy · Full guide</button>
                   <button
                     className="setting-button flex items-center justify-between"
                     onClick={() => setSave((p) => ({ ...p, audio: !p.audio }))}
@@ -705,6 +774,9 @@ export default function Game({
                       <CircleHelp />
                       Playing Compute Frontier
                     </h3>
+                    <p>
+                      Tap Menu → First year to see your next action. In Compact campus, choose AI models → Quick create for a recommended budget or Models for the full editor. Smart build checks for disconnected cables before you spend anything.
+                    </p>
                     <p>
                       Open Data center and choose Preview rack to see a wired bay. Confirm the price to install it.
                       Your Office handles company decisions. The Lab has its own GPU rigs. Name your model in Models, train it, test it in the Playground, then plan
@@ -732,7 +804,7 @@ export default function Game({
                       Models and G for Global. Use Space to toggle time, 1, 2 or 5 for speed and Esc to go back.
                     </p>
                   </article>
-                  <article>
+                  {!practice&&<><article>
                     <h3>Saved on this device · Slot {slot + 1}</h3>
                     <p>
                       Autosaves after each action and game day. Find weekly backups under Load game on the title
@@ -745,7 +817,7 @@ export default function Game({
                   </button>
                   <button className="setting-button" onClick={() => leave('load')}>
                     Load game
-                  </button>
+                  </button></>}
                 </div>
               ) : view === 'site' ? (
                 <div className="settings-content">
@@ -826,7 +898,8 @@ export default function Game({
           {Extension?<Extension {...extraProps} key={extra+String(detail44)} update={updateGlobal} initial={detail44??(['history','projects','personal','conference'].includes(extra)?extra:undefined)}/>:extra==='menu'||extra==='milestones'?<Menu {...extraProps} focus={extra} mode={mode=>change(d=>{
               if(d.journey)d.journey.mode=mode
               else d.journey={mode,peak:peak(d),career:false}
-            })}/>:extra==='aria'?<ARIA {...extraProps}/>:extra==='tour'?<Tour {...extraProps} site={site}/>:<Devices {...extraProps} initial={extra==='rank'?'rank':detail44} update={updateGlobal}/>}
+            })}/>:extra==='aria'||extra==='health'?<ARIA {...extraProps} initialHealth={extra==='health'}/>:Object.hasOwn(routes,extra)?
+            <Guide45 key={extra} {...extraProps} page={extra as Route45} update={updateGlobal} apply={apply} practice={practice} togglePractice={togglePractice} site={detail44===undefined?undefined:Number(detail44)}/>:extra==='tour'?<Tour {...extraProps} site={site}/>:<Devices {...extraProps} initial={extra==='rank'?'rank':detail44} update={updateGlobal}/>}
          </div>}
          {gate&&<Gate {...extraProps} id={gate} close={()=>showGate('')}/>}
          {lesson&&<Academy topic={lesson} close={()=>guide('')}/>}
@@ -837,6 +910,7 @@ export default function Game({
           <Suspense fallback={<div className="loading">OPENING GLOBAL OPERATIONS</div>}>
             <Global
               beforeDemolish={async()=>{
+                if(practice)return true
                 const ok=await beforeDemolition(snapshot.current,slot)
                 if(!ok)notice('Could not protect this layout. Free storage and try again.')
                 return ok
@@ -875,7 +949,8 @@ export default function Game({
                 close={closeScreen}
                 visit={(key) => {
                   closeScreen()
-                  if (key === 'works') go('works', 'rack')
+                  if (key === 'engineer'||key==='quick') launchPage(key)
+                  else if (key === 'works') go('works', 'rack')
                   else if (key === 'build' || key === 'models') open(key)
                   else navigate(key)
                 }}

@@ -10,8 +10,8 @@
   },
   {
     "file": "public/academy/academy.js",
-    "bytes": 21461,
-    "sha256": "7612d3e2ff15c95178b4ef32fc2ab1fe62064f6545d36841ec5918f214224e15",
+    "bytes": 23688,
+    "sha256": "e7b2656c5aeb88f1661432a26c4b6e59224b4fad3dd7277676326ce35b66d7b2",
     "source": "Compute Frontier Academy",
     "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
     "purpose": "Offline guide and training",
@@ -37,8 +37,17 @@
   },
   {
     "file": "public/academy/guide.js",
-    "bytes": 40614,
-    "sha256": "a03da0e777b8d3f250397c9f5d48a6a95ba28be6ee871e5a50398577ca7f35dd",
+    "bytes": 40597,
+    "sha256": "ac045747a34e08070cc971ebc5d21909404ca9f39b97448af26c433e2cf1cd39",
+    "source": "Compute Frontier Academy",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Offline guide and training",
+    "changes": "Original reference, lessons and exercises"
+  },
+  {
+    "file": "public/academy/guided.js",
+    "bytes": 13172,
+    "sha256": "86e4b1023bb2971d9655a1b0e5247fe1fdee19dae3daf442ce1a780be67d666d",
     "source": "Compute Frontier Academy",
     "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
     "purpose": "Offline guide and training",
@@ -46,8 +55,8 @@
   },
   {
     "file": "public/academy/index.html",
-    "bytes": 2147,
-    "sha256": "9f4a7fb7cc253eaa2404d7b045ce6775e6891e1ed74cab96184d0fb6cc3132d7",
+    "bytes": 2209,
+    "sha256": "e8d84e16b4159d9c16fbd428381af433059ac64c0d5e1d0d9a3615320da5e2a4",
     "source": "Compute Frontier Academy",
     "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
     "purpose": "Offline guide and training",
@@ -55,8 +64,8 @@
   },
   {
     "file": "public/academy/lessons.js",
-    "bytes": 9564,
-    "sha256": "7e379904abd84ccd5caffa4a0061e7af70731becb78bd8561bd64f1432d50af4",
+    "bytes": 11373,
+    "sha256": "dc8e39a8959828eb142349531db093b9df5f69efd373f3c2216ed2fffeb8adcb",
     "source": "Compute Frontier Academy",
     "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
     "purpose": "Offline guide and training",
@@ -468,6 +477,150 @@
     "changes": "Captured in Advanced 4.4 with synthetic companies, compressed for offline reading"
   },
   {
+    "file": "public/academy/screens/45-aria.png",
+    "bytes": 184737,
+    "sha256": "8e78413fbc8b8ea9605075095210d456afd561e133c1b0e670d9312e19e1f69c",
+    "source": "Compute Frontier Academy",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Offline guide and training",
+    "changes": "Captured in Advanced 4.5 with disposable companies"
+  },
+  {
+    "file": "public/academy/screens/45-assistance.png",
+    "bytes": 152633,
+    "sha256": "e4b42d8cadc29a032e6ae72536becda9a07a0a01252dbad3a47aa3d65979f371",
+    "source": "Compute Frontier Academy",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Offline guide and training",
+    "changes": "Captured in Advanced 4.5 with disposable companies"
+  },
+  {
+    "file": "public/academy/screens/45-auto.png",
+    "bytes": 191802,
+    "sha256": "b0940a6514c219644ce8b24ad932ac612c347806964a8f4c79d42a7517488139",
+    "source": "Compute Frontier Academy",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Offline guide and training",
+    "changes": "Captured in Advanced 4.5 with disposable companies"
+  },
+  {
+    "file": "public/academy/screens/45-backup.png",
+    "bytes": 150796,
+    "sha256": "df903ea14ab76bebe102e27e571b594314415aafd82bb991fe05d2d391dab156",
+    "source": "Compute Frontier Academy",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Offline guide and training",
+    "changes": "Captured in Advanced 4.5 with disposable companies"
+  },
+  {
+    "file": "public/academy/screens/45-build.png",
+    "bytes": 163256,
+    "sha256": "0806f28f18df794b144e861fa8be7d16555c995c97d651de243a5ceaf8589577",
+    "source": "Compute Frontier Academy",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Offline guide and training",
+    "changes": "Captured in Advanced 4.5 with disposable companies"
+  },
+  {
+    "file": "public/academy/screens/45-executives.png",
+    "bytes": 187008,
+    "sha256": "be83e832c3927a7be5093c4121b16ea497494806026bca2e867651f79ae4b1e6",
+    "source": "Compute Frontier Academy",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Offline guide and training",
+    "changes": "Captured in Advanced 4.5 with disposable companies"
+  },
+  {
+    "file": "public/academy/screens/45-forecast.png",
+    "bytes": 220726,
+    "sha256": "3824b136cd9fd29acfb2c01bd63111a1e3ec6e7c693af8bb858bc9c3df582101",
+    "source": "Compute Frontier Academy",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Offline guide and training",
+    "changes": "Captured in Advanced 4.5 with disposable companies"
+  },
+  {
+    "file": "public/academy/screens/45-health.png",
+    "bytes": 208931,
+    "sha256": "358ef5fff3a9eef54e27791f2bb110ee626b96196bf431f59b53833dc24a2650",
+    "source": "Compute Frontier Academy",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Offline guide and training",
+    "changes": "Captured in Advanced 4.5 with disposable companies"
+  },
+  {
+    "file": "public/academy/screens/45-home.png",
+    "bytes": 617737,
+    "sha256": "a955c8c4549eed720f930f5ca462ca0bf138dad4680a9050112fe4efffb737dc",
+    "source": "Compute Frontier Academy",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Offline guide and training",
+    "changes": "Captured in Advanced 4.5 with disposable companies"
+  },
+  {
+    "file": "public/academy/screens/45-menu.png",
+    "bytes": 137213,
+    "sha256": "ffe91f08256ddeacd35c3171d6c913ec2b66175dbabe3cb04baac549acddf041",
+    "source": "Compute Frontier Academy",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Offline guide and training",
+    "changes": "Captured in Advanced 4.5 with disposable companies"
+  },
+  {
+    "file": "public/academy/screens/45-practice.png",
+    "bytes": 98526,
+    "sha256": "74fd0cd5527a7a63e03fb70382b4d4f06c165a782efd74b2c45fcd126f407157",
+    "source": "Compute Frontier Academy",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Offline guide and training",
+    "changes": "Captured in Advanced 4.5 with disposable companies"
+  },
+  {
+    "file": "public/academy/screens/45-progress.png",
+    "bytes": 159853,
+    "sha256": "957268540d5e4c93a8b8ee2c88eb6470ecdeafdadd6224369a85ada87c373354",
+    "source": "Compute Frontier Academy",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Offline guide and training",
+    "changes": "Captured in Advanced 4.5 with disposable companies"
+  },
+  {
+    "file": "public/academy/screens/45-quick.png",
+    "bytes": 174882,
+    "sha256": "4b055c1e070eadf41b549834d6c20ff2c2c5b8baa7f99caa54eb64981e020b7e",
+    "source": "Compute Frontier Academy",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Offline guide and training",
+    "changes": "Captured in Advanced 4.5 with disposable companies"
+  },
+  {
+    "file": "public/academy/screens/45-repair.png",
+    "bytes": 192347,
+    "sha256": "9ca84b4c5dbbc877eaa1afeb029ff759c195090497acd13ea69ac1b0f2d0da5e",
+    "source": "Compute Frontier Academy",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Offline guide and training",
+    "changes": "Captured in Advanced 4.5 with disposable companies"
+  },
+  {
+    "file": "public/academy/screens/45-report.png",
+    "bytes": 231846,
+    "sha256": "3e2902bbb70a46c62421b3cdd4af7de845064a01b145c79e934c65c559855e57",
+    "source": "Compute Frontier Academy",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Offline guide and training",
+    "changes": "Captured in Advanced 4.5 with disposable companies"
+  },
+  {
+    "file": "public/academy/screens/45-year.png",
+    "bytes": 165700,
+    "sha256": "69b907762f9b0075672c85d230840f2ec2ea7ae832b0265a129e61258dc88941",
+    "source": "Compute Frontier Academy",
+    "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
+    "purpose": "Offline guide and training",
+    "changes": "Captured in Advanced 4.5 with disposable companies"
+  },
+  {
     "file": "public/academy/screens/agi.png",
     "bytes": 83462,
     "sha256": "4fd15897a3ae93ffce126914ad11a047ca022957302cf73dff1d7c30732dca59",
@@ -784,8 +937,8 @@
   },
   {
     "file": "public/academy/tools.js",
-    "bytes": 4444,
-    "sha256": "a7bf29149df61133b1b301fb1bfdba72eb2cb804a7bf3ae55ad90accfe2574c5",
+    "bytes": 5480,
+    "sha256": "081f576134986bbb5db59e899d947b119e0c65aa0b261b54a84e202583074f09",
     "source": "Compute Frontier Academy",
     "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
     "purpose": "Offline guide and training",
@@ -1234,8 +1387,8 @@
   },
   {
     "file": "src/campus/Desk.tsx",
-    "bytes": 20900,
-    "sha256": "c417b5ebe8e027d9cbaef3dbef25a84d6e6c7d01843bf9046e7b1df67582885d",
+    "bytes": 22142,
+    "sha256": "ad11ba884f3aada68371df8abd7f6bfc8a67c2c2130cf656d1a60523af0f973b",
     "source": "Compute Frontier project sources",
     "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
     "purpose": "Procedural or vector art source",
@@ -1252,8 +1405,8 @@
   },
   {
     "file": "src/campaign/Setup.tsx",
-    "bytes": 4640,
-    "sha256": "6396b97a0b67522a017610128d17c2ed9382541e4ad55e94c11acb28446818b8",
+    "bytes": 3330,
+    "sha256": "9ff8584641a6de5231a6c26aa986e2c633a2936d1ccb267a5e393fa05a02acc2",
     "source": "Compute Frontier project sources",
     "license": "DETECH project artwork. Distributed with Compute Frontier. No standalone reuse license.",
     "purpose": "Procedural or vector art source",
