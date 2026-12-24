@@ -1,3 +1,4 @@
+import {industryDay,validIndustry,type Industry} from './industry'
 import type {GameState,Stats} from '../sim/types'
 import {news} from '../sim/world'
 import {applyAction} from '../sim/commands'
@@ -10,7 +11,7 @@ import {running,schemes,type Plant} from './effects'
 export type Mandate={power:boolean;tech:boolean;limit:number;reserve:number}
 type Entry=[number,string]
 export type Council=Mandate&{
- period:number;spent:number;builds:Plant[];partners:{id:number;until:number}[]
+ industry?:Industry;period:number;spent:number;builds:Plant[];partners:{id:number;until:number}[]
  ledger:Entry[];quarters:[number,number,number,number][];last:number;peak:number;record:number
 }
 const defaults=():Council=>({power:false,tech:false,limit:250000,reserve:500000,spent:0,period:0,builds:[],partners:[],ledger:[],quarters:[],last:0,peak:0,record:0})
@@ -24,7 +25,7 @@ const validLease=(n:number)=>Number.isInteger(n)&&n>=0&&n<=100&&n%25===0
 export function validCouncil(s:GameState){
  const c=s.council
  if(c===undefined)return true
- return !!c&&typeof c.power==='boolean'&&typeof c.tech==='boolean'&&[c.period,c.limit,c.reserve,c.last,c.spent].every(amount)&&
+ return !!c&&validIndustry(c.industry)&&typeof c.power==='boolean'&&typeof c.tech==='boolean'&&[c.period,c.limit,c.reserve,c.last,c.spent].every(amount)&&
  [c.record,c.peak].every(v=>Number.isFinite(v)&&v>=0)&&
  Array.isArray(c.builds)&&c.builds.length<=schemes.length&&new Set(c.builds.map(p=>p?.id)).size===c.builds.length&&c.builds.every(p=>p&&validId(p.id)&&amount(p.open)&&amount(p.down)&&validLease(p.lease))&&
  Array.isArray(c.partners)&&c.partners.length<=schemes.length&&new Set(c.partners.map(p=>p?.id)).size===c.partners.length&&c.partners.every(p=>p&&validId(p.id)&&amount(p.until))&&
@@ -63,7 +64,8 @@ function canSpend(s:GameState,cost:number){
 }
 export function prerequisite(s:GameState,id:number){
  const d=schemes[id]
- if(!d)return 'Unknown project.'
+ if(!validId(id)||!d)return 'Unknown project.'
+ if(id>=7&&!unlocked(s,'leader')&&(s.council?.peak??0)<1e9)return 'Reach one billion core users to lead a consortium.'
  if(!unlocked(s,'mega'))return 'Reach 100 million core users in Career.'
  if(s.council?.builds.some(p=>p.id===id))return 'Already commissioned.'
  if(d.needs!==-1&&!s.council?.builds.some(p=>p.id===d.needs&&p.open<=s.day))return 'Complete '+schemes[d.needs].name+' first.'
@@ -112,6 +114,7 @@ export function chronicle(s:GameState){
 }
 export function dailyCouncil(s:GameState,m:Stats){
  const c=take(s)
+ industryDay(s,m)
  if(c.period!==period(s)){c.period=period(s);c.spent=0}
  if(c.power&&s.effects.outage){
    for(const id of [0,...(s.works?.sites??[]).map(e=>e.id).filter(i=>i!==0)]){

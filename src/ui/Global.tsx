@@ -1,6 +1,6 @@
 import { BookOpen,Smartphone,ChartNoAxesColumnIncreasing } from 'lucide-react'
 import { locked } from '../progression'
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import {
   HardHat,
   Factory,
@@ -67,6 +67,7 @@ type Area = keyof typeof directory
 export type GlobalPage = Area | 'overview'
 export type Destination = { page: GlobalPage; initial?: string }
 type Props = {
+  previous?:()=>void
   beforeDemolish?:()=>Promise<boolean>
   s: GameState
   m: Stats
@@ -369,6 +370,7 @@ function Allocation({ s, m, close, update }: Pick<Props, 's' | 'm' | 'close' | '
 function Overview({ s, m, go, update, dest, launchPage }: Props) {
   const region = dest.initial?.startsWith('region:') ? dest.initial.slice(7) : ''
   const [id, choose] = useState(places.has(region) ? region : s.founder.country)
+  useEffect(()=>{window.dispatchEvent(new CustomEvent('cf:detail',{detail:'region:'+id}))},[id])
   const [allocation, showAllocation] = useState(false)
   const c = countryById(id),
     p = places.get(c.id)!
@@ -440,6 +442,7 @@ function Overview({ s, m, go, update, dest, launchPage }: Props) {
           )
         })}
         <button aria-label="Devices" onClick={()=>launchPage('devices')}><Smartphone/><strong>Devices</strong><span>{locked(s,'devices')?'1M users':'Hardware'}</span><ChevronRight/></button>
+        <button aria-label="AI rivals" onClick={()=>launchPage('race')}><ChartNoAxesColumnIncreasing/><strong>AI rivals</strong><span>Launch radar</span><ChevronRight/></button>
         <button aria-label="Valuation ranking" onClick={()=>launchPage('rank')}><ChartNoAxesColumnIncreasing/><strong>Valuation ranking</strong><span>$100T</span><ChevronRight/></button>
       </nav>
       <section className="gx-region" inert={allocation}>
@@ -654,11 +657,11 @@ export default function Global(props: Props) {
   return (
     <div className="gx">
       <header className="gx-head">
-        {page === 'overview' ? (
+        {props.previous ? <button onClick={props.previous} aria-label="Back to previous screen"><ChevronLeft/></button> : page === 'overview' ? (
           <Globe2 color="#ff8b48" />
         ) : (
-          <button onClick={() => go('overview', previousRegion)} aria-label="Back to Global">
-            <ChevronLeft />
+          <button onClick={() => go('overview', previousRegion)} aria-label="Open Global operations">
+            <Globe2 />
           </button>
         )}
         <strong>{title}</strong>

@@ -1,3 +1,4 @@
+import {retained} from '../council/effects'
 import { monthly, safetyNet } from "../guided/state"
 import { runCabinet } from "../guided/executives"
 import { design, transfer } from '../research/model'
@@ -22,6 +23,7 @@ import { dailyEnterprise } from '../enterprise'
 import { dailyEmpire } from '../empire'
 import { dailyFrontier } from './frontier'
 import type { GameState, Scores, Staff, Stats, Training } from './types'
+import { active, solvency } from '../race'
 import { catalog, sizes, workloads, rivals, challengers } from './data'
 import { dailySocial } from '../social'
 import { dailyMarketing } from '../marketing'
@@ -107,17 +109,21 @@ function benchmark(run: Training, m: Stats, s: GameState): Scores {
 function train(s: GameState, m: Stats) {
   const run = s.training
   if (!run || m.trainingCompute <= 0) return
-  const spike = run.lr > 1.2 && random(s) < (run.lr - 1.2) * 0.42
+  const sprint = active(s, 'sprint')
+  const overdrive = sprint && random(s) < 0.04
+  const spike = overdrive || (run.lr > 1.2 && random(s) < (run.lr - 1.2) * 0.42)
   if (spike) {
     run.progress = Math.max(0, run.progress - 5 - random(s) * 6)
     run.spikes++
     news(
       s,
-      'Loss spike on ' + run.name + '! Checkpoint restored. Lower the learning rate to 1.2× or less.',
+      overdrive
+        ? 'Acceleration caused a loss spike on ' + run.name + '. The last checkpoint was restored.'
+        : 'Loss spike on ' + run.name + '! Checkpoint restored. Lower the learning rate to 1.2× or less.',
       'bad',
     )
   } else {
-    run.progress = Math.min(100, run.progress + dailyProgress(s, m))
+    run.progress = Math.min(100, run.progress + dailyProgress(s, m)*(sprint?1.35:1))
   }
   run.loss.push(
     round(
@@ -216,7 +222,7 @@ function subscriptions(s: GameState, m: Stats) {
   const users = s.users
   const quality = clamp((m.live.scores.elo - 940) / 410, 0, 1.4)
   const served = m.tokens ? m.uptime / 100 : 0
-  const viral = s.effects.viral ? 2.3 : 1
+  const viral = (s.effects.viral ? 2.3 : 1)*(1+.15*retained(s,8))
   const openness = m.live.release?.access === 'open'
   const headroom=s.campaign?clamp(1-m.users/8e9,0,1):1
   const adoption = headroom * workloads[m.live.specialty ?? 'Language'].reach * (openness ? 1.3 : 1)
@@ -519,6 +525,7 @@ function advanceDay(s: GameState) {
     }
   }
   protectSandbox(s)
+  solvency(s)
 }
 
 export function tick(current: GameState, days = 1): GameState {

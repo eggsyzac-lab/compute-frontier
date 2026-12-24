@@ -1,3 +1,4 @@
+import { pennant } from './forecourt'
 import { Cabinets, elevations, liveRack } from './cabinets'
 import { CabinetGlass, transfers } from './serverGlass'
 import { Facades, status } from './exterior'
@@ -259,6 +260,7 @@ export function animation(
     if (tier === 3 && Math.sin(t * 3) > 0) led(-0.326, 0.23, 0.99, 2, '#ff7c58')
   } else if (k === 'office') {
     emit(0.104, -0.169, 0.919, 0.097)
+    pennant(c, cell, d, subtle ? 0 : t, storm)
   } else if (k === 'turbine') {
     const q = project(0, 0.128, d, 0.885)
     c.save()

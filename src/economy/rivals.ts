@@ -1,3 +1,4 @@
+import { activity, develop, openRace, post, replacement, shiftAudience } from '../race'
 import type { GameState, Rival, Stats } from '../sim/types'
 import { news } from '../sim/world'
 import { countryById } from '../business'
@@ -12,6 +13,7 @@ export function capacity(l: Lab, i: number) {
 }
 
 function report(s: GameState, l: Lab, text: string) {
+  if(s.race) activity(s,s.economy!.labs.indexOf(l),text)
   l.last = text
   l.day = s.day
   bulletin(s, l.name + ' · ' + text)
@@ -167,6 +169,10 @@ function invest(s: GameState, i: number, demand: number) {
     (e.rate > 8 ? 1 : 0)
   const newPrice = l.price + clamp(target - l.price, -2, 2)
   if (newPrice !== l.price) {
+    if(s.race&&newPrice<l.price&&s.day%30<3){
+      s.rivals[i].price=newPrice
+      post(s,i,'price','We just cut Pro from $'+l.price+' to $'+newPrice+' per month. Includes '+s.rivals[i].model+'.')
+    }
     l.price = newPrice
     report(s, l, 'Reset Pro to $' + l.price + ' at ' + Math.round(busy * 100) + '% load')
   }
@@ -262,8 +268,11 @@ function service(s: GameState, i: number, demand: number) {
   // Fund training from the current R&D line. Larger iterations cost more
   // and cannot be finished in fewer than 30 days.
   const trial = (340000 + 185000 * l.generation) * (e.shortage ? 1.2 : 1)
-  l.progress += Math.min(1, (research * settings.research) / trial) / 30
-  if (l.progress >= 1) publication(s, i)
+  if(s.race)develop(s,i,research)
+  else{
+    l.progress += Math.min(1, (research * settings.research) / trial) / 30
+    if (l.progress >= 1) publication(s, i)
+  }
   const shortfall = demand > capacityNow * 1.5 ? 8 : 0
   const quality = clamp((r.scores.elo - 900) * 0.075 + 46 - shortfall + l.suppliers, 30, 98)
   l.reputation = pct(l.reputation + (quality - l.reputation) * 0.016)
@@ -293,6 +302,7 @@ function service(s: GameState, i: number, demand: number) {
 
 export function compete(s: GameState, m: Stats) {
   const e = s.economy!
+  openRace(s)
   const appeal = e.labs.map((prev, i) => {
     const r = s.rivals[i]
     if (r.name !== prev.name) {
@@ -300,6 +310,7 @@ export function compete(s: GameState, m: Stats) {
       // holding exactly once. Never inherit a position in the newcomer.
       if (prev.units) s.cash += tradeQuote(prev).bid * prev.units
       e.labs[i] = enter(r, i, s.day)
+      replacement(s,i)
     }
     const l = e.labs[i],
       p = chiefs[i]
@@ -315,6 +326,7 @@ export function compete(s: GameState, m: Stats) {
   procurement(s)
   const player = m.live?.id ? Math.min(5, ((m.users / 5e6 + 0.25) * m.uptime) / 100) : 0
   const total = appeal.reduce((n, a) => n + a, player)
-  const buyersPool = (540000 + Math.min(950000, Math.sqrt(s.day) * 13200)) * (1 + e.demand)
+  const buyersPool = (540000 + Math.min(950000, Math.sqrt(s.day) * 13200)) * (1 + e.demand) * (e.labs.length / 12)
   for (let i = 0; i < e.labs.length; i++) service(s, i, (buyersPool * appeal[i]) / total)
+  shiftAudience(s,m)
 }

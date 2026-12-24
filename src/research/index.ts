@@ -1,3 +1,4 @@
+import {retained} from '../council/effects'
 import type { GameState, Stats, Size, ModelConfig, Role } from '../sim/types'
 import { news } from '../sim/world'
 import { science, parameters } from '../sim/data'
@@ -30,7 +31,7 @@ export const trials = [
 export const enrollment=(i:Institute)=>departments.reduce((n,r)=>n+i.staff[r],0)
 export const facultyCost=(i:Institute)=>departments.reduce((n,r)=>n+i.staff[r]*faculty[r].salary,0)
 export function instituteSkill(s:GameState,r:Role) {
-  return s.institute && (r==='research'||r==='safety'||r==='cuda')?s.institute.staff[r]*faculty[r].skill:0
+  return s.institute && (r==='research'||r==='safety'||r==='cuda')?s.institute.staff[r]*faculty[r].skill*(1+.25*retained(s,10)):0
 }
 export function validInstitute(s:GameState) {
   const i=s.institute

@@ -1,4 +1,4 @@
-import {useMemo,useState} from 'react'
+import {useEffect,useMemo,useState} from 'react'
 import {ArrowLeft,BookOpen,Check,ShieldCheck,Clock4,RadioTower,History,ClipboardCheck,ChevronRight} from 'lucide-react'
 import type {GameState,Stats} from '../sim/types'
 import {analyze} from '../works/grid'
@@ -12,8 +12,8 @@ type Props={s:GameState;m:Stats;update:(fn:(draft:GameState)=>string|void)=>void
 const pages=[['response','Response',ShieldCheck],['mandate','Mandate',ClipboardCheck],['projects','Projects',RadioTower],['history','History',History]] as const
 const number=(n:number)=>n.toLocaleString('en-US')
 function Diagram({id}:{id:number}){
- const accent=['#7cdaff','#ffbc63','#92f4d3','#adb8ff','#ff946b','#9bdaff','#7dffda'][id]
- const orbit=id===2||id===3
+ const accent=['#7cdaff','#ffbc63','#92f4d3','#adb8ff','#ff946b','#9bdaff','#7dffda','#ffcf84','#94e3ff','#fda080','#9bf2ce'][id]
+ const orbit=id===2||id===3||id===8
  return <svg className="co-ill" viewBox="0 0 360 150" aria-hidden>
  <defs><pattern id="co-grid" width="36" height="18" patternUnits="userSpaceOnUse"><path d="M0 9L18 0 36 9 18 18Z" stroke="#73c5df26" strokeWidth=".7" fill="none"/></pattern>
  <linearGradient id="co-sky" x2="0" y2="1"><stop stopColor="#07131e"/><stop offset="1" stopColor="#214b62"/></linearGradient></defs>
@@ -33,15 +33,18 @@ function Diagram({id}:{id:number}){
  <path d={`M0 16l33 -16v-${h}l-33 16Z`} fill="#172b3a"/>
  <path d={`M-33 -${h}l33 -16 33 16 -33 16Z`} fill="#9eb5c2" stroke="#def1f6"/>
  {Array.from({length:Math.floor(h/6)},(_,k)=><path key={k} d={`M-29 ${k*6-h+7}l26 13m6 0l26 -13`} fill="none" stroke={k%3?'#112938':accent} strokeWidth="2" strokeDasharray={id===6?'2 2':''}/>)}
- {id===4||id===1?<ellipse cy={-h} rx="18" ry="9" fill="#0e2531" stroke={accent} strokeWidth="4"/>:<path d={`M-15 -${h}l15 -7 15 7 -15 7Z`} fill="#28485b"/>}</g>
+ {id===4||id===1||id===9?<ellipse cy={-h} rx="18" ry="9" fill="#0e2531" stroke={accent} strokeWidth="4"/>:<path d={`M-15 -${h}l15 -7 15 7 -15 7Z`} fill="#28485b"/>}</g>
  })}</g>}
  <path d="M14 26V14H26M334 14H346V26M14 124V136H26M334 136H346V124" stroke={accent} fill="none"/>
  <text x="24" y="31" fill={accent} fontSize="10" fontFamily="monospace">CF / 0{id+1}</text></svg>
 }
 export default function Council({s,m,update,guide,go,close,initial}:Props){
- const [tab,set]=useState(initial??'response'),[site,select]=useState(0),[id,view]=useState(0)
+ const [start,lot,project]=(initial??'response').split('|')
+ const [tab,set]=useState(start),[site,select]=useState(Number(lot)||0),[id,view]=useState(Number(project)||0)
+ useEffect(()=>{window.dispatchEvent(new CustomEvent('cf:detail',{detail:[tab,site,id].join('|')}))},[tab,site,id])
  const c=board(s),[plan,edit]=useState({limit:c.limit,reserve:c.reserve,power:c.power,tech:c.tech})
  const [saved,confirm]=useState(false)
+ const [confirmId,review]=useState(-1)
  const a=useMemo(()=>analyze(s,estateOf(s,site),false),[s,site])
  const offer=useMemo(()=>tab==='response'?generator(s,site):undefined,[s,site,tab])
  const d=schemes[id],p=c.builds.find(b=>b.id===id),why=prerequisite(s,id),monthly=councilEffects(s)
@@ -49,7 +52,7 @@ export default function Council({s,m,update,guide,go,close,initial}:Props){
  const needs=Math.max(0,Math.ceil((a.load-a.cap)/2))
  const outage=s.effects.outage
  return <section className="co-panel" aria-label="Executive council" role="dialog">
- <header><button onClick={close} aria-label="Close council"><ArrowLeft/></button><strong>Executive council</strong><span>{dateLabel(s.day)}</span><b>{money(s.cash)}</b><button aria-label="Council guide" onClick={()=>guide(({response:'73',mandate:'74',projects:'75',history:'78'} as Record<string,string>)[tab])}><BookOpen/></button></header>
+ <header><button onClick={close} aria-label="Close council"><ArrowLeft/></button><strong>Executive council</strong><span>{dateLabel(s.day)}</span><b>{money(s.cash)}</b><button aria-label="Council guide" onClick={()=>guide(({response:'73',mandate:'74',projects:id>=7?'104':'75',history:'78'} as Record<string,string>)[tab])}><BookOpen/></button></header>
  <nav>{pages.map(([page,name,Icon])=><button key={page} aria-pressed={tab===page} onClick={()=>set(page)}><Icon/>{name}</button>)}</nav>
  <div className="co-scroll" key={tab}>
  {tab==='response'?<>
@@ -70,12 +73,13 @@ export default function Council({s,m,update,guide,go,close,initial}:Props){
  <article><small>AUDIT</small><h2>{money(used(s))} of {money(c.limit)}</h2><p>At most one generator per day on existing land when grid loss leaves a shortfall. Headquarters gets priority. No land purchases, new sites or loans.</p>
  <p>A technician joins only if monthly profit covers their salary. The first payment counts against the limit. Ongoing payroll is separate.</p><p>The higher of your two cash reserves applies to these decisions. Construction has its own budget.</p><button onClick={()=>go('manager')}>Construction policy</button></article>
  </>:tab==='projects'?<>
- <article><small>PORTFOLIO / {c.builds.length} OF 7</small><h2>{money(monthly.income-monthly.expenses)} / mo</h2>
- {schemes.map((scheme,i)=>{const b=c.builds.find(x=>x.id===i);return <button className="co-row" aria-pressed={i===id} key={i} onClick={()=>view(i)}><div>{scheme.name}<small>{scheme.feature}</small></div>{b?running(s,b)?'Live':Math.max(b.open,b.down)-s.day+'d':money(scheme.cost)}</button>})}
+ <article><small>PORTFOLIO / {c.builds.length} OF {schemes.length}</small><h2>{money(monthly.income-monthly.expenses)} / mo</h2>
+ {schemes.map((scheme,i)=>{const b=c.builds.find(x=>x.id===i);return <button className="co-row" aria-pressed={i===id} key={i} onClick={()=>{review(-1);view(i)}}><div>{scheme.name}<small>{scheme.feature}</small></div>{b?running(s,b)?'Live':Math.max(b.open,b.down)-s.day+'d':money(scheme.cost)}</button>})}
  </article><article key={id}><Diagram id={id}/><h2>{d.name}</h2><p>{d.feature} · {d.days} days to build</p>
+  {id>=7&&<><p>{['Double owned fab throughput','Expand consumer reach by 15%','Supply up to 750 MW of HQ backup','Increase university skill by 25%'][id-7]} at full retention. Leasing capacity reduces this bonus.</p><button onClick={()=>go('awards','deals')}>Exclusive partnerships</button></>}
  <dl><dt>Retained capacity</dt><dd>{id===1?(12*(1-(p?.lease??0)/100))+' MW HQ backup':number(d.cu*(1-(p?.lease??0)/100))+' CU'}</dd>
  <dt>Monthly cost once open</dt><dd>{money(d.run)}</dd><dt>Full rent at 100% demand</dt><dd>{money(d.rent)}</dd></dl>
- {!p?<>{why&&<p>{why}</p>}<button disabled={!!why} className="co-primary" onClick={()=>update(x=>commission(x,id))}>Commission · {money(d.cost)}</button></>:<>
+ {!p?<>{why&&<p>{why}</p>}<button disabled={!!why} className="co-primary" onClick={()=>{if(id>=7&&confirmId!==id){review(id);return}review(-1);update(x=>commission(x,id))}}>{id<7?'Commission':confirmId===id?'Confirm project':'Review project'} · {money(d.cost)}</button>{confirmId===id&&<p>Cash after purchase {money(s.cash-d.cost)}. Projects cannot be reversed.</p>}</>:<>
  <p>{running(s,p)?'Online':p.open>s.day?'Opening '+dateLabel(p.open):'Maintenance until '+dateLabel(p.down)} · {Math.round(utilization(s,id)*100)}% demand</p>
  <label>Lease {p.lease}% · {money(running(s,p)?d.rent*utilization(s,id)*p.lease/100:0)} / mo<input type="range" value={p.lease} step="25" min="0" max="100" onChange={e=>update(x=>lease(x,id,+e.target.value))}/></label>
  <p>{d.market} partnership · add up to 17 points of demand for 90 days. Pay once.</p>

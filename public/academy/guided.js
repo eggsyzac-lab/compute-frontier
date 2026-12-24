@@ -81,6 +81,6 @@ chapters.push(
   ['45-backup', 'Keep your company when updating', 'Load game → Backups', [
     ['Before you update', 'Export a backup file in Settings and store it outside the app. Update the installed Advanced app in place on the same device. Keep its storage. On the web use the same browser, profile and website. Browser and Android saves are separate.'],
     ['Open the right slot', 'Choose Continue or Load game. The first opening of an older company protects a copy and pauses time. Check the name, date, cash, users and model library before pressing Play.'],
-    ['If something looks wrong', 'Go back to Load game → Backups. Look for Before 4.5 · Protected under the original slot and restore to an empty slot. Keep the original and its exported file. Deleting a slot permanently clears its local backups too.']
+    ['If something looks wrong', 'Go back to Load game → Backups. Look for Before 4.6 · Protected under the original slot and restore to an empty slot. Keep the original and its exported file. Deleting a slot permanently clears its local backups too.']
   ]]
 )

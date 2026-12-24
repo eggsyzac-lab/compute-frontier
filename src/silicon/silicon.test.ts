@@ -140,3 +140,11 @@ describe('Silicon lab', () => {
     expect(validSilicon({ ...z, designs: [{ ...spec, made: 2, stock: 1, sold: 2 }] })).toBe(false)
   })
 })
+
+it('accepts a trading week with all 26 active lab buyers and rejects overflow',()=>{
+  const z=createSilicon()
+  z.buyers=Array.from({length:26},(_,i)=>({name:'Studio '+i,week:1,units:1}))
+  expect(validSilicon(z)).toBe(true)
+  z.buyers.push({name:'Overflow',week:1,units:2})
+  expect(validSilicon(z)).toBe(false)
+})

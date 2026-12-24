@@ -212,7 +212,7 @@ export function qualify(s: GameState, p: Offer, m: Stats = stats(s)) {
   // Fixed per-client procurement rounds. Reviewing a quote or reloading an
   // earlier save never consumes RNG or redraws the strongest competing bid.
   const index = customers.indexOf(c) + Math.floor(s.day / 14)
-  const rival = rivalBid(s,c.id,p.stage) ?? s.rivals[index % s.rivals.length]
+  const rival = s.economy?.competition===0 ? undefined : rivalBid(s,c.id,p.stage) ?? s.rivals[index % s.rivals.length]
   const opponent = bidPressure(s,rival?.name) +
     46 +
     c.tier * 2 +

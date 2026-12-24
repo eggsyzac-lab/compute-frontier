@@ -459,7 +459,7 @@ function Foundry({ s, z, act, go }: Panel) {
     own = line === 2,
     f = foundries[line]
   const open = own ? !!z.fabs : z.partners.includes(line)
-  const quote = c && orderQuote(z, c, line, n)
+  const quote = c && orderQuote(z, c, line, n,s)
   const best =
     c &&
     s.rivals

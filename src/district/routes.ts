@@ -1,7 +1,7 @@
 import { visits } from './plan'
 import type { Cell, DistrictProps } from './types'
 
-export type Actor = 'technician' | 'scientist' | 'security' | 'cart' | 'van' | 'service' | 'lift'
+export type Actor = 'technician' | 'scientist' | 'security' | 'cart' | 'van' | 'service' | 'lift' | 'rover'
 export type Route = {
   ids: number[]
   role: Actor
@@ -75,6 +75,7 @@ export function plan(p: DistrictProps, low: boolean): Route[] {
     if (!ids.length) return
     const near = ids[ids.length - 1]
     const work = adjacent(near, target, w) ? target : undefined
+    if (role === 'rover' && work == null) return
     if (ids.length > 1 || work != null) route.push({ ids, role, phase, target: work, curb })
   }
   const last = cells.length - 1
@@ -99,6 +100,10 @@ export function plan(p: DistrictProps, low: boolean): Route[] {
     if (!low) {
       to('technician', entry, site('power') === target ? site('switch') : site('power'), 9)
       to('security', entry, last, 2.8)
+      // Approach from a walkable cold aisle. Keep the existing trolleys
+      // focused on the highest priority fault at the other end of the room.
+      const bank = cells.map((c) => c.kind).lastIndexOf('rack')
+      if (bank >= 0) to('rover', entry, bank, 1.3)
       if (cells.filter((c) => c.kind === 'rack').length >= 9) to('lift', entry, site('liquid'), 3)
     }
     if (lab >= 0) to('scientist', entry, lab, 4)

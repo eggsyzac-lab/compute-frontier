@@ -1,3 +1,4 @@
+import {noticeLink} from '../lead/links'
 import { quickDraft } from '../guided/trainingPlan'
 import { experimentalGate } from '../research'
 import { design, standard, voices, contexts, memories, agents, eligibleTeacher, type Profile } from '../research/model'
@@ -25,6 +26,7 @@ import './drawers.css'
 
 export type Panel = 'build' | 'models' | 'team' | 'finance' | 'news' | 'asset' | 'staff'
 interface Props {
+  jump:(key:string,detail?:string)=>void
   institute?: (initial?:string)=>void
   global: (page:GlobalPage,initial?:string)=>void
   panel: Panel
@@ -968,7 +970,7 @@ const effectLabels = {
   shortage:'GPU shortage',heatwave:'Heatwave',viral:'Viral traffic',outage:'Grid outage',open:'Open-source breakthrough',
 }
 function Feed(){
-  const { state,open }=useLab()
+  const { state,open,jump }=useLab()
   const [filter,setFilter] = useState<'All'|'Alerts'|'Good news'>('All')
   const news = state.news.filter(n=>filter==='All'||n.kind===(filter==='Alerts'?'bad':'good'))
   const active = (Object.keys(effectLabels) as (keyof typeof effectLabels)[]).filter(k=>(state.effects[k]??0)>state.day)
@@ -985,11 +987,11 @@ function Feed(){
     <div className="cf-pair cf-bulletin"><h3>Daily brief</h3><small>{dateLabel(state.day)}</small></div>
     <Options label="News filter" choices={['All','Alerts','Good news'] as const} value={filter} change={setFilter}/>
     {news.length===0 && <p>No updates in this category yet.</p>}
-    {news.map(n=><article className="cf-news" key={n.id} data-tone={n.kind}>
+    {news.map(n=>{const link=noticeLink(n.title);return <article className="cf-news" key={n.id} data-tone={n.kind}>
       <Mark icon={n.kind==='bad'?CircleAlert:n.kind==='good'?TrendingUp:Newspaper}
         tone={n.kind==='bad'?'gold':n.kind==='good'?'mint':'sky'}/>
-      <div className="cf-stack cf-gap"><small>{n.kind==='good'?'Good news':n.kind==='bad'?'Alert':'Update'} · {n.day===state.day?'Today':dateLabel(n.day)}</small><p>{n.title}</p></div>
-    </article>)}
+      <div className="cf-stack cf-gap"><small>{n.kind==='good'?'Good news':n.kind==='bad'?'Alert':'Update'} · {n.day===state.day?'Today':dateLabel(n.day)}</small><p>{n.title}</p>{link&&<button className="cf-list" onClick={()=>jump(link[1],link[2])}>{link[0]}<ChevronRight size={16}/></button>}</div>
+    </article>})}
   </>
 }
 

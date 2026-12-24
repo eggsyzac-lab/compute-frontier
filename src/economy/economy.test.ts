@@ -221,7 +221,8 @@ describe('Advanced market', () => {
       s = save!.state
       expect(s.economy!.loan).toBeNull()
       expect(s.economy!.branches).toHaveLength(5)
-      expect(s.economy!.labs.every((l) => l.units === 25)).toBe(true)
+      expect(s.economy!.labs).toHaveLength(26)
+      expect(s.economy!.labs.every((l,i) => l.units === (i<12?25:0))).toBe(true)
       expect(JSON.stringify(s.economy).length).toBeLessThan(30000)
       expect(Number.isFinite(s.cash)).toBe(true)
     }

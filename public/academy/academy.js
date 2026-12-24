@@ -7,19 +7,19 @@ const escape=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replace
 const key='compute-frontier.academy.v1'
 const byId=id=>document.getElementById(id)
 const link=(id,title)=>`<a href="#${id}">${escape(title)} <span aria-hidden="true">›</span></a>`
-const categories=[[1,'Your first customers'],[9,'Revenue and models'],[15,'Facilities and people'],[21,'Sales and growth'],[27,'Products and leadership'],[33,'Goals and recovery'],[36,'Corporate Empire'],[37,'Brand studio'],[44,'Social desk'],[50,'AI university'],[56,'Devices and manufacturing'],[62,'Headquarters and personal life'],[68,'Rack design and diagnosis'],[73,'Executive council'],[79,'Valuation and protection'],[81,'Start with ARIA'],[86,'Understand your company'],[90,'Manage your team'],[94,'Practice and recovery']]
+const categories=[[1,'Your first customers'],[9,'Revenue and models'],[15,'Facilities and people'],[21,'Sales and growth'],[27,'Products and leadership'],[33,'Goals and recovery'],[36,'Corporate Empire'],[37,'Brand studio'],[44,'Social desk'],[50,'AI university'],[56,'Devices and manufacturing'],[62,'Headquarters and personal life'],[68,'Rack design and diagnosis'],[73,'Executive council'],[79,'Valuation and protection'],[81,'Start with ARIA'],[86,'Understand your company'],[90,'Manage your team'],[94,'Practice and recovery'],[97,'The AI Arms Race'],[101,'Phone and company groups'],[104,'Scale and competition']]
 // One current entry point per chapter, kept alongside the archived screenshot path.
 const shortcuts = [
   'Infrastructure → Data center', 'New game → Career', 'Business → Commissions', 'Infrastructure → Data center',
-  'Business → Commissions', 'Infrastructure → GPU Lab', 'AI laboratory → Models', 'AI laboratory → Models',
-  'Finance → Finance', 'Finance → Finance', 'AI laboratory → Compute allocation', 'AI laboratory → Models',
-  'AI laboratory → Models', 'AI laboratory → Models', 'Infrastructure → Data center',
+  'Business → Commissions', 'Infrastructure → GPU Lab', 'AI lab → Models', 'AI lab → Models',
+  'Business → Finance', 'Business → Finance', 'World → Global operations', 'AI lab → Models',
+  'AI lab → Models', 'AI lab → Models', 'Infrastructure → Data center',
   'Infrastructure → Construction manager', 'Infrastructure → GPU Lab', 'Headquarters → Staff',
-  'Headquarters → Departments', 'Research → Discovery', 'Marketing → Social', 'Marketing → Marketing team',
+  'Headquarters → Departments', 'AI lab → Discovery', 'Social → Smartphone', 'Social → Marketing team',
   'Infrastructure → Dispatch', 'Business → Enterprise', 'Infrastructure → Regional sites',
-  'Finance → World markets', 'Business → Products', 'Research → Silicon', 'Headquarters → Founder life',
-  'Finance → Investors', 'Finance → Boardroom', 'Research → AGI research', 'Academy → Career',
-  'Global → Global operations', 'Academy → Settings and backups',
+  'Business → World markets', 'Business → Products', 'AI lab → Silicon', 'Headquarters → Founder life',
+  'Business → Investors', 'Business → Boardroom', 'AI lab → AGI research', 'Academy → Career',
+  'World → Global operations', 'Academy → Settings and backups',
   'Academy → Guide → 36',
   'Headquarters → Brand studio',
   'Headquarters → Brand studio',
@@ -28,18 +28,18 @@ const shortcuts = [
   'Headquarters → Brand studio',
   'Headquarters → Brand studio',
   'Headquarters → Brand studio',
-  'Marketing → Social desk',
-  'Marketing → Social desk',
-  'Marketing → Social desk',
-  'Marketing → Social desk',
-  'Marketing → Developer conference',
-  'Marketing → Developer conference',
-  'AI laboratory → University',
-  'AI laboratory → University',
-  'AI laboratory → Models',
-  'AI laboratory → Models',
-  'AI laboratory → Models',
-  'AI laboratory → University → Trials',
+  'Social → Social desk',
+  'Social → Social desk',
+  'Social → Social desk',
+  'Social → Social desk',
+  'Social → Developer conference',
+  'Social → Developer conference',
+  'AI lab → University',
+  'AI lab → University',
+  'AI lab → Models',
+  'AI lab → Models',
+  'AI lab → Models',
+  'AI lab → University → Trials',
   'Business → Devices',
   'Business → Devices',
   'Business → Devices',
@@ -63,7 +63,7 @@ const shortcuts = [
   'Infrastructure → Frontier projects',
   'Infrastructure → Frontier projects',
   'Headquarters → Company history',
-  'Global → Valuation ranking',
+  'World → Valuation ranking',
   'Academy → Settings and backups',
   ...chapters.slice(80).map(c=>c[2])
 ]
@@ -121,7 +121,7 @@ function guide(){
   <div class="jump">
     <h2>All ${chapters.length} chapters</h2><input type="search" id="search" placeholder="Search chapters, e.g. salary" aria-label="Search chapters">
   </div>
-  <div class="shortcuts">${link(1,'Find my racks')}${link(87,'No power?')}${link(89,'Train a model')}${link(8,'Launch my AI')}${link(91,'Delegate work')}${link(96,'Recover saves')}</div>
+  <div class="shortcuts">${link(97,'New in 4.6')}${link(102,'Rival posts')}${link(1,'Find my racks')}${link(87,'No power?')}${link(89,'Train a model')}${link(8,'Launch my AI')}${link(91,'Delegate work')}${link(96,'Recover saves')}</div>
   <div id="list" class="list"></div>${completion()}`
   const refresh=()=>{
     const q=byId('search').value
@@ -145,7 +145,7 @@ function chapter(n){
       <header><h1>${escape(title)}</h1><p class="route">${escape(route(n))}</p></header>
       <div class="screen">
         <button class="preview" aria-label="Enlarge screenshot"><img src="${picture(pic)}" alt="${escape(path)}" width="1060" height="570"><span>＋ Enlarge</span></button>
-        <small>${n>=81?'Advanced 4.5':(n>35?'4.4':'4.2')+' example · '+escape(path)} · ${link('updates','4.5 changes')}</small>
+        <small>${n>=97?'Advanced 4.6':n>=81?'Advanced 4.5':(n>35?'4.4':'4.2')+' example · '+escape(path)} · ${link('updates','4.6 changes')}</small>
         ${message?`<aside><b>Tip</b> ${escape(message)}</aside>`:''}
       </div>
       <div class="copy">${parts.map(([label,copy])=>`<section><h2>${escape(label)}</h2><p>${escape(copy)}</p></section>`).join('')}
@@ -173,7 +173,7 @@ const also={
   81:[83,87,94,96],82:[3,6,89,8],83:[90,94],84:[1,15,37],85:[86,'wiki'],
   86:[9,11,18,87],87:[71,72,73],88:[4,15,16],89:[7,8,12,14],
   90:[19,22,31,74],91:[16,92],92:[9,'calculator'],93:[33,78],
-  94:['course-8'],95:[33,'updates'],96:[35,80]
+  94:['course-8'],95:[33,'updates'],96:[35,80,106],97:[98,99,101,106],98:[97,84],99:[100,102,106],100:[99,102,103],101:[44,48,102],102:[99,101],103:[31,100,105],104:[75,105],105:[104,99],106:[96,94,99]
 }
 function related(n){
   if(!also[n])return ''
@@ -296,8 +296,11 @@ function practice(i,index=levels[i]||0){
   }
 }
 function updates(){
-  app.innerHTML=heading('ADVANCED 4.5','Your first year with ARIA','Choose the amount of help you want, then tackle one decision at a time.')+`
+  app.innerHTML=heading('ADVANCED 4.6','The AI Arms Race','Follow a rival launch, compare models and decide how to respond.')+`
     <div class="list">
+      <article><h2>Find the right screen</h2><p>Search the full directory, pin your favorite screens and keep a protected copy when you upgrade.</p><div class="actions">${link(97,'What changed')}${link(98,'Shortcuts')}${link(106,'Keep my company')}</div></article>
+      <article><h2>Another lab just launched</h2><p>Read simulated announcements on the phone, challenge a lab in a blind poll or fund your own release.</p><div class="actions">${link(99,'Compare models')}${link(100,'Respond')}${link(101,'Phone')}${link(102,'Lab wire')}</div></article>
+      <article><h2>Spend a trillion wisely</h2><p>Run a subsidiary, invest in a global satellite network or secure an exclusive deployment.</p><div class="actions">${link(103,'Acquisitions')}${link(104,'Projects')}${link(105,'Awards and deals')}</div></article>
       <article><h2>I’m new here</h2>
         <p>Start a Beginner company, find your server room and train a model. You can try decisions in the Academy before spending company cash.</p>
         <div class="actions">${link(81,'Start here')}${link(82,'My first year')}${link('course-8','Practice')}</div></article>
@@ -332,7 +335,7 @@ function updates(){
         <p>Cloud devices add inference load for 360 days. On-device models require INT4 and a 7B or 70B model. Compare output to demand before restocking or changing prices.</p>
         <div class="actions">${link(14,'Learn about INT4')}${link('calculator','Check capacity')}</div></article>
       <article><h2>Lead the valuation table</h2>
-        <p>Open Menu → Global → Valuation ranking to compare your company with the other labs and work toward a $100 trillion valuation. A high valuation can still coincide with cash shortages. Keep checking Finance.</p>
+        <p>Open Menu → World → Valuation ranking to compare your company with the other labs and work toward a $100 trillion valuation. A high valuation can still coincide with cash shortages. Keep checking Finance.</p>
         <h3>Your existing company</h3>
         <p>Export a file backup before any update. On Android, update Advanced in place. Keep the installed game and its storage. Browser and Android companies remain separate.</p>
         <div class="actions">${link(35,'Protect my save')}${link(34,'18M users')}</div></article>

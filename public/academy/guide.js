@@ -589,7 +589,7 @@ const chapters = [
         "Company name → World map offers offices for reach and smaller fixed data centers for compute. For bulk machines use Regional sites. In World markets, subsidiaries need local operations and a released model. Compare link costs with projected regional gains."
       ],
       [
-        "Watch twelve rival labs",
+        "Watch 26 rival labs after day one",
         "Rivals adjust prices, invest, compete for contracts and take customers. A 90-day distribution deal can help reach and power bills. Exchange lets company cash buy risky stakes in rivals. Both buying and selling incur a spread."
       ],
       [

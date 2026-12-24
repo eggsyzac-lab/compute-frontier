@@ -1,0 +1,340 @@
+.race46 {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: #0e1d26;
+  color: #edf5fa;
+  font:
+    500 clamp(14px, 1.12vw, 19px) / 1.43 'Inter Variable',
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  --mist: #b2c8d1;
+  --mint: #78e7c8;
+  --peach: #ffba82;
+}
+.race46 h1,
+.race46 h2,
+.race46 h3 {
+  font:
+    700 1.4em/1.2 'Space Grotesk Variable',
+    sans-serif;
+  letter-spacing: -0.03em;
+  margin: 0;
+}
+.race46 h1 {
+  font-size: 1.85em;
+}
+.race46 h3 {
+  font-size: 1.13em;
+  margin: 1em 0 0.4em;
+}
+.race46 p,
+.race46 small {
+  color: var(--mist);
+  font-size: 0.95em;
+  margin: 0.45em 0 1em;
+}
+.race46 small {
+  font-size: 0.86em;
+  margin: 0;
+  display: block;
+}
+.race46 header,
+.race46 nav,
+.race46 button,
+.r46-key,
+.r46-banner,
+.r46-flex,
+.race46 aside label {
+  display: flex;
+  align-items: center;
+  gap: 0.65em;
+}
+.race46 header {
+  padding: 0.42em 0.85em;
+  background: #152a35;
+  border-bottom: 1px solid #3d5360;
+}
+.race46 header h2,
+.race46 header span {
+  white-space: nowrap;
+}
+.race46 header span,
+.race46 b {
+  color: var(--mint);
+}
+.race46 button,
+.race46 select,
+.race46 summary {
+  border: 1px solid #b8daec25;
+  border-radius: 8px;
+  background: #1f3844;
+  padding: 0.55em 0.8em;
+  min-height: 40px;
+  font-size: 1em;
+  color: #eef7fd;
+  font-weight: 620;
+  cursor: pointer;
+}
+.race46 button:disabled {
+  opacity: 0.55;
+}
+.race46 button:active {
+  filter: brightness(1.3);
+}
+.race46 header > button {
+  padding: 0.5em;
+}
+.race46 header svg {
+  width: 1.38em;
+  height: 1.38em;
+}
+.race46 nav {
+  margin-left: auto;
+  overflow: auto;
+  touch-action: pan-x;
+  gap: 0.22em;
+}
+.race46 nav button,
+.race46 aside button {
+  background: transparent;
+  border: 1px solid transparent;
+  color: #c3dbe6;
+}
+.race46 button[aria-pressed='true'] {
+  border-color: #58c6b57c;
+  color: var(--mint);
+  background: #164039;
+}
+.r46-split {
+  display: grid;
+  grid-template-columns: clamp(178px, 27%, 380px) minmax(0, 1fr);
+  min-height: 0;
+  flex: 1;
+}
+.race46 main,
+.race46 aside {
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+.race46 aside {
+  border-right: 1px solid #344955;
+  padding: 0 0.45em 1em;
+}
+.race46 aside label {
+  position: sticky;
+  top: 0;
+  background: #0e1d26;
+  padding: 0.5em 0.2em;
+}
+.race46 aside select {
+  margin-left: auto;
+  padding: 0.3em 0.5em;
+  min-height: 35px;
+}
+.race46 aside button,
+.race46 .r46-line {
+  width: 100%;
+  text-align: left;
+  justify-content: space-between;
+}
+.race46 aside button {
+  padding: 0.55em 0.5em;
+}
+.race46 button span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.race46 button small {
+  font-weight: 450;
+}
+.race46 strong,
+.r46-prompt strong {
+  color: var(--peach);
+}
+.race46 main {
+  padding: 1.4em max(1.4em, (100% - 66em)/2);
+  background: linear-gradient(160deg, #142936, #0b1921);
+  overflow-wrap: anywhere;
+}
+.r46-banner {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  background:
+    radial-gradient(ellipse at top right, #30605944, transparent 70%),
+    repeating-linear-gradient(115deg, transparent 0px 16px, #bcd2ee0d 16px 17px), #15303b;
+  border: 1px solid #42707a;
+  padding: 1em 1.2em;
+  border-radius: 12px;
+}
+.r46-banner small {
+  font-weight: 650;
+  letter-spacing: 0.045em;
+  color: #98e4d5;
+  margin-bottom: 0.25em;
+}
+.r46-banner p {
+  margin: 0.3em 0 0;
+}
+.r46-flex {
+  flex-wrap: wrap;
+}
+.race46 .r46-main {
+  background: #ffab69;
+  color: #211714;
+  font-weight: 760;
+}
+.r46-key {
+  margin: 0.8em 0 0.5em;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.r46-metric {
+  display: grid;
+  grid-template-columns: 7em 3em minmax(0, 1fr) 3em;
+  gap: 0.6em;
+  align-items: center;
+  padding: 0.5em 0.1em;
+  border-top: 1px solid #d5f6ff20;
+}
+.r46-metric b,
+.r46-metric strong {
+  text-align: right;
+}
+.r46-metric div {
+  display: grid;
+  gap: 3px;
+  background: repeating-linear-gradient(90deg, #7499b230 0 1px, transparent 1px 10%);
+}
+.r46-metric i {
+  height: 6px;
+  border-radius: 0 2px 2px 0;
+  background: var(--mint);
+}
+.r46-metric i + i {
+  background: var(--peach);
+}
+.race46 details {
+  margin: 1em 0;
+}
+.race46 details[open] summary {
+  margin-bottom: 0.5em;
+}
+.race46 progress {
+  width: 100%;
+  height: 0.5em;
+  display: block;
+  margin-bottom: 1em;
+  accent-color: var(--mint);
+}
+.r46-note {
+  border-left: 3px solid var(--mint);
+  background: #16313d;
+  padding: 1em;
+  margin: 0.8em 0;
+}
+.race46 .r46-line {
+  padding: 0.9em;
+  margin-bottom: 0.55em;
+}
+.r46-line strong {
+  text-align: right;
+}
+.r46-line small {
+  margin: 0.2em 0 0;
+}
+.race46 .race-prompt {
+  background: #132630;
+  color: inherit;
+  max-width: min(90vw, 34em);
+  overflow: auto;
+  position: fixed;
+  margin: auto;
+  padding: 1.5em;
+  border: 1px solid #47646e;
+  border-radius: 12px;
+}
+.race46 .race-prompt h3 {
+  margin-top: 0;
+}
+.race-prompt::backdrop {
+  background: #051018b8;
+}
+@media (max-width: 970px), (max-height: 455px) {
+  .race46 {
+    font-size: 13px;
+  }
+  .race46 main {
+    padding: 1em;
+  }
+  .race46 header span {
+    display: none;
+  }
+  .race46 nav button,
+  .race46 header > button {
+    padding: 0.5em 0.62em;
+  }
+  .race46 button {
+    min-height: 36px;
+  }
+  .r46-banner {
+    padding: 0.75em;
+  }
+  .r46-banner h1 {
+    font-size: 1.5em;
+  }
+  .r46-metric {
+    padding: 0.38em 0.1em;
+  }
+  .race46 .r46-line {
+    padding: 0.65em;
+  }
+}
+@media (max-width: 715px) {
+  .race46 header {
+    padding: 0.35em 0.5em;
+    gap: 0.4em;
+  }
+  .race46 nav button {
+    padding: 0.4em 0.5em;
+  }
+  .race46 header h2 {
+    font-size: 1.2em;
+  }
+  .race46 main {
+    padding: 0.74em;
+  }
+  .race46 aside button {
+    gap: 0.4em;
+    padding: 0.48em 0.28em;
+  }
+  .race46 aside label {
+    gap: 0.35em;
+  }
+}
+@media (max-width: 590px) {
+  .race46 header h2 {
+    display: none;
+  }
+  .race46 aside {
+    display: flex;
+    flex: none;
+    height: 5.5em;
+    touch-action: pan-x;
+  }
+  .race46 aside button {
+    width: 13em;
+    flex: none;
+  }
+  .race46 aside label {
+    min-width: 13em;
+  }
+  .r46-split {
+    display: flex;
+    flex-direction: column;
+  }
+  .race46 main {
+    flex: 1;
+  }
+}

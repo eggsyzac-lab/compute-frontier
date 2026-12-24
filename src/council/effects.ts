@@ -9,13 +9,20 @@ export const schemes = [
  {name:'Parallax',feature:'Orbital cloud ring',cost:12e9,days:180,cu:7.5e6,gb:24e6,rent:260e6,run:61e6,needs:2,market:'Orbital'},
  {name:'Catalyst',feature:'Experimental fusion campus',cost:18e9,days:210,cu:10e6,gb:38e6,rent:410e6,run:85e6,needs:1,market:'Energy'},
  {name:'Frostline',feature:'Quantum research campus',cost:28e9,days:240,cu:17e6,gb:70e6,rent:640e6,run:131e6,needs:4,market:'Research'},
- {name:'Meridian',feature:'Distributed AI city',cost:65e9,days:300,cu:55e6,gb:200e6,rent:1.6e9,run:335e6,needs:3,market:'Cloud'}
+ {name:'Meridian',feature:'Distributed AI city',cost:65e9,days:300,cu:55e6,gb:200e6,rent:1.6e9,run:335e6,needs:3,market:'Cloud'},
+ {name:'Enamel',feature:'Continental semiconductor fabs',cost:110e9,days:360,cu:70e6,gb:320e6,rent:2.6e9,run:640e6,needs:6,market:'Processors'},
+ {name:'Starwake',feature:'Global satellite mesh',cost:165e9,days:420,cu:142e6,gb:560e6,rent:3.8e9,run:980e6,needs:3,market:'Connectivity'},
+ {name:'Baseload',feature:'Nuclear data center corridor',cost:240e9,days:540,cu:220e6,gb:760e6,rent:5.2e9,run:1250e6,needs:4,market:'Utilities'},
+ {name:'Confluence',feature:'International research network',cost:350e9,days:630,cu:310e6,gb:1080e6,rent:7.5e9,run:1750e6,needs:5,market:'Science'}
 ] as const
 export type Plant={id:number;open:number;lease:number;down:number}
 export const running=(s:GameState,p:Plant)=>p.open<=s.day&&p.down<=s.day
+export function retained(s:GameState,id:number){
+ const p=s.council?.builds.find(b=>b.id===id)
+ return p&&running(s,p)?1-p.lease/100:0
+}
 export function reserveMW(s:GameState){
- const p=s.council?.builds.find(b=>b.id===1)
- return p&&running(s,p)?12*(1-p.lease/100):0
+ return 12*retained(s,1)+750*retained(s,9)
 }
 export function utilization(s:GameState,id:number){
  const cycle=Math.sin(s.day/58+id*1.7)*.12

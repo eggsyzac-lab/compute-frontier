@@ -30,7 +30,7 @@ play = 'https://compute-frontier.eggsyzac85545.chatgpt.site/advanced/'
 
 def load_academy():
     """Use exactly the chapter contents and navigation labels shown in the app."""
-    guide = '\n;\n'.join((academy/f).read_text() for f in ['guide.js','extended.js','guided.js'])
+    guide = '\n;\n'.join((academy/f).read_text() for f in ['guide.js','extended.js','guided.js','race.js'])
     app = (academy/'academy.js').read_text()
     table = app[app.index('const categories'):app.index('let read=')]
     script = guide+'\n;\n'+table+'''
@@ -44,7 +44,7 @@ chapters, groups, notes, routes = load_academy()
 categories = dict(groups)
 notes = dict(notes)
 total = len(chapters)
-assert len(routes)==total==96
+assert len(routes)==total==106
 sheets = [(1,35),(36,59),(60,80),(81,total)]
 
 
@@ -74,7 +74,7 @@ def footer(n):
 def index(a,b):
     contents = f'<section id="{toc(a)}" class="contents">'+head('Index',f'{a:02}–{b:02}')+'<h2>What do you want to do?</h2>'
     if a==1:
-        contents+='<p>New to the game? Start at 81. Keeping a company? Read 96. Follow the route above each picture. Earlier chapters show the same tasks in previous layouts.</p><div class="screen"><input id="search" placeholder="Find a control, term or problem" aria-label="Search the guide"><div id="answers"></div></div>'
+        contents+='<p>New to the game? Start at 81. Keeping a company? Read 106. Follow the route above each picture. Earlier chapters show the same tasks in previous layouts.</p><div class="screen"><input id="search" placeholder="Find a control, term or problem" aria-label="Search the guide"><div id="answers"></div></div>'
     contents+=' '.join(f'<a class="more" href="#{toc(lo)}">{lo:02}–{hi:02}</a>' for lo,hi in sheets)
     contents+='<div class="index">'
     split = 21 if a==1 else a+(b-a+1)//2
@@ -106,8 +106,8 @@ def render():
       <div class="quick">
         <a href="#s81"><b>81</b> I’m starting my first company <span>›</span></a>
         <a href="#s87"><b>87</b> My servers went offline <span>›</span></a>
-        <a href="#s91"><b>91</b> I want help managing the business <span>›</span></a>
-        <a href="#s96"><b>96</b> I’m updating an existing company <span>›</span></a>
+        <a href="#s97"><b>97</b> I want to explore the AI race <span>›</span></a>
+        <a href="#s106"><b>106</b> I’m updating an existing company <span>›</span></a>
       </div>
       <footer><a href="#contents">All {total} topics</a><a href="{play}">Play Advanced</a></footer></section>'''
     html+=''.join(index(a,b) for a,b in sheets)

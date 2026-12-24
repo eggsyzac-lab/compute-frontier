@@ -7,8 +7,12 @@ import type { DistrictProps } from './types'
 
 // Paint the distant shore in atmospheric layers. Only rebuilt on resize,
 // theme, site or orientation changes. All placement is deterministic.
-export function horizon(c: Ctx, p: DistrictProps, turn: number) {
-  const { width: w, height: h } = c.canvas
+// The night strip uses the exact same building seed and perspective, cropped
+// to the skyline. It is baked lazily and never duplicates the harbor or site.
+export function horizon(c: Ctx, p: DistrictProps, turn: number, nightHeight?: number) {
+  const w = c.canvas.width,
+    h = nightHeight ?? c.canvas.height
+  const dusk = nightHeight !== undefined
   const seed = hash((p.city || 'HQ') + turn)
   const rnd = random(seed)
   if (!p.campus) {
@@ -41,9 +45,21 @@ export function horizon(c: Ctx, p: DistrictProps, turn: number) {
     for (let j = 0; j < 6; j++)
       oval(c, cloud, x + rnd() * size, y - 11 * rnd(), 10 + rnd() * size, 1 + rnd() * 6)
   }
-  glow(c, '#ffb67091', sun, -145, 500, 0.67)
-  glow(c, '#fff8dbea', sun, -145, 135)
-  oval(c, '#fffbed', sun, -145, 26, 26)
+  if (dusk) {
+    const stars = random(seed + 7719)
+    bar(c, linear(c, 0, -245, 0, 265, '#07162f', '#154476', '#626798', '#eca476'), 0, -245, a, 265)
+    for (let i = 0; i < 140; i++)
+      oval(c, i % 4 ? '#daf6ff88' : '#f8faff', stars() * a, -241 + stars() * 145, 1, 1)
+    const moon = a * 0.79
+    glow(c, '#bad8ff61', moon, -188, 145)
+    oval(c, '#e6f4fe', moon, -188, 19, 19)
+    oval(c, '#cedeea', moon + 6, -192, 5, 4)
+    oval(c, '#cedeea', moon - 5, -179, 7, 3)
+  } else {
+    glow(c, '#ffb67091', sun, -145, 500, 0.67)
+    glow(c, '#fff8dbea', sun, -145, 135)
+    oval(c, '#fffbed', sun, -145, 26, 26)
+  }
   for (let i = 0; i < 3; i++) {
     const amp = 39 - i * 8
     let n = rnd()
@@ -64,7 +80,9 @@ export function horizon(c: Ctx, p: DistrictProps, turn: number) {
       )
     }
     c.lineTo(a + 12, 0)
-    c.fillStyle = ['#cca092', colors(biome).peak, biome === 'desert' ? '#b0805d' : '#587289'][i]
+    c.fillStyle = dusk
+      ? ['#536d94', '#324d75', '#243556'][i]
+      : ['#cca092', colors(biome).peak, biome === 'desert' ? '#b0805d' : '#587289'][i]
     c.fill()
   }
   const level = p.level || 0
@@ -75,11 +93,11 @@ export function horizon(c: Ctx, p: DistrictProps, turn: number) {
           16 +
           Math.pow(rnd(), 2.3) * (185 - 36 * band + level * 5) * Math.min(1, 0.35 + Math.abs(x - sun) / 245)
       const y = -bh + band * 9
-      const front = ['#949da8', '#6e8093', '#374e61'][band]
-      const flank = ['#737f92', '#4b627a', '#223848'][band]
+      const front = dusk ? ['#455d83', '#314965', '#213348'][band] : ['#949da8', '#6e8093', '#374e61'][band]
+      const flank = dusk ? ['#314365', '#1c2a40', '#0e2033'][band] : ['#737f92', '#4b627a', '#223848'][band]
       bar(c, front, x, y, bw, bh)
       bar(c, flank, x + bw * 0.62, y, bw * 0.38, bh)
-      bar(c, '#ffcb9388', x, y, 2.7, bh)
+      bar(c, dusk ? '#7d9bc486' : '#ffcb9388', x, y, 2.7, bh)
       bar(c, '#fff2ca8b', x, y, bw * 0.6, 1.5)
       if (bh > 47) {
         bar(c, front, x + 3, y - 7, bw * 0.55, 7)
@@ -89,18 +107,39 @@ export function horizon(c: Ctx, p: DistrictProps, turn: number) {
         }
       }
       if (rnd() < 0.42) {
-        for (let j = 4; j < bw; j += 6) bar(c, '#e0f5fe38', x + j, y + 3, 1.9, bh - 3)
+        for (let j = 4; j < bw; j += 6) bar(c, dusk ? '#c0e3fe24' : '#e0f5fe38', x + j, y + 3, 1.9, bh - 3)
       } else {
         for (let j = 6; j < bh - 5; j += 9) {
           bar(c, '#0f273832', x + 1, y + j, bw - 3, 4)
           if (rnd() < 0.58) bar(c, '#fedfa2a8', x + 3 + rnd() * (bw - 9), y + j, 6, 2.5)
         }
       }
+      if (dusk) {
+        // Independent random stream keeps the city silhouette identical.
+        const lights = random(Math.floor(x * 391 + seed))
+        for (let u = 4; u < bw - 3; u += 7) {
+          for (let v = 7; v < bh; v += 9) {
+            const r = lights()
+            if (r > 0.65) bar(c, r < 0.72 ? '#b0dcff' : '#ffd398', x + u, y + v, 4.2, 3)
+          }
+        }
+      }
     }
   }
   skyline(c, biome, a, turn)
+  if (dusk) {
+    bar(c, linear(c, 0, -122, 0, 141, '#355a9a00', '#18335a85'), 0, -122, a, 141)
+    c.restore()
+    return
+  }
   glow(c, biome === 'snow' ? '#c8dff57b' : '#ffcc8891', sun, -86, 395, 0.84)
-  const haze = {snow:'#bed9e475', coast:'#ebad7b54', plateau:'#dfb58452', desert:'#fdba6580', tropics:'#77cebd50'}
+  const haze = {
+    snow: '#bed9e475',
+    coast: '#ebad7b54',
+    plateau: '#dfb58452',
+    desert: '#fdba6580',
+    tropics: '#77cebd50',
+  }
   bar(c, linear(c, 0, -160, 0, 181, '#ffcf9c00', haze[biome]), 0, -160, a, 181)
   for (let i = 0; i < a; i += 7) {
     const y = 19 - rnd() * 8
@@ -152,7 +191,7 @@ export function horizon(c: Ctx, p: DistrictProps, turn: number) {
     [a * 0.09, 162, 0.9, 1],
     [a * 0.89, 181, 0.64, 2],
   ]) {
-    if (p.overview && ((p.clients ?? 0) & owner)) continue
+    if (p.overview && (p.clients ?? 0) & owner) continue
     c.save()
     c.translate(x, y)
     c.scale(k, k)

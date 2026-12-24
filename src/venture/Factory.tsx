@@ -1,3 +1,4 @@
+import {Previous} from '../lead/Trail'
 import { useState } from 'react'
 import {
   X,
@@ -543,7 +544,7 @@ export default function Factory(props: Props) {
   const [tab, pick] = useState(initial ?? 'assembly')
   return (
     <section className="dv vf" aria-label="Factory">
-      <header>
+      <header><Previous/>
         <Mark s={s} size={27} />
         <h1>Factory</h1>
         <span>{s.founder.name}</span>

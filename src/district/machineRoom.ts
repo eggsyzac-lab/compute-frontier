@@ -225,12 +225,6 @@ function serviceWall(c: Ctx, len: number, sign: number, accent: string, level: n
   for (let x = 0; x < len; x += U) {
     bar(c, duct, x, -H, 10, H - 103)
     bar(c, '#738e9f', x + 1, -H, 6, H - 104)
-    if (x % (U * 2) === 0) {
-      bar(c, '#111f2c', x + 11, -117, 132, 16)
-      bar(c, '#9fc8cc', x + 13, -115, 128, 4)
-      bar(c, '#e4ffff', x + 17, -110, 120, 5)
-      glow(c, '#8ee9ff70', x + 76, -105, 118, 0.4)
-    }
   }
 }
 
@@ -254,6 +248,7 @@ export function fitOut(c: Ctx, w: number, h: number, turn: number, accent: strin
       if (side === 0) electrical(c, 7 * U, accent)
       else manifolds(c, 4.65 * U, accent)
     }
+    gantry(c, len, p.level ?? 0, accent)
     c.restore()
   }
 }
@@ -268,10 +263,72 @@ export function machineRoom(c: Ctx, p: DistrictProps, v: View, t: number, low: b
     } else if (!low) {
       for (let i = 0; i < 3; i++) {
         const x = 8.2 * U + 21 + i * 71
+        if (i !== 1) operator(c, x, t, i)
         const progress = (t * (0.38 + i * 0.04) + i * 0.25) % 1
         bar(c, '#bcf6eeab', x + progress * 43, -74, 2, 20)
       }
     }
     c.restore()
   }
+}
+
+// A segmented steel gantry above the rear wall. It lives in the terrain
+// texture, behind all walkable cells. The suspended task lights illuminate
+// the exposed aisle while leaving interactive equipment unobstructed.
+function gantry(c: Ctx, len: number, level: number, accent: string) {
+  const y = level >= 5 ? -156 : -148
+  bar(c, '#203642', 2, y, len - 4, 21)
+  bar(c, '#9faeb1', 2, y, len - 4, 3)
+  bar(c, '#536a7b', 2, y + 3, len - 4, 10)
+  bar(c, '#c9d6d7', 2, y + 13, len - 4, 2)
+  bar(c, '#66808f', 2, y + 17, len - 4, 2)
+  for (let x = 12; x < len - 17; x += 16) {
+    bar(c, '#173242', x, y + 5, 11, 6)
+    bar(c, accent, x + 1, y + 8, 9, 2)
+  }
+  for (let x = 0; x < len; x += U * 2) {
+    bar(c, '#263845', x, y - 2, 12, 31)
+    bar(c, '#d3c9b3', x + 1, y - 2, 6, 28)
+    bar(c, '#ffa557', x + 1, y + 12, 6, 8)
+    const k = x + 82
+    segment(c, '#273948', 4, k - 35, y + 15, k - 27, y + 37, k + 29, y + 37, k + 35, y + 15)
+    bar(c, '#243643', k - 58, y + 28, 116, 12)
+    bar(c, '#728995', k - 58, y + 29, 116, 3)
+    bar(c, '#ddfcff', k - 55, y + 35, 110, 5)
+    bar(c, '#ffffff', k - 50, y + 38, 100, 3)
+    glow(c, '#a8f5ffa1', k, y + 41, 90, 0.28)
+    polygon(
+      c,
+      linear(c, 0, y + 38, 0, 165, '#bceff844', '#bceff810', '#bceff800'),
+      k - 51,
+      y + 41,
+      k + 51,
+      y + 41,
+      k + 96,
+      51,
+      k - 91,
+      51,
+    )
+  }
+}
+
+// Operators under the observation-deck glazing. A slight nod and the changing
+// console light are seen through the reflection on the window.
+function operator(c: Ctx, x: number, time: number, index: number) {
+  const dip = Math.sin(time * 1.3 + index * 2.8) * 1.2
+  const y = -47 + dip
+  c.save()
+  c.translate(x + 10, y)
+  bar(c, '#152838', -8, 6, 17, 17)
+  oval(c, '#314f67', 0, 9, 11, 7)
+  oval(c, index === 0 ? '#c09068' : '#966244', 2, -1, 8, 9)
+  oval(c, '#182535', -1, -4, 8, 8)
+  segment(c, '#62798c', 1.6, -7, -3, -7, -10, 4, -11, 6, -5)
+  oval(c, '#0f2030', 2, -2, 4, 5)
+  oval(c, '#7e9bb2', 3, -3, 2.5, 3.5)
+  segment(c, '#142838', 1.6, 3, 0, 10, 6, 13, 5)
+  bar(c, '#1b3749', -11, 10, 19, 10)
+  bar(c, '#87b5c7', -10, 11, 17, 1.6)
+  glow(c, '#8de1ff39', 7, 0, 28)
+  c.restore()
 }

@@ -65,7 +65,7 @@ with sync_playwright() as pw:
     p.on('pageerror',lambda e:failures.append(str(e)))
     p.set_default_timeout(4200)
     p.goto(base+'index.html')
-    assert p.locator('.chapter-link').count()==96
+    assert p.locator('.chapter-link').count()==106
     assert images==['45-home.png'],images
     p.get_by_role('link',name='Start here').tap()
     p.get_by_role('heading',name='Your first five minutes').wait_for()
@@ -85,22 +85,22 @@ with sync_playwright() as pw:
     p.locator('#dismiss').tap()
     for width,height in [(320,568),(568,320),(640,320),(844,390),(1366,768)]:
         p.set_viewport_size({'width':width,'height':height})
-        for part in ['guide','3','36','37','44','50','59','62','68','73','80','81','83','87','89','91','96','courses','course-8','course-4','calculator','wiki','updates']:
+        for part in ['guide','3','36','37','44','50','59','62','68','73','80','81','83','87','89','91','96','97','99','101','102','104','106','courses','course-8','course-4','calculator','wiki','updates']:
             p.evaluate("part=>{history.replaceState(null,'','#'+part);openRoute()}",part)
             check_layout(p)
             if width in (568,844,1366):
                 screenshot(str(width)+'-'+part)
-    for n in range(1,97):
+    for n in range(1,107):
         p.evaluate('n=>chapter(n)',n)
         p.wait_for_function("document.querySelector('.preview img').naturalWidth>500")
         assert p.locator('.copy section').count()>=3
         assert 'undefined' not in p.locator('body').inner_text()
-        if n in [37,71,80,81,88,96]:
+        if n in [37,71,80,81,88,96,102,106]:
             p.get_by_label('Enlarge screenshot').tap()
             p.wait_for_function("document.querySelector('#photo img').naturalWidth>500")
             assert p.locator('#photo img').get_attribute('src')==p.locator('.preview img').get_attribute('src')
             p.locator('#dismiss').tap()
-    print('96 chapters, zoom, lazy images and five layouts passed',flush=True)
+    print('106 chapters, zoom, lazy images and five layouts passed',flush=True)
     p.locator('nav a[href="#wiki"]').tap()
     p.locator('#search').fill('B200')
     assert p.locator('details').count()>=2
@@ -156,7 +156,7 @@ with sync_playwright() as pw:
     frame=p.frame_locator('iframe')
     frame.get_by_role('heading',name='Design a server room').wait_for()
     frame.locator('nav a[href="#updates"]').tap()
-    frame.get_by_role('heading',name='Your first year with ARIA').wait_for()
+    frame.get_by_role('heading',name='The AI Arms Race').wait_for()
     frame.get_by_label('Close Academy').tap()
     p.wait_for_function("document.title==='Closed'")
     assert p.locator('dialog:modal').inner_text()=='Previous'

@@ -1,4 +1,13 @@
-import { createContext, useContext, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import {
+  createContext,
+  useContext,
+  useRef,
+  useState,
+  useLayoutEffect,
+  useEffect,
+  type CSSProperties,
+  type ReactNode,
+} from 'react'
 import {
   Activity,
   ArrowLeft,
@@ -56,11 +65,16 @@ import {
   type Subject,
 } from '.'
 import './phone.css'
+import { Signal, Spotlight, type SignalState } from './Signal'
+import { raceFeed } from '../race/state'
+import { Trail, Previous } from '../lead/Trail'
 
 type Props = {
   state: GameState
   change: (fn: (s: GameState) => void) => void
   close: () => void
+  detail?: string
+  go: (key: string, detail?: string) => void
   desk?: () => void
   marketing?: () => void
 }
@@ -68,6 +82,7 @@ type Filter = 'For you' | 'Following' | 'Mentions' | 'Profile' | 'Trending'
 type Popup = 'account' | 'compose' | 'alerts' | 'messages' | 'chat' | 'person' | 'post' | 'media'
 type Ready = {
   s: GameState
+  report: (id: number) => void
   change: Props['change']
   app: Network
   c: Channel
@@ -271,7 +286,7 @@ function Empty({ children }: { children: ReactNode }) {
 }
 
 function Timeline({ selected }: { selected: Filter }) {
-  const { c, visit, s, app } = usePhone()
+  const { c, visit, s, app, report } = usePhone()
   const mine = selected === 'Profile'
   const stories =
     selected === 'Trending'
@@ -287,6 +302,7 @@ function Timeline({ selected }: { selected: Filter }) {
         )
   return (
     <>
+      {selected === 'For you' && <Spotlight s={s} app={app} open={report} />}
       {mine && c.account && (
         <article className="sn-bio">
           <div className="sn-row">
@@ -327,7 +343,7 @@ function Sidebar() {
   const { s, c, app, visit, filter } = usePhone()
   const trending = [...c.posts].sort((a, b) => b.likes - a.likes).slice(0, 3)
   return (
-    <aside className="sn-right">
+    <aside className="sn-right" data-nav-scroll="">
       <div className="sn-brand-box">
         <div className="sn-brand-line">
           <Portrait author={official} size={38} />
@@ -390,7 +406,7 @@ function Account() {
   )
   const [bio, setBio] = useState(c.account?.bio ?? s.founder.mission.slice(0, 120))
   const [logo, setLogo] = useState(c.account?.logo ?? s.founder.logo)
-  const valid = validHandle(handle)
+  const valid = validHandle(handle) && s.network?.ceo?.handle.toLowerCase() !== handle.toLowerCase()
   return (
     <form
       className="sn-form"
@@ -626,10 +642,21 @@ function Discussion({ p }: { p: Post }) {
         {p.comments.map((r, i) => (
           <div key={i}>
             <button onClick={() => r.author >= 0 && visit('person', r.author)}>
-              {r.author===-2?<Avatar avatar={s.founder.avatar} color={s.founder.color} size={28}/>:<Portrait author={r.author} size={28} />}
+              {r.author === -2 ? (
+                <Avatar avatar={s.founder.avatar} color={s.founder.color} size={28} />
+              ) : (
+                <Portrait author={r.author} size={28} />
+              )}
             </button>
             <span>
-              <b>@{r.author === -2 ? s.network?.ceo?.handle || s.founder.ceo : r.author === official ? c.account?.handle : meta(r.author)[1]}</b>
+              <b>
+                @
+                {r.author === -2
+                  ? s.network?.ceo?.handle || s.founder.ceo
+                  : r.author === official
+                    ? c.account?.handle
+                    : meta(r.author)[1]}
+              </b>
               {r.text}
             </span>
           </div>
@@ -701,16 +728,16 @@ function Dialog({ entry, showBack }: { entry: Overlay; showBack: boolean }) {
       >
         <div className="sn-bar">
           {showBack && (
-            <button aria-label="Back" onClick={back}>
+            <button data-phone-back="" aria-label="Back" onClick={back}>
               <ArrowLeft />
             </button>
           )}
           <h3>{title[kind]}</h3>
-          <button aria-label="Close dialog" onClick={dismiss}>
+          <button data-phone-back={showBack ? undefined : ''} aria-label="Close dialog" onClick={dismiss}>
             <X />
           </button>
         </div>
-        <div className="sn-inner">
+        <div data-nav-scroll="" className="sn-inner">
           {kind === 'account' && <Account />}
           {kind === 'compose' && <Compose />}
           {kind === 'alerts' && <Alerts />}
@@ -725,22 +752,133 @@ function Dialog({ entry, showBack }: { entry: Overlay; showBack: boolean }) {
   )
 }
 
-export function Phone({ state: s, change, close, marketing, desk }: Props) {
-  const [app, setApp] = useState<Network>('Pulse')
-  const [selected, setSelected] = useState<Filter>('For you')
-  const [stack, setStack] = useState<Overlay[]>([])
+type Location = {
+  route: SignalState
+  app: Network
+  selected: Filter
+  stack: Overlay[]
+  scroll?: number[]
+  history?: Location[]
+}
+function initialLocation(detail: string | undefined, s: GameState): Location {
+  const base: Location = { route: { screen: 'home' }, app: 'Pulse', selected: 'For you', stack: [] }
+  if (!detail) return base
+  if (networks.includes(detail as Network))
+    return { ...base, route: { screen: 'channel' }, app: detail as Network }
+  if (/^wire\/\d+$/.test(detail)) return { ...base, route: { screen: 'rivals', id: Number(detail.slice(5)) } }
+  if (detail === 'inbox' || detail === 'alerts' || detail === 'rivals')
+    return { ...base, route: { screen: detail } }
+  if (s.rivals.some((r) => r.name === detail) || raceFeed(s).some((p) => p.name === detail))
+    return { ...base, route: { screen: 'rivals', lab: detail } }
+  if (detail.startsWith('phone:')) {
+    try {
+      const loc = JSON.parse(detail.slice(6)) as Location
+      if (
+        networks.includes(loc.app) &&
+        Array.isArray(loc.stack) &&
+        ['channel', 'home', 'inbox', 'alerts', 'rivals'].includes(loc.route.screen)
+      )
+        return loc
+    } catch {
+      /* Fall back to the phone home screen. */
+    }
+  }
+  return base
+}
+export function Phone({ state: s, change, close, marketing, desk, go, detail }: Props) {
+  const [start] = useState(() => initialLocation(detail, s))
+  const [app, setApp] = useState<Network>(start.app)
+  const [selected, setSelected] = useState<Filter>(start.selected)
+  const [stack, setStack] = useState<Overlay[]>(start.stack)
+  const [route, setRoute] = useState<SignalState>(start.route)
+  const trail = useRef<Location[]>(start.history ?? [])
+  const restore = useRef<number[]>([])
+  const externalBack = useContext(Trail)
+  const parentFirst = !!externalBack && !trail.current.length
+  function show(next: SignalState) {
+    if (route.screen !== next.screen) {
+      trail.current = [
+        ...trail.current.slice(-5),
+        {
+          route,
+          app,
+          selected,
+          stack,
+          scroll: Array.from(document.querySelectorAll('.sn [data-nav-scroll]'), (el) => el.scrollTop),
+        },
+      ]
+    }
+    setRoute(next)
+    setStack([])
+  }
+  function previous() {
+    const before = trail.current.pop()
+    restore.current = before?.scroll ?? []
+    setRoute(before?.route ?? { screen: 'home' })
+    setSelected(before?.selected ?? 'For you')
+    setApp(before?.app ?? 'Pulse')
+    setStack(before?.stack ?? [])
+  }
+  function enter(name: Network, kind?: 'post' | 'chat' | 'alerts', id = 0) {
+    show({ screen: 'channel' })
+    setApp(name)
+    setSelected('For you')
+    if (kind === 'chat') change((g) => readChat(g, name, id))
+    if (kind) setStack([{ kind, id }])
+  }
+  useEffect(() => {
+    window.dispatchEvent(
+      new CustomEvent('cf:detail', {
+        detail: 'phone:' + JSON.stringify({ route, app, selected, stack, history: trail.current }),
+      }),
+    )
+  }, [route, app, selected, stack])
+  useLayoutEffect(() => {
+    if (restore.current.length) {
+      document.querySelectorAll('.sn [data-nav-scroll]').forEach((el, i) => {
+        el.scrollTop = restore.current[i] ?? 0
+      })
+      restore.current = []
+    }
+  }, [route, app, selected, stack])
+  if (route.screen !== 'channel')
+    return (
+      <section
+        aria-label="Social networks"
+        className="sn"
+        style={{ '--sn': '#76e5d5', '--sn-brand': '#0f7a85' } as CSSProperties}
+      >
+        <Signal
+          s={s}
+          change={change}
+          close={close}
+          route={route}
+          show={show}
+          enter={enter}
+          parentFirst={parentFirst}
+          badge={(name) => <Badge app={name} />}
+          back={previous}
+          go={go}
+        />
+      </section>
+    )
   const current = stack[stack.length - 1]
   const c = s.social.channels[app]
   const [, accent, brandColor] = brand[app]
   function dismiss() {
-    setStack([])
+    if (
+      (stack[0]?.kind === 'post' || stack[0]?.kind === 'chat' || stack[0]?.kind === 'alerts') &&
+      ['alerts', 'inbox'].includes(trail.current.at(-1)?.route.screen ?? '')
+    )
+      previous()
+    else setStack([])
   }
   function back() {
     setStack((old) => old.slice(0, -1))
   }
   function filter(next: Filter) {
     setSelected(next)
-    dismiss()
+    setStack([])
   }
   function visit(kind: Popup, id = 0) {
     if (kind === current?.kind && id === current.id) return
@@ -760,7 +898,20 @@ export function Phone({ state: s, change, close, marketing, desk }: Props) {
     [Mail, 'Messages', 'messages', c.messages.some((m) => !m.read)],
   ]
   return (
-    <PhoneContext.Provider value={{ s, change, app, c, visit, dismiss, back, filter, guarded }}>
+    <PhoneContext.Provider
+      value={{
+        s,
+        report: (id) => show({ screen: 'rivals', id }),
+        change,
+        app,
+        c,
+        visit,
+        dismiss,
+        back,
+        filter,
+        guarded,
+      }}
+    >
       <section
         className="sn"
         aria-label="Social networks"
@@ -768,6 +919,18 @@ export function Phone({ state: s, change, close, marketing, desk }: Props) {
       >
         <header className="sn-header">
           <div className="sn-title">
+            {parentFirst ? (
+              <Previous />
+            ) : (
+              <button
+                className="sn-return"
+                aria-label="Back on phone"
+                data-phone-back={current ? undefined : ''}
+                onClick={previous}
+              >
+                <ArrowLeft />
+              </button>
+            )}
             <Badge app={app} />
             <div>
               <h2>{app}</h2>
@@ -788,7 +951,12 @@ export function Phone({ state: s, change, close, marketing, desk }: Props) {
             <small>{dateLabel(s.day)}</small>
           </div>
           <div className="sn-tools">
-            {desk && <button className="sn-market" aria-label="Social desk" title="Social desk" onClick={desk}><Layers3/><span>Desk</span></button>}
+            {desk && (
+              <button className="sn-market" aria-label="Social desk" title="Social desk" onClick={desk}>
+                <Layers3 />
+                <span>Desk</span>
+              </button>
+            )}
             {marketing && (
               <button
                 className="sn-market"
@@ -813,7 +981,7 @@ export function Phone({ state: s, change, close, marketing, desk }: Props) {
           </div>
         </header>
         <div className="sn-layout" inert={!!current}>
-          <nav aria-label="Networks" className="sn-apps">
+          <nav aria-label="Networks" className="sn-apps" data-nav-scroll="">
             {networks.map((name) => (
               <button
                 key={name}
@@ -856,7 +1024,7 @@ export function Phone({ state: s, change, close, marketing, desk }: Props) {
                 </span>
               </button>
             </div>
-            <div className="sn-scroll" key={app + selected}>
+            <div className="sn-scroll" data-nav-scroll="" key={app + selected}>
               <ArtCovered.Provider value={!!current}>
                 <Timeline selected={selected} />
               </ArtCovered.Provider>

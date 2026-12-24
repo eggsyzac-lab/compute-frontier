@@ -1,3 +1,4 @@
+import {retained} from '../council/effects'
 import { ventureLedger } from '../venture/platform'
 import { division } from '../venture'
 import { locked } from '../progression'
@@ -168,7 +169,7 @@ export function validSilicon(f: unknown): boolean {
     new Set(z.partners).size !== z.partners.length ||
     !positive(z.receipts) ||
     !Array.isArray(z.buyers) ||
-    z.buyers.length > 12 ||
+    z.buyers.length > 26 ||
     !z.buyers.every(
       (b) =>
         b &&
@@ -250,9 +251,9 @@ export function siliconEffects(s: GameState) {
     income: books.income,
   }
 }
-export function orderQuote(z: SiliconState, spec: Blueprint, line: number, n: number) {
+export function orderQuote(z: SiliconState, spec: Blueprint, line: number, n: number,s?:GameState) {
   const f = foundries[line]
-  const volume = f.speed * (line === 2 ? z.fabs : 1)
+  const volume = f.speed * (line === 2 ? z.fabs*(1+(s?retained(s,7):0)) : 1)
   const unit = Math.round(
     rating(spec).base * f.rate * (1 - 0.08 * (z.node - spec.node)) * (z.team >= 3 ? 0.88 : 1),
   )
@@ -355,7 +356,7 @@ export function siliconAction(s: GameState, a: Action): string | void {
       if (z.orders.some((o) => o.line === line)) return 'That production line is busy.'
       if (!isInt(count, 1, maxBatch)) return 'Enter a whole quantity between 1 and 100,000.'
       const spec = z.designs[design],
-        quote = orderQuote(z, spec, line, count)
+        quote = orderQuote(z, spec, line, count,s)
       if (!Number.isSafeInteger(spec.made + z.orders.reduce((n, o) => n + o.count, count)))
         return 'Order too large.'
       if (!pay(quote.price)) return insufficient

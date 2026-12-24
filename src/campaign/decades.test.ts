@@ -152,7 +152,7 @@ async function operate(days: number, standBy: boolean) {
       m.users < 0 ||
       m.uptime < 0 ||
       m.uptime > 100 ||
-      e.labs.length !== 12
+      e.labs.length !== 26
     )
       throw Error('Broken policy at ' + day)
     maintenance += policy.spent - (policy.period === last.period ? last.spent : 0)

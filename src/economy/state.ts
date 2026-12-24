@@ -1,3 +1,4 @@
+import { core, validRace } from '../race/state'
 import type { GameState, Rival } from '../sim/types'
 import { challengers } from '../sim/data'
 import { buyers } from '../enterprise/catalog'
@@ -119,7 +120,7 @@ export function newEconomy(s: GameState): EconomyState {
 // slots. Keep the slot order stable when the board acquires a rival.
 export function initializeEconomy(s: GameState) {
   const e = (s.economy ??= newEconomy(s))
-  while (s.rivals.length < chiefs.length) {
+  while (s.rivals.length < core) {
     const i = s.rivals.length
     const [name, model] = entrants[Math.max(0, i - 7)]
     const challenger =
@@ -181,8 +182,8 @@ export function validEconomy(x: unknown, s: GameState): boolean {
       return d && between(d.fx, 0.65, 1.4) && count(d.upgrade, 0, 18) && between(d.policy, 0.75, 1.4)
     }) ||
     !Array.isArray(e.labs) ||
-    e.labs.length !== chiefs.length ||
-    s.rivals?.length !== chiefs.length ||
+    e.labs.length !== (s.race ? chiefs.length : core) ||
+    s.rivals?.length !== e.labs.length || !validRace(s) ||
     !Array.isArray(e.branches) ||
     e.branches.length > regions.length ||
     !Array.isArray(e.tape) ||
@@ -226,7 +227,7 @@ export function validEconomy(x: unknown, s: GameState): boolean {
     return false
   const customers = new Set<string>()
   return (
-    new Set(e.labs.map((l) => l?.name)).size === chiefs.length &&
+    new Set(e.labs.map((l) => l?.name)).size === e.labs.length &&
     e.labs.every(
       (l, i) =>
         l &&

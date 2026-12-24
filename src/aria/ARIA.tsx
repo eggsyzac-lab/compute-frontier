@@ -1,3 +1,4 @@
+import {Previous} from '../lead/Trail'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Activity, ArrowRight, BookOpen, ChevronDown, ChevronRight, CircleHelp, Send, Square, Volume2, X,
@@ -140,7 +141,7 @@ export default function ARIA({s,m,close,go,guide,initialHealth=false}:Props) {
   const risk=info.warning&&!dictionary
   return <dialog ref={modal} className="af-dialog" aria-labelledby="af-title" onCancel={e=>{e.preventDefault();close()}}>
     <div className="af-frame">
-      <header>
+      <header><Previous/>
         <div className="af-symbol"><AriaFace talking={speaking}/></div>
         <h1 id="af-title">ARIA <span>CEO assistant</span></h1>
         <button aria-pressed={!!diagnosis} onClick={()=>choose(diagnosis?'today':'health')}><Activity/>Health</button>

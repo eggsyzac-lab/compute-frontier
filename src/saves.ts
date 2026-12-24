@@ -48,18 +48,18 @@ const classicKey = (id:Slot) => 'compute-frontier.save.v4.' + id
 const legacyKey = (id:Slot) => 'compute-frontier.save.v2.' + id
 const previousKey = (id:Slot) => 'compute-frontier.save.v3.' + id
 const version = 5
-const writer = '4.5.0'
-export const upgradePoint = 'upgrade45'
+const writer = '4.6.0'
+export const upgradePoint = 'upgrade46'
 export const requiresUpgrade = (snapshot: Snapshot) => snapshot.writer !== writer
 export const resumeSpeed = (snapshot: Snapshot) => requiresUpgrade(snapshot) || snapshot.recovered ? 0 : snapshot.speed
 export const checkpoints = ['start','weekA','weekB','replaced'] as const
 type Checkpoint = typeof checkpoints[number]
 // Read-only in the normal checkpoint API. Neither the weekly rotation nor a
 // subsequent Restore / Replace action can overwrite this slot's upgrade copy.
-const allPoints = [...checkpoints, 'upgrade43','upgrade44',upgradePoint,'demolition','demolitionB'] as const
+const allPoints = [...checkpoints, 'upgrade43','upgrade44','upgrade45',upgradePoint,'demolition','demolitionB'] as const
 export const backupLabels: Record<typeof allPoints[number], string> = {
   start:'Original', weekA:'Weekly', weekB:'Weekly', replaced:'Before replacement',
-  upgrade43:'Before 4.3 · Protected', upgrade44:'Before 4.4 · Protected', upgrade45:'Before 4.5 · Protected',
+  upgrade43:'Before 4.3 · Protected', upgrade44:'Before 4.4 · Protected', upgrade45:'Before 4.5 · Protected', upgrade46:'Before 4.6 · Protected',
   demolition:'Before demolition', demolitionB:'Before demolition',
 }
 const checkpointKey = (slot:Slot, point:typeof allPoints[number]) => keyFor(slot)+'.'+point
@@ -125,9 +125,10 @@ function valid({ state: s, speed, audio }: Save): boolean {
 
   if (!Array.isArray(s.models) || !s.models.every(m => newId(m.id) && validConfig(m) &&
       validScores(m.scores) && integer(m.day, 1, s.day)) || (s.liveId!==0 && !s.models.some(m => m.id === s.liveId)) ||
-    !Array.isArray(s.rivals) || (s.rivals.length<rivals.length || s.rivals.length>12) ||
+    !Array.isArray(s.rivals) || (s.rivals.length<rivals.length || s.rivals.length>26) ||
     !s.rivals.every(r => text(r.name) && text(r.model) && validScores(r.scores)) ||
     !distinct(s.rivals.map(r => r.name))) return false
+  if ((s.race!==undefined || s.rivals.length>12) && (!s.campaign || !s.economy || !s.race)) return false
 
   if (!Array.isArray(s.news) || !s.news.length || s.news.length > 100 ||
     !s.news.every(n => newId(n.id) && text(n.title, 500) && integer(n.day, 1, s.day) &&

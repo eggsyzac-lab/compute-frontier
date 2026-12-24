@@ -1,3 +1,4 @@
+import { staffParking, parkingLot } from './forecourt'
 import { drawLoadingLane } from './logistics'
 import { colors, localTree, region } from './regions'
 import {
@@ -66,7 +67,15 @@ function pavement(c: Ctx, p: DistrictProps, id: number, turn: number) {
   c.restore()
 }
 
-function soil(c: Ctx, kind: string, id: number, p: DistrictProps, turn: number, seed: number) {
+function soil(
+  c: Ctx,
+  kind: string,
+  id: number,
+  p: DistrictProps,
+  turn: number,
+  seed: number,
+  parking?: number,
+) {
   const rnd = random(seed + id * 2953)
   const locked = kind === 'locked'
   const biome = region(p)
@@ -141,6 +150,8 @@ function soil(c: Ctx, kind: string, id: number, p: DistrictProps, turn: number, 
     segment(c, '#273b48', 3, pt.x, pt.y, pt.x, pt.y - 29, pt.x - 6, pt.y - 31)
     segment(c, '#fce2a5', 2.3, pt.x - 8, pt.y - 30, pt.x - 4, pt.y - 30)
     glow(c, '#ffc370be', pt.x - 5, pt.y - 30, 8)
+  } else if (parking !== undefined) {
+    parkingLot(c, (turn + parking) & 3)
   } else if (kind === 'grass') {
     // Surveyed plots near an active entrance serve as staging areas. All
     // props disappear as soon as a build order claims the underlying tile.
@@ -300,12 +311,14 @@ export function terrain(p: DistrictProps, turn: number, plots: Plot[], ratio: nu
   c.translate(W / 2, H / 2)
   const seed = hash(p.city || 'HQ')
   const accent = (offerings[p.style || ''] || offerings.original).color
+  const parking = p.campus && p.overview ? staffParking(p.cells, p.width) : undefined
   if (p.campus) island(c, w, h)
   else undercroft(c, w, h, accent)
   for (const item of plots) {
     c.save()
     c.translate(item.x, item.y)
-    if (p.campus) soil(c, item.cell.kind, item.id, p, turn, seed)
+    if (p.campus)
+      soil(c, item.cell.kind, item.id, p, turn, seed, parking?.i === item.id ? parking.side : undefined)
     else floor(c, item.cell, item.id, p, turn, seed)
     c.restore()
   }

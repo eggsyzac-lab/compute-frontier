@@ -1,3 +1,4 @@
+import { rover } from './dispatch'
 import { drawPerson } from '../game/people'
 import { bar, buffer, glow, type Ctx } from './brush'
 import { drawVehicle } from './logistics'
@@ -95,7 +96,15 @@ export class Crew {
       const { ids, role } = route
       const m = this.moves[this.count++]
       const road = role === 'van' || role === 'service'
-      const speed = road ? 1.04 : role === 'lift' ? 0.66 : role === 'security' ? 0.4 : 0.59
+      const speed = road
+        ? 1.04
+        : role === 'rover'
+          ? 0.97
+          : role === 'lift'
+            ? 0.66
+            : role === 'security'
+              ? 0.4
+              : 0.59
       const n = ids.length - 1
       const stop = road ? 1.55 : role === 'lift' ? 1.82 : 2.45
       const progress = Math.max(0, t * speed + route.phase) % (2 * (n + stop))
@@ -167,7 +176,7 @@ export class Crew {
         }
       } else if (!this.campus && m.work && route.target !== undefined) {
         const target = this.map[route.target]
-        const reach = m.lift * (role === 'cart' ? 0.23 : 0.39)
+        const reach = m.lift * (role === 'cart' || role === 'rover' ? 0.23 : 0.39)
         m.x += (target.x - a.x) * reach
         m.y += (target.y - a.y) * reach
         m.heading = this.direction(i, route.target)
@@ -179,8 +188,8 @@ export class Crew {
   hit(q: Point) {
     for (let i = this.count - 1; i >= 0; i--) {
       const m = this.moves[i]
-      const vehicle = m.role === 'van' || m.role === 'service' || m.role === 'lift'
-      const size = this.campus ? 24 : 52
+      const vehicle = m.role === 'rover' || m.role === 'van' || m.role === 'service' || m.role === 'lift'
+      const size = this.campus ? 24 : m.role === 'rover' ? 34 : 52
       if (Math.abs(q.x - m.x) < size * (vehicle ? 0.78 : 0.28) && q.y >= m.y - size && q.y < m.y + 4)
         return { id: m.id, category: vehicle ? ('vehicle' as const) : ('crew' as const) }
     }
@@ -190,7 +199,9 @@ export class Crew {
       const { x, y, role, frame, heading, stopped, work, spin, lift } = this.moves[this.pos++]
       c.save()
       c.translate(x, y)
-      if (role === 'van' || role === 'service' || role === 'lift') {
+      if (role === 'rover') {
+        rover(c, heading, this.time, work ? lift : 0, spin)
+      } else if (role === 'van' || role === 'service' || role === 'lift') {
         const scale = role === 'lift' ? (this.campus ? 0.65 : 0.85) : 0.73
         c.scale(scale, scale)
         drawVehicle(c, art, role, heading, this.time, spin, stopped, lift, this.low, this.night)

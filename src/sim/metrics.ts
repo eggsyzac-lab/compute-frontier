@@ -134,6 +134,16 @@ function daysFor(s: GameState, config: ModelConfig, compute: number, progress = 
   return (work * design(config).duration * architecture * post * open * (1 - progress / 100)) / (compute * rate)
 }
 
+// A sprint can outlast one run, but never accelerates work past its last day.
+// Leave the base calculation intact for dailyProgress and apply speed once.
+function estimateDays(s: GameState, config: ModelConfig, compute: number, progress = 0) {
+  const regular = daysFor(s, config, compute, progress)
+  const response = s.race?.response
+  if (response?.type !== 'sprint' || response.until <= s.day) return Math.ceil(regular)
+  const accelerated = Math.min(response.until - s.day, regular / 1.35)
+  return Math.ceil(regular - accelerated * 0.35)
+}
+
 // Use full- and zero-training capacity to account for dedicated servers
 // when allocating the shared pool. The model is linear between these endpoints.
 export function autoAllocation(s: GameState) {
@@ -154,7 +164,7 @@ export function projectedRun(s: GameState, config: ModelConfig): GameState {
 }
 export function trainDays(s: GameState, config: ModelConfig) {
   const projected = projectedRun(s, config)
-  return Math.ceil(daysFor(projected, config, stats(projected).trainingCompute))
+  return estimateDays(projected, config, stats(projected).trainingCompute)
 }
 export function dailyProgress(s: GameState, m: Stats) {
   return s.training ? 100 / daysFor(s, s.training, m.trainingCompute) : 0
@@ -334,7 +344,7 @@ export function stats(s: GameState): Stats {
     // The public table puts rivals first on ties. Avoid sorting a new
     // leaderboard on every stats call, including every drag of a slider.
     rank: live.id ? s.rivals.reduce((rank, r) => rank + Number(r.scores.elo >= live.scores.elo), 1) : 0,
-    daysLeft: s.training ? Math.ceil(daysFor(s, s.training, trainingCompute, s.training.progress)) : 0,
+    daysLeft: s.training ? estimateDays(s, s.training, trainingCompute, s.training.progress) : 0,
     revenue,
     enterprise,
     memory,

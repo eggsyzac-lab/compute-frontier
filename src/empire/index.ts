@@ -1,3 +1,4 @@
+import { archive, validArchive, maintainGroup, type Archive } from '../race/group'
 import type { GameState, Rival, Stats } from '../sim/types'
 import { clamp, liveModel } from '../sim/metrics'
 import { news } from '../sim/world'
@@ -49,7 +50,7 @@ export const formats = Object.keys(conferences) as Format[]
 export const takeoverLimit = 12
 type History = { day: number; users: number; mrr: number; profit: number }
 type Entry = { day: number; text: string }
-type Holding = { name: string; model: string; value: number }
+export type Holding = { name: string; model: string; value: number; lab?:Archive }
 type Event = { format: Format; model: string; start: number; viewers: number; mode: 'demo' | 'qa' | null }
 export interface EmpireState {
   team: Role[]
@@ -96,7 +97,7 @@ export function validEmpire(value: unknown, s: GameState): boolean {
       list(
         p.holdings,
         takeoverLimit,
-        (h) => str(h.name) && str(h.model) && int(h.value, 2e12) && h.value >= 1e6,
+        (h) => str(h.name) && str(h.model) && int(h.value, 2e12) && h.value >= 1e6 && validArchive(h.lab,s),
       ) &&
       unique(p.holdings.map((h) => h.name)) &&
       list(
@@ -135,7 +136,11 @@ export function empireEffects(s: GameState) {
 }
 export function targetPrice(s: GameState, r: Rival) {
   const value = Math.min(2e12, Math.max(8e6, r.valuation ?? 20e6) + Math.max(0, r.scores.elo - 900) * 120000)
-  return { value, cost: Math.round(value * market(s).price * 1.25) }
+  // Pay for international model distribution in addition to the local stock
+  // listing. Restrict royalties to the acquired operator's underlying book.
+  const run=s.race?.runs.find(x=>x.name===r.name)
+  const distribution=run?Math.round(run.users*clamp(r.scores.elo-850,60,720)):0
+  return { value, cost: Math.round((value+distribution) * market(s).price * 1.25) }
 }
 // Tender for 2% of outstanding stock and restate the founder's percentage.
 export function tender(s: GameState) {
@@ -210,14 +215,15 @@ export function manage(s: GameState, a: Decision): string | void {
       return report('Bought back 2% of outstanding shares. Founder ownership reached ' + equity + '%.')
     }
     case 'acquire': {
+      if((s.council?.industry?.openUntil??0)>s.day)return 'An open access pledge pauses new acquisitions.'
       const i = s.rivals.findIndex((r) => r.name === a.target)
-      if (i < 0 || p.holdings.length >= takeoverLimit) return 'No acquisition slot available.'
+      if (i < 0 || (s.economy && s.economy.labs[i].name!==a.target) || p.holdings.length >= takeoverLimit) return 'No acquisition slot available.'
       const r = s.rivals[i]
       const { value, cost } = targetPrice(s, r)
       if (!(cost <= a.max)) return changed
       if (s.cash < cost) return low
       s.cash -= cost
-      p.holdings.push({ name: r.name, model: r.model, value })
+      p.holdings.push({ name: r.name, model: r.model, value, ...(s.campaign && {lab:archive(s,i)}) })
       // Keep a full competitive field without reviving the acquired company.
       let n = p.holdings.length
       while ([...s.rivals, ...p.holdings].some((x) => x.name === 'Meridian Works ' + n)) n++
@@ -334,6 +340,7 @@ export function dailyEmpire(s: GameState, m: Stats) {
   // Leave small saves untouched until their first monthly snapshot.
   if (!s.empire && !s.business.listingDay && m.users < 1e6 && s.day % 30 !== 0) return
   const p = (s.empire ??= newEmpire())
+  maintainGroup(s,p.holdings)
   const b = s.business
   if (s.day % 30 === 0) {
     p.history.unshift({ day: s.day, users: m.users, mrr: m.mrr, profit: m.net })

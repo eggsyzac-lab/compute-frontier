@@ -60,7 +60,7 @@ import { yard } from './route'
 import './desk.css'
 
 export type Route = import('../guided/year').Route45
-  | 'council' | 'brand' | 'tower'
+  | 'race' | 'awards' | 'council' | 'brand' | 'tower'
   | 'aria' | 'academy' | 'tour' | 'menu' | 'milestones' | 'devices' | 'rank'
   | 'campus'
   | 'lab'
@@ -589,6 +589,7 @@ export function Dock({
           {link('works',<Server/>,'Data center',alert,yard(site,starterAt))}
           {link('ai45',<Cpu/>,'AI models',!!s.models.length&&!s.liveId)}
           {link('business45',<Landmark/>,'Business',s.cash<0)}
+          {link('social', <MessagesSquare/>, 'Social', !!countNews)}
           {link('world45',<Globe2/>,'World')}
           {link('aria',<AriaFace/>,'ARIA')}
           {lab&&link('campus',<Building2/>,'Campus')}

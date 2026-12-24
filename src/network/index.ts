@@ -16,6 +16,7 @@ import {
   type Post,
   type Subject,
 } from '../social'
+import { validWire, type Wire, type Bulletin } from './wire'
 import { mix, pick } from '../social/stories'
 export const platforms = [...networks, 'Relay'] as const
 export type Service = (typeof platforms)[number]
@@ -62,6 +63,7 @@ export type Broadcast = Keynote & {
   choice?: 'qa' | 'show'
 }
 export interface Network {
+  wire?: Wire
   ceo?: Identity
   personal: number[]
   posts: Addition[]
@@ -125,7 +127,9 @@ export function feed(s: GameState, a: Service, room?: Room) {
   const all = (s.network?.posts ?? []).filter(
     (p) => p.service === a && (a !== 'Relay' || !room || p.room === room),
   )
-  return ([...all, ...(a === 'Relay' ? [] : s.social.channels[a].posts)] as Post[]).sort((x, y) => y.id - x.id)
+  return ([...all, ...(a === 'Relay' ? [] : s.social.channels[a].posts)] as Post[]).sort(
+    (x, y) => y.id - x.id,
+  )
 }
 export function account(s: GameState, a: Service, who: Persona, handle: string, bio: string) {
   const h = handle.trim().replace(/^@/, '')
@@ -137,7 +141,8 @@ export function account(s: GameState, a: Service, who: Persona, handle: string, 
       return 'Choose another handle for the CEO.'
     setup(s).ceo = id
   } else {
-    if (s.network?.ceo?.handle.toLowerCase() === h.toLowerCase()) return 'Choose another handle for the company.'
+    if (s.network?.ceo?.handle.toLowerCase() === h.toLowerCase())
+      return 'Choose another handle for the company.'
     if (a === 'Relay') setup(s).relay = id
     else profile(s, a, { ...id, logo: s.social.channels[a].account?.logo ?? s.founder.logo })
   }
@@ -175,7 +180,10 @@ export function respond(s: GameState, text: string, id: number, critical = false
                   'Please show us what battery life looks like during a call.',
                 ]
               : /hello|welcome|hi\b/i.test(text)
-                ? ['Welcome! What’s the first project?', 'Following from our classroom. Hope we can try it soon.']
+                ? [
+                    'Welcome! What’s the first project?',
+                    'Following from our classroom. Hope we can try it soon.',
+                  ]
                 : [
                     'I’d like to try that with ' + name + ' in my workflow.',
                     'Do you have a short walkthrough for first-time builders?',
@@ -250,7 +258,8 @@ export function write(
   if (who === 'company' && a !== 'Relay') {
     publish(s, a, text, subject)
     p = s.social.channels[a].posts[0]
-  } else p = append(s, a, room, who === 'ceo' ? ceo : -1, text.trim(), subject, who === 'ceo' ? 'Founder' : room)
+  } else
+    p = append(s, a, room, who === 'ceo' ? ceo : -1, text.trim(), subject, who === 'ceo' ? 'Founder' : room)
   p.comments.push({ author: mix(p.id) % creators.length, text: respond(s, text, p.id) })
 }
 export function flagged(s: GameState, p: Post, who: Persona, like = true) {
@@ -352,7 +361,10 @@ export function partner(s: GameState, a: Service, id: number, price: number) {
     'Partner',
     views,
   )
-  p.comments.push({ author: (id + 1) % creators.length, text: 'Can we see your process from the first draft?' })
+  p.comments.push({
+    author: (id + 1) % creators.length,
+    text: 'Can we see your process from the first draft?',
+  })
   if (a === 'Relay') n.members = count(n.members + views * 0.012)
   else {
     const c = s.social.channels[a]
@@ -366,7 +378,8 @@ export function portfolio(s: GameState) {
     ...s.models.map((m) => ({
       id: 'model-' + m.id,
       label: m.name,
-      detail: m.size + ' · ' + (m.id === s.liveId ? 'Live model' : m.release ? 'Released' : 'Commercial debut'),
+      detail:
+        m.size + ' · ' + (m.id === s.liveId ? 'Live model' : m.release ? 'Released' : 'Commercial debut'),
       model: m,
     })),
     ...(s.devices?.lines ?? []).map((d) => ({
@@ -460,7 +473,11 @@ export function keynote(s: GameState, k: Keynote, bill: number) {
     ? Math.min(100000, Math.round(((views * sentiment) / 100) * 0.004))
     : 0
   const presenter =
-    k.host === 0 ? s.founder.ceo : k.host === 1 ? s.staff.find((p) => p.role === 'research')!.name : 'Mara & Theo'
+    k.host === 0
+      ? s.founder.ceo
+      : k.host === 1
+        ? s.staff.find((p) => p.role === 'research')!.name
+        : 'Mara & Theo'
   const app = s.products?.apps.find((a) => 'app-' + a.id === k.target)
   let installs = 0
   if (app) {
@@ -528,6 +545,7 @@ export function dailyNetwork(s: GameState, m: Stats) {
   const n = s.network
   if (!n || n.day >= s.day) return
   n.day = s.day
+  tallyBallots(s, m)
   for (const p of n.posts) {
     if (p.day !== s.day - 1 || p.author >= 0) continue
     const i = platforms.indexOf(p.service)
@@ -595,7 +613,10 @@ export function dailyNetwork(s: GameState, m: Stats) {
   if (n.delegated && s.marketing?.staff.some((p) => ['community', 'pr', 'cmo'].includes(p.role))) {
     const pending = n.posts.find(
       (p) =>
-        p.service === 'Relay' && p.author >= 0 && p.room !== 'Showcase' && !p.comments.some((c) => c.author < 0),
+        p.service === 'Relay' &&
+        p.author >= 0 &&
+        p.room !== 'Showcase' &&
+        !p.comments.some((c) => c.author < 0),
     )
     if (pending)
       reply(
@@ -618,6 +639,7 @@ export function validNetwork(s: GameState) {
     const e = n.event
     return (
       !!n &&
+      validWire(n.wire, s.day) &&
       id(n.ceo) &&
       id(n.relay) &&
       typeof n.delegated === 'boolean' &&
@@ -634,7 +656,8 @@ export function validNetwork(s: GameState) {
       Array.isArray(n.history) &&
       n.history.length <= 20 &&
       n.history.every(
-        (h) => whole(h.day, s.day) && string(h.note, 180) && whole(h.leads) && whole(h.views) && whole(h.cost),
+        (h) =>
+          whole(h.day, s.day) && string(h.note, 180) && whole(h.leads) && whole(h.views) && whole(h.cost),
       ) &&
       ((!e && e === undefined) ||
         (keyOk(e!) &&
@@ -672,11 +695,146 @@ export function validNetwork(s: GameState) {
           p.comments.length <= 10 &&
           p.comments.every(
             (x) =>
-              Number.isInteger(x.author) && x.author >= -2 && x.author < creators.length && string(x.text, 160),
+              Number.isInteger(x.author) &&
+              x.author >= -2 &&
+              x.author < creators.length &&
+              string(x.text, 160),
           ),
       )
     )
   } catch {
     return false
   }
+}
+
+const wire = (s: GameState): Wire => (setup(s).wire ??= { following: [], reactions: [], seen: 0 })
+
+export function watchLab(s: GameState, name: string) {
+  if (!name.trim() || name.length > 100) return
+  const w = wire(s)
+  w.following = w.following.includes(name)
+    ? w.following.filter((x) => x !== name)
+    : [name, ...w.following].slice(0, 40)
+}
+export function readBulletin(s: GameState, id: number) {
+  if (!Number.isSafeInteger(id) || id < 1) return
+  const w = wire(s)
+  w.opened = [id, ...(w.opened ?? []).filter((n) => n !== id)].slice(0, 72)
+}
+export function seenBulletins(s: GameState, latest: number) {
+  if (Number.isSafeInteger(latest) && latest > 0) {
+    const w = wire(s)
+    w.seen = Math.max(latest, w.seen)
+    w.opened = []
+  }
+}
+export function reactToLab(
+  s: GameState,
+  id: number,
+  kind: 'heart' | 'boost' | 'reply',
+  who: Persona = 'company',
+  text = '',
+) {
+  if (!Number.isSafeInteger(id) || id < 1) return
+  if (kind === 'reply' && (!identity(s, 'Pulse', who) || !text.trim() || text.trim().length > 160)) return
+  const w = wire(s)
+  const item = w.reactions.find((r) => r.id === id) ?? { id, heart: false, boost: false, comments: [] }
+  if (kind === 'reply') {
+    item.comments.push({ who, text: text.trim() })
+    item.comments = item.comments.slice(-6)
+    if (who === 'company') s.social.channels.Pulse.lastReply = s.day
+  } else item[kind] = !item[kind]
+  w.reactions = [item, ...w.reactions.filter((r) => r.id !== id)].slice(0, 48)
+}
+export const quoteSource = (p: Bulletin) =>
+  'Quote · ' +
+  p.name.slice(0, 40) +
+  ' · Day ' +
+  p.day +
+  '\n“' +
+  p.text.slice(0, 72) +
+  (p.text.length > 72 ? '…' : '') +
+  '”'
+export function quoteLab(s: GameState, p: Bulletin, who: Persona, text: string) {
+  const source = quoteSource(p)
+  if (!text.trim() || text.trim().length + source.length + 1 > 280) return 'Shorten your response.'
+  const result = write(s, 'Pulse', who, text.trim() + '\n' + source, null)
+  if (result) return result
+  const post = feed(s, 'Pulse')[0]
+  post.tag = 'Quote'
+  if (!s.network?.wire?.reactions.find((r) => r.id === p.id)?.boost) reactToLab(s, p.id, 'boost')
+}
+
+export const ballotPrice = 10000
+export function ballotError(s: GameState, lab: string) {
+  if (s.business.removed) return 'Regain your CEO seat first.'
+  if (!s.liveId) return 'Launch a model to enter a poll.'
+  if (!s.social.channels.Pulse.account) return 'Join Pulse with your company to enter.'
+  if (!s.rivals.some((r) => r.name === lab)) return 'Choose an active competitor.'
+  const last = s.network?.wire?.poll
+  if (last && s.day - last.day < 14) return 'Next poll in ' + (14 - s.day + last.day) + ' days.'
+  if (s.cash < ballotPrice) return 'Not enough cash.'
+}
+export function startBallot(s: GameState, lab: string) {
+  const error = ballotError(s, lab)
+  if (error) return error
+  const rival = s.rivals.find((r) => r.name === lab)!
+  const live = s.models.find((m) => m.id === s.liveId)!
+  s.cash -= ballotPrice
+  wire(s).poll = {
+    day: s.day,
+    lab,
+    rival: rival.model,
+    model: live.name,
+    availability: 0,
+    gap: live.scores.elo - rival.scores.elo,
+    value: (rival.price ?? 20) - (live.release?.price ?? 20),
+  }
+  track(
+    s.network!,
+    s.day,
+    ('Blind poll · ' + live.name + ' vs ' + rival.model).slice(0, 180),
+    0,
+    0,
+    ballotPrice,
+  )
+}
+
+function tallyBallots(s: GameState, m: Stats) {
+  const p = s.network?.wire?.poll
+  if (!p || p.votes !== undefined || p.day >= s.day) return
+  p.availability = Math.min(300, p.availability + (m.tokens ? Math.max(0, Math.round(m.uptime)) : 0))
+  if (s.day - p.day < 3) return
+  const score =
+    500 +
+    270 * Math.tanh(p.gap / 240) +
+    100 * Math.tanh(p.value / 14) +
+    1.5 * (p.availability - 294) +
+    ((mix(p.day + p.lab.length) % 101) - 50)
+  p.votes = Math.min(995, Math.max(5, Math.round(score)))
+  const shift = Math.sign(p.votes - 500) * 2
+  goodwill(s, shift)
+  const conversions =
+    shift > 0
+      ? convert(
+          s,
+          m,
+          Math.min(25000, Math.floor(p.votes * (1 + Math.sqrt(s.social.channels.Pulse.followers) / 100))),
+        )
+      : 0
+  const result =
+    p.model.slice(0, 58) +
+    ' vs ' +
+    p.rival.slice(0, 58) +
+    ' · ' +
+    p.votes +
+    ' of 1,000 votes · ' +
+    (shift > 0 ? '+' : '') +
+    shift +
+    ' trust'
+  track(s.network!, s.day, result, 1000, conversions)
+  news(s, result, shift > 0 ? 'good' : shift < 0 ? 'bad' : 'info')
+  const c = s.social.channels.Pulse
+  c.alerts.unshift({ day: s.day, text: result, read: false, postId: 0 })
+  c.alerts = c.alerts.slice(0, 10)
 }

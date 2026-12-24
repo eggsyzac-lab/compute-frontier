@@ -599,14 +599,26 @@ export function drawProp(c:Pen,prop:Prop,founder:Founder,hq=false){
     }
     box(x,-.05,28,w,.1,56,...steel)
     c.save();c.transform(1,.5,0,1,...iso(x,.06,84))
-    rect(2,2,w*56-5,51,'#d7e2e8')
-    for(let i=0;i<4;i++){
-      rect(7,7+i*10,17+i%2*6,3,'#7088a7')
-      rect(36,7+i*10,7,7,['#ffc565','#91bbb4','#ffaa71','#808ed3'][i])
-      rect(48,7+i*10,7,7,['#89baae','#f0bc68','#6284ad','#91b899'][i])
+    if(hq&&!flip){
+      rect(1,1,w*56-3,53,grad(0,0,81,53,'#10364c','#0e2134','#08172a'))
+      rect(2,2,w*56-5,1.7,brand)
+      c.font='700 8px sans-serif'
+      for (const [i,label] of ['POWER','HEAT','TRAIN'].entries()){
+        c.fillStyle='#e1f5ff'
+        c.fillText(label,7,15+i*14)
+        rect(6,20+i*14,w*56-13,1,'#9cf1ff22')
+      }
+      area('#adfafa13',[1,2],[62,2],[29,54],[1,54])
+    }else{
+      rect(2,2,w*56-5,51,'#d7e2e8')
+      for(let i=0;i<4;i++){
+        rect(7,7+i*10,17+i%2*6,3,'#7088a7')
+        rect(36,7+i*10,7,7,['#ffc565','#91bbb4','#ffaa71','#808ed3'][i])
+        rect(48,7+i*10,7,7,['#89baae','#f0bc68','#6284ad','#91b899'][i])
+      }
+      line('#187a6b',2.2,[62,42],[70,27],[74,35],[92,11])
+      line('#3758a1',2,[62,37],[68,36],[85,20],[91,23])
     }
-    line('#187a6b',2.2,[62,42],[70,27],[74,35],[92,11])
-    line('#3758a1',2,[62,37],[68,36],[85,20],[91,23])
     c.restore()
   } else if(kind==='security'){
     c.save();c.scale(Math.min(w/1.6,1),Math.min(w/1.6,1))

@@ -1,3 +1,5 @@
+import {noticeLink} from '../lead/links'
+import {Previous} from '../lead/Trail'
 import {lazy, useMemo, useState} from 'react'
 import {Activity,ArrowRight,BookOpen,Check,ChevronRight,Compass,HardHat,Inbox,Settings,Users,X} from 'lucide-react'
 import type {GameState,Stats,Action} from '../sim/types'
@@ -21,7 +23,7 @@ const groups={
   office45:[['health','Company health','Check all six departments'],['executives','Executives','Give your team a budget'],['team','Staff','Hire or reward people'],['brand','Brand studio','Design your company'],['company','Office','Founder and workplace'],['tower','Executive tower','Visit a department'],['operations','Departments','Manage policies'],['tour','CEO walk','Walk the campus']],
   ai45:[['quick','Quick create','Name a model and pick a budget'],['models','Models','Train, compare or launch'],['lab','GPU Lab','Install a training rig'],['playground','Playground','Test your work'],['global','Capacity','Balance training and customers'],['discovery','Discovery','Research new technology'],['institute','University','Fund advanced science'],['frontier','AGI research','Long-term experiments']],
   business45:[['finance','Finance','Prices and monthly profit'],['commissions','Commissions','Earn your first payment'],['social','Social','Post a launch update'],['network','Social desk','Read feedback across platforms'],['marketing','Marketing','Plan a campaign'],['enterprise','Enterprise','Bid for larger deals'],['products','Products','Build apps and robots'],['factory','Manufacturing','Make your own GPU']],
-  world45:[['global','Global operations','Energy, capacity and sites'],['fleet','Regional sites','Compare new locations'],['world','World map','Open offices abroad'],['economy','Markets','Compare prices and loans'],['rank','Rankings','Meet the competition'],['projects','Frontier projects','Build at global scale'],['news','Industry news','Follow events'],['infra','Dispatch','Take on outside workloads']],
+  world45:[['race','AI rivals','Compare launches, market share and competitors'],['awards','Industry awards','Annual results and fair competition'],['global','Global operations','Energy, capacity and sites'],['fleet','Regional sites','Compare new locations'],['world','World map','Open offices abroad'],['economy','Markets','Compare prices and loans'],['rank','Rankings','Meet the competition'],['projects','Frontier projects','Build at global scale'],['news','Industry news','Follow events'],['infra','Dispatch','Take on outside workloads']],
 } as const
 const tabs=[
   ['coach',Compass],['health',Activity],['engineer',HardHat],['quick',ArrowRight],['executives',Users],['inbox',Inbox],['assistance',Settings]
@@ -86,12 +88,13 @@ function Digest({s,m,go,update}:Props){
   const current=monthly(s,m),last=reports[0]
   const change=last?current.cash-last.cash:0
   return <section className="guide45-copy">
+    <button className="guide45-line" onClick={()=>go('social','rivals')}><span><b>Launch radar</b><small>See rival releases and compare models</small></span><ChevronRight/></button>
     <div className="guide45-tabs">{tabs.map((label,i)=><button key={label} aria-pressed={tab===i} onClick={()=>select(i)}>{label}{i===0?' · '+urgent.length:''}</button>)}</div>
     {tab<2?<>{!items.length&&<p>{tab===0?'No active department emergencies.':'No outstanding department recommendations.'}</p>}
       {items.map(a=><button key={a.title} className="guide45-line" onClick={()=>go(a.dest)}><span><b>{a.title} · {a.action}</b><small>{a.why}</small></span><ChevronRight/></button>)}
       {tab===0&&s.discovery?.crisis&&<button onClick={()=>go('events')}>Review incident</button>}
       {tab===1&&<><button onClick={()=>go('coach')}>Next step</button> <button onClick={()=>go('executives')}>Executive proposals</button></>}
-    </>:tab===2?<>{s.news.map(n=><p className="guide45-item" key={n.id}><b>Day {n.day} · {n.kind==='bad'?'Warning':n.kind==='good'?'Progress':'News'}</b><br/>{n.title}</p>)}</>:
+    </>:tab===2?<>{s.news.map(n=>{const link=noticeLink(n.title);return <p className="guide45-item" key={n.id}><b>Day {n.day} · {n.kind==='bad'?'Warning':n.kind==='good'?'Progress':'News'}</b><br/>{n.title}{link&&<button onClick={()=>go(link[1],link[2])}>{link[0]}</button>}</p>})}</>:
       <><h2>{money(current.cash)} in cash</h2>
         <p>{last?'Since day '+last.day+' · '+(change>0?'+':'')+money(change)+' cash · '+(current.users-last.users).toLocaleString('en-US')+' net users. ':''}
           At today’s rate, cash in 30 days would be {money(current.cash+m.net)} before purchases, grants and market changes.</p>
@@ -110,7 +113,7 @@ export default function Guide(props:Props){
   const [name,chapter]=routes[page]
   const group=Object.hasOwn(groups,page)?groups[page as keyof typeof groups]:null
   return <section className="guide45" role="dialog" aria-modal="true" aria-label={name}>
-    <header><button onClick={close} aria-label="Close assistant panel"><X/></button><h1>{name}</h1><b>{money(s.cash)}</b><button onClick={()=>guide(chapter)} aria-label="Read chapter"><BookOpen/> Guide</button></header>
+    <header><Previous/><button onClick={close} aria-label="Close assistant panel"><X/></button><h1>{name}</h1><b>{money(s.cash)}</b><button onClick={()=>guide(chapter)} aria-label="Read chapter"><BookOpen/> Guide</button></header>
     <div className="guide45-body">
       <nav><button onClick={()=>go('aria')}><AriaFace/> Ask ARIA</button>
         {tabs.map(([key,Icon])=><button key={key} aria-pressed={page===key} onClick={()=>go(key)}><Icon/>{routes[key][0]}</button>)}

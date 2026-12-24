@@ -325,6 +325,26 @@ export function liveRack(
   const q = project(rear ? -0.16 : 0.16, rear ? -0.407 : 0.407, d)
   if (!low) glow(c, color + '55', q.x, q.y - h * 0.42, 17, 1.8)
   if (!visible) return
+  if (!low) {
+    // The raised floor picks up a diffused image of the status strip directly
+    // in front of the door. Keep it short so it never reaches the next bay.
+    glow(c, color + '57', q.x, q.y + 10, 24, 0.84)
+    bar(c, color + '84', q.x - 3.5, q.y + 4, 7, 3.1)
+    bar(c, color + '51', q.x - 4.5, q.y + 11, 9, 2.6)
+    bar(c, color + '27', q.x - 6, q.y + 17, 12, 2.4)
+    if (!bad && (r.tier === 3 || r.tier === 4)) {
+      // Paired supply and return sight glasses on liquid and twin-pod models.
+      const edge = project(d < 2 ? 0.289 : -0.289, 0, d)
+      for (const sign of [-1, 1]) {
+        const dx = sign * 24,
+          progress = (t * 0.69 + id * 0.16) % 1
+        const w = edge.x + dx
+        const y =
+          edge.y + (d % 2 ? 0.5 : -0.5) * dx - h + 26 + (sign > 0 ? progress : 1 - progress) * (h - 42)
+        bar(c, sign > 0 ? '#ffe29c' : '#bcffff', w - 1.5, y, 3, 8)
+      }
+    }
+  }
   const n = [3, 5, 8, 9, 11][r.tier]
   for (let i = 0; i < n; i++) {
     if (!bad && i > 0 && (i + id + Math.floor(t * 7)) % 4 === 0) continue

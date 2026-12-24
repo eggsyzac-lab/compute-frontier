@@ -38,7 +38,7 @@ vi.mock('@capacitor/preferences',()=>({
 
 const root='compute-frontier.advanced.v5.'
 const key=root+'0'
-const backup=key+'.upgrade45'
+const backup=key+'.upgrade46'
 function legacy(id=0) {
   const state=upgradeSave(createGame())
   delete state.guidance
@@ -63,7 +63,7 @@ beforeEach(()=>{
 })
 afterEach(()=>vi.unstubAllGlobals())
 
-describe('Advanced 4.5 update protection',()=>{
+describe('Advanced 4.6 update protection',()=>{
   it('pins a separate unmodified pre-update snapshot for all four companies, retaining each original checkpoint',async()=>{
     for(const id of slotIds) {
       const payload=JSON.stringify(legacy(id))
@@ -74,7 +74,7 @@ describe('Advanced 4.5 update protection',()=>{
     for(const id of slotIds) {
       const before=platform.bridge.get(root+id)
       await secureSlot(id,games[id])
-      const copy=platform.bridge.get(root+id+'.upgrade45')
+      const copy=platform.bridge.get(root+id+'.upgrade46')
       expect(copy).toBe(before)
       expect(platform.bridge.get(root+id)).toBe(before)
       await secureSlot(id,games[id])
@@ -84,19 +84,19 @@ describe('Advanced 4.5 update protection',()=>{
       expect(await weeklyBackup(next,id)).toBe(true)
       await secureSlot(id,(await readSlots())[id])
       expect(await checkpoint(next,id,'replaced')).toBe(true)
-      expect(platform.bridge.get(root+id+'.upgrade45')).toBe(before)
+      expect(platform.bridge.get(root+id+'.upgrade46')).toBe(before)
       expect(platform.bridge.get(root+id+'.start')).toBe(before)
-      const old=(await readBackups(id)).find(x=>x.point==='upgrade45')
+      const old=(await readBackups(id)).find(x=>x.point==='upgrade46')
       expect(old?.data.state).toEqual(s.state)
       expect((await loadSave(id))?.state).toEqual(next.state)
     }
-    expect(platform.write.mock.calls.filter(([c])=>c.key.endsWith('.upgrade45'))).toHaveLength(4)
+    expect(platform.write.mock.calls.filter(([c])=>c.key.endsWith('.upgrade46'))).toHaveLength(4)
     await deleteSlot(2,(await readSlots())[2])
-    expect(platform.bridge.has(root+'2.upgrade45')).toBe(false)
-    expect(platform.bridge.has(root+'3.upgrade45')).toBe(true)
+    expect(platform.bridge.has(root+'2.upgrade46')).toBe(false)
+    expect(platform.bridge.has(root+'3.upgrade46')).toBe(true)
   })
-  it.each([100e9, 2e12])('opens a 4.4 empire with $%i paused without changing authority, milestones, models or prior pins',async(cash)=>{
-    const source={...legacy(),writer:'4.4.0',speed:5 as const}
+  it.each([['4.4.0',100e9], ['4.4.0',2e12], ['4.5.0',2e12]] as const)('opens a %s empire with %i dollars paused without changing authority, milestones, models or prior pins',async(writer,cash)=>{
+    const source={...legacy(),writer,speed:5 as const}
     const s=source.state
     s.cash=150e9
     s.users={free:940000000,pro:55000000,ultra:5000000}
@@ -111,10 +111,11 @@ describe('Advanced 4.5 update protection',()=>{
     expect(commission(s,0)).toBeUndefined()
     s.cash=cash
     const saved=JSON.stringify(source)
-    const previous=[JSON.stringify(legacy(1)),JSON.stringify({...legacy(2),writer:'4.3.0'})]
+    const previous=[JSON.stringify(legacy(1)),JSON.stringify({...legacy(2),writer:'4.3.0'}),JSON.stringify({...legacy(3),writer:'4.4.0'})]
     platform.bridge.set(key,saved)
     platform.bridge.set(key+'.upgrade43',previous[0])
     platform.bridge.set(key+'.upgrade44',previous[1])
+    platform.bridge.set(key+'.upgrade45',previous[2])
 
     const selected=(await readSlots())[0]!
     expect(requiresUpgrade(selected)).toBe(true)
@@ -126,13 +127,13 @@ describe('Advanced 4.5 update protection',()=>{
     expect(JSON.stringify(opened.state)).toBe(JSON.stringify(s))
     expect(await saveGame({...opened,speed:2})).toBe(true)
     const resumed=(await readSlots())[0]!
-    expect(resumed.writer).toBe('4.5.0')
+    expect(resumed.writer).toBe('4.6.0')
     expect(resumeSpeed(resumed)).toBe(2)
     expect(JSON.stringify(resumed.state)).toBe(JSON.stringify(s))
     expect(platform.bridge.get(backup)).toBe(saved)
     const labels=(await readBackups(0)).map(b=>backupLabels[b.point])
-    expect(labels.sort()).toEqual(['Before 4.3 · Protected','Before 4.4 · Protected','Before 4.5 · Protected'])
-    for(const [i,name] of ['upgrade43','upgrade44'].entries()){
+    expect(labels.sort()).toEqual(['Before 4.3 · Protected','Before 4.4 · Protected','Before 4.5 · Protected','Before 4.6 · Protected'])
+    for(const [i,name] of ['upgrade43','upgrade44','upgrade45'].entries()){
       await expect(putSnapshot(key+'.'+name,saved)).rejects.toThrow('Protected')
       expect(platform.bridge.get(key+'.'+name)).toBe(previous[i])
     }
@@ -220,7 +221,7 @@ describe('Advanced 4.5 update protection',()=>{
     const selected=(await readSlots())[0]
     await secureSlot(0,selected)
     expect(platform.files.get(backup)).toBe(payload)
-    expect(await checkpoint(legacy(1),0,'upgrade45' as never)).toBe(false)
+    expect(await checkpoint(legacy(1),0,'upgrade46' as never)).toBe(false)
     expect(platform.files.get(backup)).toBe(payload)
     await saveGame(legacy(1))
     await deleteSlot(0,(await readSlots())[0])

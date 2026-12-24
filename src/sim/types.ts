@@ -118,6 +118,7 @@ export interface Contract {
   skill: number
 }
 export interface GameState {
+  race?: import("../race").Race
   guidance?: import("../guided/state").GuidanceState
   brand?:import('../brand').Brand
   network?:import('../network').Network

@@ -33,7 +33,7 @@ export async function getSnapshot(key:string,previous=false):Promise<string|null
  })
 }
 export async function putSnapshot(key:string,value:string){
- if(/\.upgrade4[345]$/.test(key))throw new Error('Protected backup')
+ if(/\.upgrade4[3456]$/.test(key))throw new Error('Protected backup')
  if(native())return store.write({key,value})
  const db=await openDB()
  await new Promise<void>((resolve,reject)=>{
@@ -55,7 +55,7 @@ export async function putSnapshot(key:string,value:string){
 // On web, add() also rejects a simultaneous insert from another tab.
 const pinning = new Set<string>()
 export async function pinUpgradeSnapshot(key: string, value: string) {
-  if (!/^compute-frontier\.advanced\.v5\.[0-3]\.upgrade4[345]$/.test(key)) throw new Error('Invalid backup key')
+  if (!/^compute-frontier\.advanced\.v5\.[0-3]\.upgrade4[3456]$/.test(key)) throw new Error('Invalid backup key')
   if (native()) {
     if (pinning.has(key)) throw new Error('Backup in progress')
     pinning.add(key)

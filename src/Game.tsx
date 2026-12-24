@@ -1,8 +1,10 @@
+import {noticeLink} from './lead/links'
 import { applyAction } from './sim/commands'
 import { fileReport } from './commissions'
 import { routes, visitLesson, type Route45 } from './guided/year'
 import Brief from './guided/Brief'
 import {chronicle} from "./council"
+import {Trail,Previous,useTrail} from './lead/Trail'
 import { Menu, Gate } from './lead/Menu'
 import { nextStep } from './lead/Coach'
 import { locked, peak, rememberPeak } from './progression'
@@ -58,6 +60,8 @@ const Academy=lazy(()=>import('./academy/Academy'))
 const Devices=lazy(()=>import('./devices/Devices'))
 const Tour=lazy(()=>import('./tour/Tour'))
 const extensions={
+  race:lazy(()=>import('./race/Race')),
+  awards:lazy(()=>import('./council/Accolades')),
   brand:lazy(()=>import('./brand/Studio')),
   institute:lazy(()=>import('./research/Institute')),
   tower:lazy(()=>import('./tower/Tower')),
@@ -383,7 +387,7 @@ export default function Game({
   const navigate: Navigate = (key, detail) => {
     if(Object.hasOwn(routes,key))return launchPage(key,detail)
     switch (key) {
-      case 'council': case 'brand': case 'tower': case 'menu': case 'aria': case 'academy': case 'tour': case 'milestones': case 'devices': case 'rank':
+      case 'race': case 'awards': case 'council': case 'brand': case 'tower': case 'menu': case 'aria': case 'academy': case 'tour': case 'milestones': case 'devices': case 'rank':
         return launchPage(key,detail)
       case 'campus':
       case 'lab':
@@ -404,7 +408,7 @@ export default function Game({
       case 'discovery':
       case 'fleet':
         return go(key, detail)
-      case 'social':
+      case 'social': return launchPage('social',detail)
       case 'playground':
       case 'commissions':
         visit(key)
@@ -416,8 +420,22 @@ export default function Game({
         toggle(key as View)
     }
   }
+  const destination=extra?'page:'+extra:screen?'app:'+screen:portal?'global:'+portal.page+(portal.page==='overview'?'':':'+(portal.initial??'')):view?'drawer:'+view:lab?'lab':''
+  const trail=useTrail(destination,{extra,detail:detail44,portal,view,selected,screen,lab,floor},prev=>{
+    setMessage('')
+    setDetail44(prev.detail)
+    overlay(prev.extra)
+    setScreen(prev.screen)
+    setPortal(prev.portal?.page==='overview'&&prev.detail?.startsWith('region:')?{page:'overview',initial:prev.detail}:prev.portal)
+    showLab(prev.lab)
+    open(prev.view,prev.selected)
+    setFloor(prev.floor)
+  })
+  const menuMemory=useRef({group:0,query:''})
   const back = useRef(() => {})
   back.current = () => {
+    const dialogCancel=document.querySelector<HTMLButtonElement>('.nw-dialog [aria-label="Dismiss"],dialog.race-prompt[open] button:first-of-type')
+    const phoneBack=screen==='social'&&!extra&&document.querySelector<HTMLButtonElement>('[data-phone-back]')
     if(lesson) guide('')
     else if(gate)showGate('')
     else if(extra==='brand'){
@@ -426,9 +444,12 @@ export default function Game({
       if(button)button.click()
       else overlay(null)
     }
+    else if(dialogCancel)dialogCancel.click()
+    else if(phoneBack)phoneBack.click()
+    else if(trail.back())return
     else if(extra)overlay(null)
     else if (screen) closeScreen()
-    else if (portal) portal.page === 'overview' ? setPortal(null) : go('overview')
+    else if (portal) setPortal(null)
     else if (view || placing) open(null)
     else if (lab) navigate('campus')
     else if (speed) run(0)
@@ -588,6 +609,8 @@ export default function Game({
       sound.milestone()
     } else if (state.guidance?.reports.length&&state.guidance.reports[0].day!==last.guidance?.reports[0]?.day) {
       notice('Monthly CEO report ready · Inbox')
+    } else if(state.news[0]?.id!==last.news[0]?.id && /^Fair competition review|^Launch watch|^Industry awards/.test(state.news[0]?.title??'')){
+      if(!view&&!modal&&!hidden)notice(state.news[0].title)
     } else if (!state.guidance?.compact && state.news[0]?.id !== last.news[0]?.id && state.news[0]?.kind === 'bad') {
       sound.alert()
       if (!view) notice(state.news[0].title)
@@ -599,10 +622,13 @@ export default function Game({
   const modal=!!(extra||lesson||gate)
   const tip=state.journey?.mode==='Guided'?nextStep(state,metrics)?.id:undefined
   const Extension=extra&&Object.hasOwn(extensions,extra)?extensions[extra as keyof typeof extensions]:null
-  const extraProps={s:state,m:metrics,close:()=>overlay(null),go:launchPage,guide}
+  const extraProps={s:state,m:metrics,close:()=>{if(extra&&['brand','council','projects','history','race','awards'].includes(extra)&&trail.back())return; overlay(null)},go:launchPage,guide}
+  const alertTarget=noticeLink(message)
+  const jump=saveError?'settings':message.includes('Commissions')?'commissions':message.includes('Review in Models')?'models':message.includes('Inbox')?'inbox':message.includes('Arena champion')?'race':message.includes('Review your next step')?'coach':alertTarget?.[1]
   if (!cameras.current.has(site)) cameras.current.set(site, {})
   return (
-    <main
+    <Trail.Provider value={trail.canBack?()=>back.current():null}>
+    <main onScrollCapture={trail.remember}
       className={'app plant' + (view ? ' in-panel' : '') + (placing ? ' placing' : '')}
       data-step={tip}
       data-wide={collapsed || !!placing}
@@ -708,7 +734,7 @@ export default function Game({
         )}
         {(message || saveError) && (
           <div className="notice" role="status">
-            {saveError ? 'Storage unavailable · Export a backup file in Settings' : message}
+            {jump?<button className="notice-jump" onClick={()=>{setMessage('');launchPage(jump,saveError?undefined:alertTarget?.[2])}}>{saveError?'Storage unavailable · Export a backup file in Settings':message} <b>Open</b></button>:message}
           </div>
         )}
         <Dock
@@ -726,7 +752,7 @@ export default function Game({
         />
         {view && (
           <section className="panel surface" key={view + selected} aria-label={titles[view]}>
-            <div className="panel-title flex items-center justify-between">
+            <div className="panel-title flex items-center justify-between"><Previous/>
               <button className="lead-help" aria-label="Explain this screen" onClick={()=>guide(({models:'7',build:'6',asset:'17',company:'1',finance:'9',team:'18',staff:'18',site:'17',settings:'35',news:'31'})[view])}><BookOpen size={18}/></button>
               <h2>{view === 'site' ? 'Lab · ' + siteNames[level] : titles[view]}</h2>
               <button className="square" aria-label="Close drawer" onClick={() => open(null)}>
@@ -868,10 +894,10 @@ export default function Game({
                   </article>
                 </div>
               ) : (
-                <Drawers
+                <Drawers jump={launchPage}
                   institute={detail=>launchPage('institute',detail)}
                   global={go}
-                  marketing={() => visit('marketing')}
+                  marketing={() => launchPage('marketing')}
                   operations={() => visit('operations')}
                   metrics={metrics}
                   playground={() => visit('playground')}
@@ -895,7 +921,7 @@ export default function Game({
       </div>
       {modal&&<div className="lead-root"><Suspense fallback={<div className="loading">OPENING</div>}>
          {extra&&<div inert={!!(lesson||gate)} className="lead-frame">
-          {Extension?<Extension {...extraProps} key={extra+String(detail44)} update={updateGlobal} initial={detail44??(['history','projects','personal','conference'].includes(extra)?extra:undefined)}/>:extra==='menu'||extra==='milestones'?<Menu {...extraProps} focus={extra} mode={mode=>change(d=>{
+          {Extension?<Extension {...extraProps} key={extra+String(detail44)} update={updateGlobal} initial={detail44??(['history','projects','personal','conference'].includes(extra)?extra:undefined)}/>:extra==='menu'||extra==='milestones'?<Menu memory={menuMemory.current} {...extraProps} focus={extra} mode={mode=>change(d=>{
               if(d.journey)d.journey.mode=mode
               else d.journey={mode,peak:peak(d),career:false}
             })}/>:extra==='aria'||extra==='health'?<ARIA {...extraProps} initialHealth={extra==='health'}/>:Object.hasOwn(routes,extra)?
@@ -908,7 +934,7 @@ export default function Game({
       {portal && (
         <div className="full-app" inert={modal}>
           <Suspense fallback={<div className="loading">OPENING GLOBAL OPERATIONS</div>}>
-            <Global
+            <Global previous={trail.canBack?()=>back.current():undefined}
               beforeDemolish={async()=>{
                 if(practice)return true
                 const ok=await beforeDemolition(snapshot.current,slot)
@@ -961,17 +987,17 @@ export default function Game({
                 change={change}
                 close={closeScreen}
                 office={showMarketingOffice}
-                social={() => visit('social')}
+                social={() => launchPage('social')}
               />
             ) : screen === 'operations' ? (
               <Operations
                 state={state}
                 change={change}
                 close={closeScreen}
-                marketing={() => visit('marketing')}
+                marketing={() => launchPage('marketing')}
               />
             ) : screen === 'social' ? (
-              <Phone desk={()=>launchPage('network')} marketing={() => visit('marketing')} state={state} change={change} close={closeScreen} />
+              <Phone go={launchPage} detail={detail44} desk={()=>launchPage('network')} marketing={() => launchPage('marketing')} state={state} change={change} close={closeScreen} />
             ) : screen === 'playground' ? (
               <Playground state={state} change={change} close={closeScreen} />
             ) : screen === 'launch' ? (
@@ -987,6 +1013,6 @@ export default function Game({
           )}
         </div>
       )}
-    </main>
+    </main></Trail.Provider>
   )
 }

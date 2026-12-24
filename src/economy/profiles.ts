@@ -87,6 +87,22 @@ export const chiefs = [
   chief('Indira Patel', 'in', 'Science', 'business', 65, 27, 'Research GPUs'),
   chief('María Flores', 'mx', 'Scale', 'business', 73, 15, 'Matrix engines'),
   chief('Kwame Sowa', 'gh', 'Efficiency', 'telco', 53, 16, 'Low-power cores'),
+  // Invented executives, balance sheets, models and scores, including for
+  // real company names. Index order persists in an Advanced company.
+  chief('Jael Adisa', 'us', 'Premium', 'tech', 73, 31, 'Research GPUs'),
+  chief('Robin Silas', 'gb', 'Science', 'cloud', 58, 34, 'Research GPUs'),
+  chief('Niko Singh', 'us', 'Scale', 'business', 74, 24, 'Matrix engines'),
+  chief('Eva Cross', 'ca', 'Science', 'business', 40, 29, 'Research GPUs'),
+  chief('Yan Lu', 'cn', 'Efficiency', 'tech', 81, 24, 'Edge ASICs'),
+  chief('Olivia Wu', 'kr', 'Premium', 'phones', 55, 20, 'Matrix engines'),
+  chief('Osei Kumi', 'gh', 'Premium', 'tech', 85, 32, 'Matrix engines'),
+  chief('Lena Dahl', 'de', 'Science', 'government', 32, 36, 'Research GPUs'),
+  chief('Pedro Ortiz', 'cl', 'Efficiency', 'cloud', 90, 16, 'Edge ASICs'),
+  chief('Irene Cruz', 'es', 'Scale', 'bank', 67, 20, 'Matrix engines'),
+  chief('Ray Sato', 'jp', 'Renewable', 'phones', 48, 18, 'Low-power cores'),
+  chief('Jules Shaw', 'au', 'Science', 'auto', 59, 26, 'Matrix engines'),
+  chief('Nancy Li', 'sg', 'Science', 'tech', 77, 31, 'Research GPUs'),
+  chief('Sefu Kariuki', 'ke', 'Renewable', 'telco', 50, 21, 'Low-power cores'),
 ]
 
 export const entrants = [

@@ -1,3 +1,4 @@
+import {Previous} from '../lead/Trail'
 import { useRef, useLayoutEffect, useState } from 'react'
 import { ArrowUpRight, BookOpen, Check, ChevronRight, FlaskConical, GraduationCap, Minus, Plus, X } from 'lucide-react'
 import type {GameState,Stats} from '../sim/types'
@@ -69,7 +70,7 @@ export default function Institute({s,m,update,guide,close,go,initial}:Props){
   const ready=needs.every(r=>r.pass)
   const route=(k:string)=>k==='staffing'?switchTab(false):go(k)
   return <section className="ai44" aria-label="AI university">
-    <header>
+    <header><Previous/>
       <GraduationCap size={23}/>
       <h2>AI university</h2>
       <b>{money(s.cash)}</b>

@@ -1017,8 +1017,9 @@ function Treasury({ s, ask }: Pane) {
 }
 
 export default function Economy({ s, update, initial }: Props) {
-  const [tab, setTab] = useState(tabs.some((t) => t.id === initial) ? initial : 'world')
-  const [selected, pick] = useState(0)
+  const focus = initial?.startsWith('rivals:') ? s.rivals.findIndex(r=>r.name === initial.slice(7)) : -1
+  const [tab, setTab] = useState(focus >= 0 ? 'rivals' : tabs.some((t) => t.id === initial) ? initial : 'world')
+  const [selected, pick] = useState(Math.max(0,focus))
   const [request, setRequest] = useState<Request | null>(null)
   if (!s.economy)
     return (

@@ -1,3 +1,4 @@
+import { instrument, updateReadouts, type Readout } from './telemetry'
 import { drawRotors, rotorFrames, rotorSize, rotors, type Face } from './testBay'
 import Phaser from 'phaser'
 import { catalog } from '../sim/data'
@@ -78,6 +79,7 @@ export class Facility extends Phaser.Scene {
   private material:Sprite[]=[]
   private sceneKeys:string[]=[]
   private permanentTargets:Target[]=[]
+  private readouts:Readout[]=[]
   private climate!:Phaser.GameObjects.Graphics
   private cursor!:Phaser.GameObjects.Graphics
   private arrow!:Sprite
@@ -267,6 +269,8 @@ export class Facility extends Phaser.Scene {
     const signature=JSON.stringify([marketing?0:level,hq,marketing,founder.logo,founder.name,founder.avatar,founder.color,founder.interior])
     const moved=signature!==this.floorKey
     if(moved){
+      for(const {ink} of this.readouts)ink.destroy()
+      this.readouts=[]
       for(const sprite of this.material)sprite.destroy()
       for(const worker of this.people)worker.sprite.destroy()
       this.arrival?.sprite.destroy()
@@ -301,6 +305,11 @@ export class Facility extends Phaser.Scene {
         }
         const [x,y]=iso(prop.x,prop.y,prop.raised)
         this.material.push(this.add.image(x,y,key).setOrigin(.5,144/214).setScale(1/art).setDepth(y))
+        const mode=instrument(prop,hq)
+        if(mode&&(mode==='load'||this.budget.quality!=='low')){
+          const ink=this.add.graphics().setPosition(x,y).setDepth(y+.01)
+          this.readouts.push({ink,mode})
+        }
         if(marketing&&['table','broadcast','stats','editor','desk','camera','ring'].includes(prop.kind))
           this.permanentTargets.push({x,y,type:'marketing',id:0,h:prop.kind==='table'?44:88})
         else if(prop.kind==='table'||prop.kind==='board')
@@ -591,12 +600,14 @@ export class Facility extends Phaser.Scene {
         p.wait=service?.55:1.4+p.id%3
       }
       const walking=p.path.length>0&&p.wait<=0&&dt>0
+      let rear=false
       if(walking) {
         const [tx,ty]=p.path[0]
         const dx=tx-p.point[0],dy=ty-p.point[1],distance=Math.hypot(dx,dy)
         const step=Math.min(dt*(inMeeting?p.meetingPace:boss?2.35:service?1.08:.74),distance)
         if(distance>0){
           p.sprite.setFlipX(dx<dy)
+          rear=dx+dy<-.001&&this.budget.quality!=='low'
           p.point[0]+=step*dx/distance;p.point[1]+=step*dy/distance;p.phase=(p.phase+step*1.18)%1
         }
         if(distance<=step+.001){
@@ -613,14 +624,16 @@ export class Facility extends Phaser.Scene {
       const onTask=!walking&&!p.path.length&&!inMeeting&&!marketing&&!boss&&this.budget.quality!=='low'
       const work=onTask&&repair?'repair':onTask&&!service&&p.wait>0?'survey':'walk'
       const tick=work==='walk'?0:Math.floor(this.clockMs*(work==='repair'?4:1.7)+p.id)%2
-      const frame=walking?Math.floor(p.phase*this.budget.frames):
-        work!=='walk'?this.budget.frames+tick:0
+      // Four rear-facing frames per shared outfit. Low mode only allocates
+      // the original front strip. Do not duplicate idle or work poses.
+      const frame=rear?this.budget.frames+2+Math.floor(p.phase*4):
+        walking?Math.floor(p.phase*this.budget.frames):work!=='walk'?this.budget.frames+tick:0
       if(p.frame!==frame){
         const key=p.skin+'-'+frame
         if(!this.textures.exists(key)){
-          const phase=work==='walk'?frame/this.budget.frames:.25+tick*.5
+          const phase=rear?Math.floor(p.phase*4)/4:work==='walk'?frame/this.budget.frames:.25+tick*.5
           this.bake(key,74,92,22,64,c=>drawPerson(c,p.role==='ceo'?'sales':p.role,
-            p.variant,phase,service,boss?state.founder.color:undefined,work),this.budget.art)
+            p.variant,phase,service,boss?state.founder.color:undefined,work,rear),this.budget.art)
           if(!this.skins.has(p.skin))this.skins.set(p.skin,new Set())
           this.skins.get(p.skin)!.add(key)
         }
@@ -654,6 +667,7 @@ export class Facility extends Phaser.Scene {
     const tint=(r<<16)+(g<<8)+b
     for(const sprite of this.material)sprite.setTint(tint)
     const climate=this.climate.clear()
+    updateReadouts(this.readouts,t,this.dataView.metrics,state.training?.progress??0)
     const {industrial,h,w}=this.plan
     if(!industrial){
       const window=windowSpan(this.plan)

@@ -245,8 +245,8 @@ export default function Empire({ s, update, initial }: Props) {
             ))}
             <h3>Rival buyouts</h3>
             <p>
-              Pay a 25% premium for permanent model royalties. Payouts track market conditions. An independent
-              lab joins Arena after each takeover.
+              Quotes include a 25% premium and the value of audience distribution. Royalties follow the market.
+              A new lab joins Arena after each takeover. Manage the acquired brand in AI rivals → Group.
             </p>
             <div className="em-grid">
               {s.rivals.map((r) => {

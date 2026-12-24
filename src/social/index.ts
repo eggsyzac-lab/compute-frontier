@@ -352,7 +352,7 @@ export function dailySocial(s: GameState) {
     const audience = Math.sqrt(users) * 0.055 + c.followers * 0.007
     const fit = live ? appeal(app, live) : 1
     if (active) {
-      const p = c.posts.find((item) => item.author === official && item.tag === 'Company' && item.day === c.lastPost)
+      const p = c.posts.find((item) => item.author === official && (item.tag === 'Company' || item.tag === 'Quote') && item.day === c.lastPost)
       if (p) {
         p.views = count((45 + audience * 12 + c.followers * 0.8) * visibility * fit)
         p.likes = count(p.views * (0.03 + 0.001 * social.reputation))

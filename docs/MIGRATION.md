@@ -5,7 +5,7 @@
 | Original | 1 | Legacy single save |
 | 2.0 and 2.1 | 2 and 3 | Four Classic slots |
 | 3.0 | 4 | Four Classic slots and checkpoints |
-| Advanced 4.0 through 4.5 | 5 | Four independent Advanced slots and checkpoints |
+| Advanced 4.0 through 4.6 | 5 | Four independent Advanced slots and checkpoints |
 
 The release Android application ID is **com.computefrontier.tycoon.advanced**. Classic uses **com.computefrontier.tycoon.empire**. Android isolates their storage. Use a private exported file to transfer. The debug ID ends with **.debug**. The signing certificate and package name must both match for in-place upgrades.
 
@@ -65,3 +65,9 @@ Export a private file backup in Settings first. Leave the Android app installed 
 Writer 4.5.0 retains schema 5. Before an older local slot can be continued or replaced, the game pins its state in a separate add-only .upgrade45 record and verifies it. If storage cannot secure the record, the game stops the update of that slot. An existing protected copy is never overwritten. The current slot resumes paused for review. Older .upgrade43 and .upgrade44 copies remain accessible. Load game → Backups → Before 4.5 · Protected restores the saved company to an empty slot if available. Replacing a full slot needs approval. Deleting a slot removes its local recovery copies too. Keep file exports independently.
 
 Returning companies have no guidance object by default. The new reports and executive jobs run only after opt-in. A layout toggle alone leaves the construction manager intact and creates no new automatic authority. Choosing Apply Beginner, Standard or Expert changes the seven new seats and construction settings as shown in Play style. Manual department, Council and other mandates remain independent. Practice flushes the paused company before copying it and skips autosaves, backup rotation, imports and demolition checkpoints until the copy is discarded. Device preferences and Academy reading progress are shared.
+
+## Advanced 4.5 to 4.6
+
+The 4.6.0 writer uses the original schema 5 keys, database, Android ID and signature. Secure opening pins an add-only .upgrade46 snapshot and verifies it before the first save. Earlier .upgrade43, .upgrade44 and .upgrade45 records are separately protected. Older companies resume paused. Local backups are per slot. Deleting a slot also erases its pins. Export a file before updating or deleting anything.
+
+On first simulation advance the twelve active labs retain their indices and fourteen extra labs join. New fields for competition, phone engagement, awards and agreements are optional on old saves. Normal slots retain their management settings. Only confirmation of Fierce in AI rivals enables the new 30-day insolvency rule. Use a practice copy to try it. Navigation shortcuts are device preferences, outside the company snapshot. The new state can exceed older apps’ validation limits. Use the pre-update export if returning to older software.

@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react'
+import { useState, useEffect, type CSSProperties } from 'react'
 import {
   Activity,
   BookOpen,
@@ -44,6 +44,8 @@ import {
   type Room,
 } from './index'
 import Conference from './Conference'
+import { Previous } from '../lead/Trail'
+import { Spotlight } from '../social/Signal'
 import './network.css'
 export type Props = {
   s: GameState
@@ -62,11 +64,22 @@ const tabs = ['Feed', 'Creators', 'Insights', 'Conference']
 const needsReply = (p: Post) => p.critical && !p.comments.some((c) => c.author < 0)
 export default function Network(props: Props) {
   const { s, m, initial, update, guide, go, close } = props
-  const [tab, setTab] = useState(initial === 'conference' ? 3 : 0)
-  const [who, setWho] = useState<Persona>(initial === 'personal' ? 'ceo' : 'company')
-  const [a, setA] = useState<Service>('Pulse')
-  const [room, setRoom] = useState<Room>('Showcase')
-  const [filter, setFilter] = useState(0)
+  const [initialKey, service, persona, space, page, filterKey] = (initial ?? '').split('/')
+  const prior = initialKey === 'desk'
+  const [tab, setTab] = useState(
+    prior ? Number(page) : initial === 'Insights' ? 2 : initial === 'conference' ? 3 : 0,
+  )
+  const [who, setWho] = useState<Persona>(initial === 'personal' || persona === 'ceo' ? 'ceo' : 'company')
+  const [a, setA] = useState<Service>(
+    platforms.find((name) => name === (prior ? service : initial)) ?? 'Pulse',
+  )
+  const [room, setRoom] = useState<Room>(rooms.find((name) => name === space) ?? 'Showcase')
+  const [filter, setFilter] = useState(prior ? Number(filterKey) : 0)
+  useEffect(() => {
+    window.dispatchEvent(
+      new CustomEvent('cf:detail', { detail: ['desk', a, who, room, tab, filter].join('/') }),
+    )
+  }, [a, who, room, tab, filter])
   const [modal, setModal] = useState<'profile' | 'compose' | 'thread' | 'deal' | null>(null)
   const [handle, setHandle] = useState(''),
     [bio, setBio] = useState('')
@@ -84,15 +97,21 @@ export default function Network(props: Props) {
     mandatory = clip || a === 'Frame'
   const items = feed(s, a, room),
     userId = personal ? ceo : -1
-  const posts = items.filter((p) => (filter === 1 ? p.author === userId : filter === 2 ? needsReply(p) : true))
+  const posts = items.filter((p) =>
+    filter === 1 ? p.author === userId : filter === 2 ? needsReply(p) : true,
+  )
   const selected = items.find((p) => p.id === id)
   const ready = !!s.marketing?.staff.some((p) => ['community', 'pr', 'cmo'].includes(p.role))
   const counts = platforms.map((app) => followers(s, app, who))
   const available = n?.lastDeal ? Math.max(0, n.lastDeal + 7 - s.day) : 0
   const signed = !!me
   function profile() {
-    setHandle(me?.handle ?? (name.replace(/[^a-z0-9_]/gi, '').slice(0, 18) || 'studio') + (personal ? 'CEO' : ''))
-    setBio(me?.bio ?? (personal ? 'CEO of ' + s.founder.name : s.brand?.slogan || s.founder.mission).slice(0, 120))
+    setHandle(
+      me?.handle ?? (name.replace(/[^a-z0-9_]/gi, '').slice(0, 18) || 'studio') + (personal ? 'CEO' : ''),
+    )
+    setBio(
+      me?.bio ?? (personal ? 'CEO of ' + s.founder.name : s.brand?.slogan || s.founder.mission).slice(0, 120),
+    )
     setModal('profile')
   }
   function choose(app: Service) {
@@ -137,7 +156,9 @@ export default function Network(props: Props) {
               @{tag(p.author)} · {dateLabel(p.day)}
             </small>
           </div>
-          <small className={needsReply(p) ? 'nw-warn' : 'nw-tint'}>{needsReply(p) ? 'Needs reply' : p.tag}</small>
+          <small className={needsReply(p) ? 'nw-warn' : 'nw-tint'}>
+            {needsReply(p) ? 'Needs reply' : p.tag}
+          </small>
         </div>
         <p>{p.text}</p>
         {p.subject && (
@@ -187,6 +208,7 @@ export default function Network(props: Props) {
   return (
     <div className="nw" style={{ '--ink': colors[index] } as CSSProperties}>
       <header className="nw-row">
+        <Previous />
         <span className="nw-word">
           <Mark s={s} size={30} />
           Social desk
@@ -210,7 +232,11 @@ export default function Network(props: Props) {
             <option value="ceo">CEO</option>
           </select>
         )}
-        <button title="Guide" aria-label="Guide" onClick={() => guide(tab===3?'48':tab===1?'47':'44')}>
+        <button
+          title="Guide"
+          aria-label="Guide"
+          onClick={() => guide(tab === 3 ? '48' : tab === 1 ? '47' : '44')}
+        >
           <BookOpen />
         </button>
         <button aria-label="Close social desk" onClick={close}>
@@ -221,7 +247,7 @@ export default function Network(props: Props) {
         <Conference {...props} />
       ) : (
         <div className="nw-shell">
-          <aside>
+          <aside data-nav-scroll="">
             <small>{personal ? 'CEO' : 'Company'} channels</small>
             {platforms.map((app, i) => {
               const Icon = icons[i]
@@ -237,10 +263,10 @@ export default function Network(props: Props) {
             })}
             <button onClick={() => go('social')}>
               <Smartphone />
-              Classic phone
+              Phone home
             </button>
           </aside>
-          <section className="nw-page" key={a + tab + who}>
+          <section className="nw-page" data-nav-scroll="" key={a + tab + who}>
             <div className="nw-row nw-bar">
               {portrait(userId)}
               <div className="nw-grow">
@@ -291,6 +317,7 @@ export default function Network(props: Props) {
                     </button>
                   ))}
                 </div>
+                {filter === 0 && <Spotlight s={s} app={a} open={(id) => go('social', 'wire/' + id)} />}
                 {!posts.length && (
                   <div className="nw-card">
                     {filter === 2
@@ -311,8 +338,8 @@ export default function Network(props: Props) {
               <>
                 <h2>Creator partnerships</h2>
                 <p>
-                  Commission one sponsored post every seven days. Actual reach depends on trust, your team and the
-                  audience response.
+                  Commission one sponsored post every seven days. Actual reach depends on trust, your team and
+                  the audience response.
                 </p>
                 <small className="nw-warn">
                   {personal
@@ -364,7 +391,10 @@ export default function Network(props: Props) {
                       <b>{platforms[i]}</b>
                       <div className="nw-grow">
                         <i
-                          style={{ backgroundColor: colors[i], width: (100 * c) / Math.max(1, ...counts) + '%' }}
+                          style={{
+                            backgroundColor: colors[i],
+                            width: (100 * c) / Math.max(1, ...counts) + '%',
+                          }}
                         />
                       </div>
                       {compact(c)}
@@ -414,7 +444,7 @@ export default function Network(props: Props) {
               </>
             )}
           </section>
-          <aside className="nw-details">
+          <aside data-nav-scroll="" className="nw-details">
             <b>{name}</b>
             <p>{me?.bio || s.brand?.slogan || s.founder.mission}</p>
             <small>Company trust</small>
@@ -558,8 +588,8 @@ export default function Network(props: Props) {
                   {deal.name} × {s.founder.name}
                 </h2>
                 <p>
-                  Promote {s.models.find((m) => m.id === s.liveId)?.name} on {a} with a paid post. This uses your
-                  sponsorship slot for seven days.
+                  Promote {s.models.find((m) => m.id === s.liveId)?.name} on {a} with a paid post. This uses
+                  your sponsorship slot for seven days.
                 </p>
                 <button
                   className="nw-primary"

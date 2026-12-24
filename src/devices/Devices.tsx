@@ -1,3 +1,4 @@
+import {Previous} from '../lead/Trail'
 import Design from './Design'
 import { standard, engineering, reaction } from './parts'
 import { Factory, Tablet, Monitor, Watch, Headphones, Tv, Bot, Car } from 'lucide-react'
@@ -503,7 +504,7 @@ export default function Devices(props: Props) {
   const rank = tab === 'rank'
   return (
     <section className="dv" aria-label="Consumer electronics and valuation">
-      <header>
+      <header><Previous/>
         {rank ? <Trophy /> : <Cpu />}
         <h1>{rank ? 'Valuation' : 'Devices'}</h1>
         <span>{s.founder.name}</span>

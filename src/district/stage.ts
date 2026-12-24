@@ -1,3 +1,5 @@
+import { afterHours, patrol, aircraft, wetRoad } from './forecourt'
+import { channels, circulation, type Run } from './dispatch'
 import { customers } from './customers'
 import { hitSign, drawSigns, wayfinding, type Sign } from './wayfinding'
 import { causeway, shoreline } from './harbor'
@@ -45,6 +47,7 @@ export class Stage {
   private area: Plot[] = []
   private camera: View
   private sky = buffer(1, 1)
+  private dusk?: HTMLCanvasElement
   private width = 1
   private height = 1
   private density = 1
@@ -53,6 +56,8 @@ export class Stage {
   private target?: View
   private dirty = true
   private groundKey = ''
+  private flowKey = ''
+  private flow: Run[] = []
   private horizonKey = ''
   private touches = new Map<number, Touch>()
   private path: number[] = []
@@ -135,6 +140,7 @@ export class Stage {
     window.removeEventListener('district-drag', this.drag as EventListener)
     this.art.release()
     this.sky.width = 1
+    if (this.dusk) this.dusk.width = 1
     if (this.scene) this.scene.canvas.width = 1
     this.c.canvas.width = 1
   }
@@ -164,6 +170,8 @@ export class Stage {
     const skylineKey = key + ':' + (p.clients ?? 0)
     if (this.horizonKey !== skylineKey) {
       this.horizonKey = skylineKey
+      if (this.dusk) this.dusk.width = 1
+      this.dusk = undefined
       horizon(this.sky.getContext('2d')!, p, turn)
     }
     if (terrainKey !== this.groundKey) {
@@ -179,6 +187,13 @@ export class Stage {
       if (changed >= 0) this.build = { at: this.t, id: changed }
     } else {
       for (const tile of this.area) tile.cell = p.cells[tile.id]
+    }
+    if (!p.campus && !this.low && !this.g.noParticles) {
+      const next = terrainKey + p.cells.map((a) => (a.disabled || a.health === 0 ? '0' : '1')).join('')
+      if (this.flowKey !== next) {
+        this.flowKey = next
+        this.flow = channels(p.cells, p.width, p.height, turn)
+      }
     }
     this.crew.updateRepairs(p)
     this.dirty = true
@@ -499,11 +514,50 @@ export class Stage {
     const particles = !this.low && !this.g.noParticles
     c.setTransform(1, 0, 0, 1, 0, 0)
     c.drawImage(this.sky, 0, 0)
+    if (night > 0 && p.campus && !this.low) {
+      // Never allocate this plate on low/battery mode. Limit it to the
+      // top 29% and at most 1600 × 210 px (1.35 MB RGBA).
+      if (!this.dusk) {
+        const k = Math.min(1, 1600 / this.sky.width, 720 / this.sky.height)
+        const h = this.sky.height * k
+        this.dusk = buffer(this.sky.width * k, h * 0.29)
+        const ctx = this.dusk.getContext('2d')!
+        horizon(ctx, p, v.turn, h)
+        ctx.globalCompositeOperation = 'destination-in'
+        bar(
+          ctx,
+          linear(ctx, 0, h * 0.235, 0, h * 0.055, '#ffffff', '#ffffff00'),
+          0,
+          0,
+          this.dusk.width,
+          this.dusk.height,
+        )
+      }
+      c.globalAlpha = night
+      c.drawImage(this.dusk, 0, 0, this.sky.width, this.sky.height * 0.29)
+      c.globalAlpha = 1
+    }
     if (p.campus && particles && p.weather !== 'storm') shoreline(c, W * D, H * D, t, p, night)
     customers(c, W * D, H * D, H, p, t, particles)
     c.setTransform(v.scale * D, 0, 0, v.scale * D, v.cx * D, v.cy * D)
     c.drawImage(scene.canvas, -scene.W / 2, -scene.H / 2, scene.W, scene.H)
-    if (!p.campus && !overlay) machineRoom(c, p, v, t, this.low)
+    if (!p.campus && !overlay) {
+      machineRoom(c, p, v, t, this.low)
+      if (particles && !p.preview) circulation(c, this.flow, t, !!p.active)
+    }
+    const flight =
+      p.overview &&
+      p.campus &&
+      !overlay &&
+      !p.preview &&
+      particles &&
+      (p.level ?? 0) >= 5 &&
+      p.weather === 'clear' &&
+      this.budget.art === 2
+        ? patrol(p.width, p.height, v.turn, t)
+        : undefined
+    if (flight && !this.g.noShadows && openKinds.has(p.cells[flight.id]?.kind))
+      oval(c, '#09233b55', flight.ground.x + 6, flight.ground.y + 3, 24, 11)
     if (overlay) heatmap(c, this.area, p.overlay, t, !this.low)
     if (p.campus) {
       const n = v.turn & 1 ? p.height : p.width,
@@ -518,6 +572,14 @@ export class Stage {
       for (const id of route) {
         const point = locate(id, v.w, v.h, v.turn)
         tileFocus(c, point.x, point.y, !!p.blocked && !this.path.length, true)
+      }
+    if (p.campus && particles && !overlay && (p.weather === 'rain' || p.weather === 'storm'))
+      for (const { cell, id, x, y } of this.area) {
+        if (cell.kind !== 'road' || x < x0 - U || x > x1 + U || y < y0 - V || y > y1 + V) continue
+        c.save()
+        c.translate(x, y)
+        wetRoad(c, id, v.turn, t)
+        c.restore()
       }
     this.crew.move(t, night)
     p.walker?.floor(c, v, t)
@@ -559,31 +621,39 @@ export class Stage {
         }
       }
       this.art.model(c, cell, v.turn)
+      if (!overlay && !this.low && night > 0.02 && (cell.kind === 'office' || cell.kind === 'hall'))
+        afterHours(c, cell, (v.turn + (cell.orientation ?? 0)) & 3, t, night)
       if (!overlay) animation(c, item, v.turn, t, p.weather === 'storm', this.low, particles, p.active)
       c.restore()
     }
     if (!overlay) this.crew.drawBefore(c, this.art, Infinity)
     if (drawCEO) p.walker?.draw(c, v, t)
+    if (flight) aircraft(c, flight, t)
     if (p.campus && night > 0) bar(c, 'rgba(5,19,49,' + night * 0.51 + ')', x0, y0, W / v.scale, H / v.scale)
     if (!p.campus && night > 0)
       bar(c, 'rgba(10,26,54,' + night * 0.255 + ')', x0, y0, W / v.scale, H / v.scale)
     if (!overlay && night > 0.02)
-      for (const { cell, x, y } of this.area) {
-        if (p.campus && cell.kind === 'road' && !this.low) {
+      for (const { cell, x, y, id } of this.area) {
+        if (x < x0 - U || x > x1 + U || y < y0 - 64 || y > y1 + 166) continue
+        if (p.campus && cell.kind === 'road' && !this.low && id % 2 === 1) {
           const marker = project(-0.22, -0.43, v.turn)
-          glow(c, '#ffd18b61', x + marker.x, y + marker.y, 57, 0.45)
+          const u = x + marker.x - 5,
+            d = y + marker.y
+          c.globalAlpha = night
+          glow(c, '#ffd18b83', u, d, 60, 0.45)
+          glow(c, '#ffda9cb9', u, d - 30, 17)
+          c.globalAlpha = 1
           continue
         }
         if (openKinds.has(cell.kind)) continue
         c.save()
         c.globalAlpha = night
         glow(c, p.campus ? '#ffbc7460' : light(cell, p.active) + '88', x, y, 71, 0.55)
-        if (p.campus) {
+        if (p.campus && this.low) {
           for (let i = 0; i < 3; i++) {
             const u = x - 20 + i * 10,
               d = y - 14 + i * 5
             bar(c, '#ffdd91', u, d, 6, 2)
-            if (!this.low) glow(c, '#ffdb8253', u, d, 13)
           }
         }
         c.restore()
